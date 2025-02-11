@@ -1,0 +1,20 @@
+# Ignore node_modules
+node_modules/
+
+# Ignore build artifacts
+dist/
+.tmp/
+.angular/
+
+# Ignore IDE specific files
+.idea/
+.vscode/
+*.suo
+*.ntvs*
+*.njsproj
+*.sln
+*.sw?
+
+# Ignore environment files (if they contain sensitive data)
+src/environments/environment.ts
+src/environments/environment.prod.ts
