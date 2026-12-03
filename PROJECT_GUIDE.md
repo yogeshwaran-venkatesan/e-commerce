@@ -750,6 +750,21 @@ and is git-ignored.
 - **Vercel (primary):** import the repo and Vercel detects Angular SSR (the `reqHandler`
   export in `src/server.ts`). Set the env vars from §11 in Project Settings. Add custom
   domains. One project per shop (separate mode) or one project with many domains (shared mode).
+- **Vercel step by step (owner chose "connect GitHub", 2026-12-03):**
+  1. vercel.com → *Add New → Project* → import the GitHub repo, branch `main`.
+  2. Framework preset **Angular** (auto-detected). Build command `npm run build`, install `npm ci`,
+     output directory: leave the default. Node.js version **22.x** or newer (Project Settings → General).
+  3. Environment variables (Project Settings → Environment Variables), for the **demo showcase** project:
+     `SUPABASE_URL`, `SUPABASE_ANON_KEY` (anon/publishable key only), `ANGADI_CONFIG_SOURCE=database`,
+     `ANGADI_TENANCY_MODE=shared`, `ANGADI_DEFAULT_SHOP_ID=meridian-mart`, `ANGADI_ALLOW_SHOP_OVERRIDE=true`,
+     `ANGADI_DEMO_SWITCHER=true`, `ANGADI_ALLOWED_HOSTS=<project>.vercel.app`.
+     For a **real client** project: `ANGADI_TENANCY_MODE=separate`, `ANGADI_SHOP_ID=<slug>`,
+     `ANGADI_ALLOW_SHOP_OVERRIDE=false`, `ANGADI_DEMO_SWITCHER=false`, `ANGADI_ALLOWED_HOSTS=<their domain>,<project>.vercel.app`.
+     **Never** add the service_role / secret key or Razorpay secrets to Vercel env for the Angular app.
+  4. Deploy. Then Supabase → Authentication → URL Configuration: add `https://<project>.vercel.app/**`
+     (and the client's domain) to the redirect URLs.
+  5. Every push to `main` redeploys; pull requests get preview URLs (add `*.vercel.app` to the allowed hosts
+     only for the demo project if previews must render).
 - **Render / VPS / Docker:** build `npm ci && npm run build` and start `npm run serve:ssr` (honours `PORT`).
 - **Others (Netlify, Cloudflare, …):** use `reqHandler` with the host's Node adapter (to be documented in Batch 5).
 - **Supabase:** hosted or self-hosted. Only portable Postgres/Supabase features are used.
