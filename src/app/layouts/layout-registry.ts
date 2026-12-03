@@ -26,6 +26,11 @@ export interface LayoutSkin {
    * dimmed, behind its modifier drawer). The detail route then loads both.
    */
   detailLoadsList?: boolean;
+  /**
+   * This skin's product card (input `product: ProductSummary`), used by shared pages such as
+   * the wishlist so they look like the rest of the shop. Falls back to the base card.
+   */
+  card?: Type<unknown>;
 }
 
 export type SkinLoader = () => Promise<LayoutSkin>;

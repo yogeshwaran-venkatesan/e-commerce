@@ -3,7 +3,7 @@ import { ShopConfigService } from '../config/shop-config.service';
 import { SupabaseService } from '../supabase/supabase.service';
 import type { Banner, Category, Page, Product, ProductListQuery, ProductSummary, PublicCoupon, Review } from '../models/catalog';
 import {
-  sanitizeSearch,
+  searchTerms,
   toBanner,
   toCategory,
   toCoupon,
@@ -76,8 +76,24 @@ export class CatalogService {
       if (!ids.length) return { items: [], total: 0, page, pageSize, pageCount: 0 };
       q = q.in('category_id', ids);
     }
-    const search = sanitizeSearch(query.search);
-    if (search) q = q.ilike('search_text', `%${search}%`);
+    if (query.slugs) {
+      const slugs = query.slugs.filter((x) => /^[a-z0-9][a-z0-9-]{0,98}[a-z0-9]$/.test(x)).slice(0, 100);
+      if (!slugs.length) return { items: [], total: 0, page, pageSize, pageCount: 0 };
+      q = q.in('slug', slugs);
+    }
+    // Every word must match the product text OR the product's category name (any language),
+    // so "mobile" finds everything in "Mobiles & Tablets". Terms are sanitized (no , ( ) * . %).
+    const terms = searchTerms(query.search);
+    if (terms.length) {
+      const categories = await this.getCategories();
+      for (const term of terms) {
+        const catIds = this.withChildren(
+          categories,
+          categories.filter((c) => Object.values(c.name ?? {}).some((n) => typeof n === 'string' && n.toLowerCase().includes(term))).map((c) => c.id),
+        );
+        q = q.or(`search_text.ilike.*${term}*${catIds.length ? `,category_id.in.(${catIds.join(',')})` : ''}`);
+      }
+    }
     if (Number.isInteger(query.minPrice)) q = q.gte('price', query.minPrice!);
     if (Number.isInteger(query.maxPrice)) q = q.lte('price', query.maxPrice!);
     if (query.featured) q = q.eq('is_featured', true);
@@ -190,8 +206,12 @@ export class CatalogService {
   private async categoryIdsWithChildren(slug: string): Promise<string[]> {
     const all = await this.getCategories();
     const root = all.find((c) => c.slug === slug);
-    if (!root) return [];
-    const ids = [root.id];
+    return root ? this.withChildren(all, [root.id]) : [];
+  }
+
+  /** The given category ids plus all their descendants. */
+  private withChildren(all: Category[], roots: string[]): string[] {
+    const ids = [...roots];
     for (let i = 0; i < ids.length; i++) {
       for (const c of all) if (c.parentId === ids[i] && !ids.includes(c.id)) ids.push(c.id);
     }

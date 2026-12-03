@@ -104,6 +104,14 @@ until Batch 3; `?lang=` does not switch language (the cookie does).
 - F: extras = cheapest single-variant products from other categories (no add-on data model yet); OSM tiles
   need network access.
 
+**Usability pass (owner feedback, 2026-12-03) — one layout at a time:**
+- **A (Meridian Mart) ✅:** content width 1536 px (`max-w-screen-2xl`, footer `wide`), Featured row stretches to
+  fill, card photos fill the frame (cover), heart on every card + detail, card button becomes **− n in cart +**
+  (capped at stock, max 99) once added, detail shows "n in cart · View cart", header wishlist badge + live search
+  suggestions (desktop + mobile).
+- Note for Batch 3: client-only routes (`RenderMode.Client`) get **no** per-request RuntimeConfig, so they show
+  "Shop not found" — account/checkout must be server-rendered too (or receive the config another way).
+
 **Shared follow-ups suggested by the layout work:** quantity-stepper tone for dark sections, one shared
 scroll-lock for overlays, an add-on (extras) data model for F, router `anchorScrolling` (E handles `#plans`
 itself), per-shipping-option free-delivery threshold.
@@ -363,6 +371,16 @@ Skins only **read signals and call intents**. They never fetch data or touch Sup
   view, D bundle comparison, E plan cards). SSR-cached and restored on hydration like every other load.
 - **Cart notes:** `CartStore.notes` — a plain-text note per cart line (F special notes, E box preferences),
   max 300 chars, control characters stripped, kept in `localStorage` per shop; sent with the order in Batch 3.
+- **Search (all skins):** `searchTerms()` splits the query into words (max 5, simple English plural dropped,
+  1-letter words ignored); **every** word must match the product text **or** the name of the product's category
+  (any language, incl. sub-categories) — so "mobile" finds "Mobiles & Tablets", "noise cancelling" finds
+  "Noise-Cancelling". URL param is `?q=`. `CatalogStore.suggest(term)` returns up to 6 live suggestions.
+- **WishlistStore** (`core/stores/wishlist.store.ts`): saved product slugs per shop in `localStorage`
+  (`angadi-wishlist:<shop>`, max 60, validated by `cleanWishlist`), read after the first render so hydration
+  matches the server; `toggle/has/remove`, `loadProducts()` via `listProducts({ slugs })`. Route **`/wishlist`**
+  (server-rendered shell + skeleton, `noindex`) shows them with the skin's own card (`LayoutSkin.card`, base card
+  fallback). Batch 3 syncs it to the customer account. `CatalogStore.ensureCategories()` fills the menus on pages
+  without catalog data.
 - **CheckoutStore:** delivery pincode check (`serviceablePincodes`), address + validation, IST delivery
   slots (browser only), payment placeholder. `placeOrder()` returns `NOT_AVAILABLE_YET` until Batch 3.
 - **SsrDataCache:** on the server, `get(key, load)` registers a `PendingTask` and stores the result in
@@ -383,6 +401,11 @@ Skins only **read signals and call intents**. They never fetch data or touch Sup
   SSR renders slide 1), `ProductNotFoundComponent`, and the **account prompt**: every skin's Log in / Sign up /
   Account button opens one notice ("accounts open with online checkout") until Batch 3 adds the sign-in
   screens on top of the existing `AuthService` — no dead buttons.
+- `layouts/shared/search-suggest.component.ts`: drop-in live suggestions for any skin's search form
+  (`<app-search-suggest [input]="q" />` inside a `relative` form): WAI-ARIA combobox (↑/↓, Enter, Esc,
+  `aria-activedescendant`), photo + name + price, "See all results" submits the skin's form.
+- `layouts/shared/wishlist-button.component.ts`: heart toggle (`aria-pressed`, named label); the skin passes
+  `buttonClass`. State styling sits on a wrapper span because the Lucide directive owns the `<svg>` class.
 - `core/stores/product-facts.ts`: `toFeatureList()`, `firstSentence()`, `restAfterFirstSentence()` — pure,
   tested helpers that turn description text into bullets/subtitles. A comma list is split only when every item
   has 2+ words, so prose like "Flat, honest sound" stays one bullet.

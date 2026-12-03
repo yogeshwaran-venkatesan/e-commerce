@@ -30,7 +30,7 @@ import { AProductCardComponent } from './a-product-card.component';
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <div class="mx-auto max-w-7xl px-4 py-6 sm:px-6">
+    <div class="mx-auto max-w-screen-2xl px-4 py-6 sm:px-6">
       <nav class="flex flex-wrap items-center gap-1 text-xs text-muted" [attr.aria-label]="'storefront.product.breadcrumb' | translate">
         <a routerLink="/" class="hover:text-ink">{{ 'storefront.nav.home' | translate }}</a>
         <svg lucideChevronRight [size]="12"></svg>

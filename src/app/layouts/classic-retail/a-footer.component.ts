@@ -6,6 +6,6 @@ import { SkinFooterComponent } from '../shared/skin-footer.component';
   selector: 'app-a-footer',
   imports: [SkinFooterComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
-  template: `<app-skin-footer tone="dark" />`,
+  template: `<app-skin-footer tone="dark" wide />`,
 })
 export class AFooterComponent {}

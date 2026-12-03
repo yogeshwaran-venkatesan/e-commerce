@@ -100,6 +100,8 @@ export type ProductSort = 'newest' | 'price_asc' | 'price_desc' | 'popular' | 'r
 
 export interface ProductListQuery {
   search?: string;
+  /** Only these products (e.g. the wishlist). Invalid slugs are ignored; max 100. */
+  slugs?: string[];
   categorySlug?: string;
   /** paise */
   minPrice?: number;

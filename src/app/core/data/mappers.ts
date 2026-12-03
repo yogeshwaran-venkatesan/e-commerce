@@ -274,3 +274,16 @@ export function sanitizeSearch(input: string | undefined | null): string {
     .trim()
     .slice(0, 80);
 }
+
+/**
+ * Splits a search into match terms: every word must match (so "noise cancelling" finds
+ * "Noise-Cancelling …"), a simple English plural is dropped ("phones" → "phone"), very
+ * short words are ignored, and at most 5 terms are used. Output is already sanitized.
+ */
+export function searchTerms(input: string | undefined | null): string[] {
+  const words = sanitizeSearch(input)
+    .split(' ')
+    .map((w) => (w.length > 3 && /[a-z]s$/.test(w) && !w.endsWith('ss') ? w.slice(0, -1) : w))
+    .filter((w) => w.length >= 2);
+  return [...new Set(words)].slice(0, 5);
+}

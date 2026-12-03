@@ -1,18 +1,20 @@
 import { ChangeDetectionStrategy, Component, ElementRef, computed, inject, signal, viewChild } from '@angular/core';
 import { RouterLink, RouterLinkActive } from '@angular/router';
 import { TranslatePipe } from '@ngx-translate/core';
-import { LucideChevronDown, LucideChevronRight, LucideMenu, LucideSearch, LucideShoppingCart, LucideUserRound, LucideX } from '@lucide/angular';
+import { LucideChevronDown, LucideChevronRight, LucideHeart, LucideMenu, LucideSearch, LucideShoppingCart, LucideUserRound, LucideX } from '@lucide/angular';
 import { CartStore } from '../../core/stores/cart.store';
 import { CatalogStore } from '../../core/stores/catalog.store';
+import { WishlistStore } from '../../core/stores/wishlist.store';
 import { TenantConfigService } from '../../core/tenant/tenant-config.service';
 import { LanguageSwitcher } from '../../shared/components/language-switcher/language-switcher';
 import { LocalizePipe } from '../../shared/pipes/localize.pipe';
 import { BaseCartDrawerComponent } from '../base/base-cart-drawer.component';
 import { AccountPromptStore } from '../shared/account-prompt.component';
+import { SearchSuggestComponent } from '../shared/search-suggest.component';
 
 /**
  * Layout A header (prototype A): Row 1 (h-16, navy) brand · centred pill search with
- * a round accent search button · account + cart badge. Row 2 (h-11, lighter navy)
+ * a round accent search button (live suggestions) · account, wishlist and cart badges. Row 2 (h-11, lighter navy)
  * an "All categories" mega-menu button, page links and top-level categories, with
  * the language switcher at the right. Mobile: menu button + search row.
  */
@@ -25,6 +27,8 @@ import { AccountPromptStore } from '../shared/account-prompt.component';
     LocalizePipe,
     LanguageSwitcher,
     BaseCartDrawerComponent,
+    SearchSuggestComponent,
+    LucideHeart,
     LucideSearch,
     LucideShoppingCart,
     LucideUserRound,
@@ -38,7 +42,7 @@ import { AccountPromptStore } from '../shared/account-prompt.component';
   template: `
     <header class="sticky top-0 z-40 bg-primary text-primary-contrast shadow-sm">
       <!-- Row 1 -->
-      <div class="mx-auto flex h-16 max-w-7xl items-center gap-3 px-4 sm:gap-6 sm:px-6">
+      <div class="mx-auto flex h-16 max-w-screen-2xl items-center gap-3 px-4 sm:gap-6 sm:px-6">
         <button
           type="button"
           class="-ml-2 grid size-10 place-items-center rounded-btn hover:bg-primary-contrast/10 lg:hidden"
@@ -76,6 +80,7 @@ import { AccountPromptStore } from '../shared/account-prompt.component';
           <button type="submit" class="absolute right-1 top-1 grid size-8 place-items-center rounded-full bg-accent text-accent-contrast transition-transform hover:scale-105 active:scale-95" [attr.aria-label]="'storefront.search.label' | translate">
             <svg lucideSearch [size]="16"></svg>
           </button>
+          <app-search-suggest [input]="q" />
         </form>
 
         <div class="ml-auto flex items-center gap-1 md:ml-0">
@@ -83,6 +88,14 @@ import { AccountPromptStore } from '../shared/account-prompt.component';
           <button type="button" class="grid size-10 place-items-center rounded-full transition-colors hover:bg-primary-contrast/10" [attr.aria-label]="'storefront.account.open' | translate" (click)="account.open('account')">
             <svg lucideUserRound [size]="22"></svg>
           </button>
+          <a routerLink="/wishlist" class="relative grid size-10 place-items-center rounded-full transition-colors hover:bg-primary-contrast/10" [attr.aria-label]="'storefront.wishlist.open' | translate: { count: wishlist.count() }">
+            <svg lucideHeart [size]="22"></svg>
+            @if (wishlist.count() > 0) {
+              <span class="absolute right-0 top-0 grid min-w-[18px] place-items-center rounded-full bg-danger px-1 text-[10px] font-bold leading-[18px] text-surface tabular-nums">
+                {{ wishlist.count() > 99 ? '99+' : wishlist.count() }}
+              </span>
+            }
+          </a>
           <button type="button" class="relative grid size-10 place-items-center rounded-full transition-colors hover:bg-primary-contrast/10" [attr.aria-label]="'storefront.cart.open' | translate: { count: cart.count() }" (click)="cart.openDrawer()">
             <svg lucideShoppingCart [size]="22"></svg>
             @if (cart.count() > 0) {
@@ -110,11 +123,12 @@ import { AccountPromptStore } from '../shared/account-prompt.component';
         <button type="submit" class="absolute right-5 top-1 grid size-8 place-items-center rounded-full bg-accent text-accent-contrast" [attr.aria-label]="'storefront.search.label' | translate">
           <svg lucideSearch [size]="16"></svg>
         </button>
+        <app-search-suggest [input]="mq" panelClass="inset-x-4" />
       </form>
 
       <!-- Row 2 -->
       <nav class="relative hidden bg-primary-contrast/[0.08] lg:block" [attr.aria-label]="'storefront.nav.categories' | translate">
-        <div class="mx-auto flex h-11 max-w-7xl items-center gap-1 px-4 sm:px-6">
+        <div class="mx-auto flex h-11 max-w-screen-2xl items-center gap-1 px-4 sm:px-6">
           <button
             #megaButton
             type="button"
@@ -158,7 +172,7 @@ import { AccountPromptStore } from '../shared/account-prompt.component';
 
         @if (megaOpen()) {
           <div id="a-mega" class="absolute inset-x-0 top-full border-t border-line bg-surface text-ink shadow-xl motion-safe:animate-[angadi-slide-down_.18s_ease-out]">
-            <div class="mx-auto grid max-w-7xl gap-8 px-6 py-6 sm:grid-cols-2 lg:grid-cols-4">
+            <div class="mx-auto grid max-w-screen-2xl gap-8 px-6 py-6 sm:grid-cols-2 lg:grid-cols-4">
               @for (node of catalog.categoryTree(); track node.id) {
                 <div>
                   <a routerLink="/products" [queryParams]="{ category: node.slug }" (click)="megaOpen.set(false)" class="font-heading text-sm font-bold text-ink hover:text-accent">
@@ -212,6 +226,7 @@ export class AHeaderComponent {
   protected readonly tenant = inject(TenantConfigService);
   protected readonly catalog = inject(CatalogStore);
   protected readonly cart = inject(CartStore);
+  protected readonly wishlist = inject(WishlistStore);
   protected readonly account = inject(AccountPromptStore);
   protected readonly mobileOpen = signal(false);
   protected readonly megaOpen = signal(false);

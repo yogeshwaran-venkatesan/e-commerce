@@ -21,6 +21,10 @@ export const routes: Routes = [
         loadComponent: () => import('./features/storefront/pages/product-list.page').then((m) => m.ProductListPage),
       },
       {
+        path: 'wishlist',
+        loadComponent: () => import('./features/storefront/pages/wishlist.page').then((m) => m.WishlistPage),
+      },
+      {
         path: 'products/:slug',
         loadComponent: () => import('./features/storefront/pages/product-detail.page').then((m) => m.ProductDetailPage),
       },

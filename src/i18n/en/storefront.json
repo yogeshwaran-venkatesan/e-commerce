@@ -8,7 +8,11 @@
   },
   "search": {
     "label": "Search products",
-    "placeholder": "Search products…"
+    "placeholder": "Search products…",
+    "suggestions": "Suggested products",
+    "searching": "Searching for “{{term}}”…",
+    "noSuggestions": "No products match “{{term}}”. Press Enter to search all.",
+    "seeAll": "See all results for “{{term}}”"
   },
   "cart": {
     "open": "Open cart, {{count}} items",
@@ -79,7 +83,10 @@
     "lowStock": "Only {{count}} left",
     "inStock": "In stock",
     "freeShippingAbove": "Free delivery on orders above {{amount}}",
-    "selectOptions": "Select options"
+    "selectOptions": "Select options",
+    "quantityFor": "Quantity of {{name}} in your cart",
+    "inCartCount": "{{count}} in cart",
+    "viewCart": "View cart"
   },
   "option": {
     "colour": "Colour",
@@ -126,5 +133,21 @@
     },
     "body": "Customer accounts open together with online checkout. You can already browse and fill your cart — it is saved on this device.",
     "continue": "Continue shopping"
+  },
+  "wishlist": {
+    "title": "Wishlist",
+    "count": "Saved items: {{count}}",
+    "continue": "Continue shopping",
+    "emptyTitle": "Your wishlist is empty",
+    "emptyBody": "Tap the heart on any product to save it here for later.",
+    "browse": "Browse products",
+    "error": "We couldn't load your saved products.",
+    "retry": "Try again",
+    "open": "Wishlist, {{count}} saved items",
+    "add": "Save to wishlist",
+    "remove": "Remove from wishlist",
+    "addNamed": "Save {{name}} to wishlist",
+    "removeNamed": "Remove {{name}} from wishlist",
+    "saved": "Saved"
   }
 }

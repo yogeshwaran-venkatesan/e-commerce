@@ -4,6 +4,7 @@ import { RouterLink } from '@angular/router';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { LucideCheck, LucideChevronRight, LucideLoaderCircle, LucideShieldCheck, LucideShoppingCart, LucideTruck } from '@lucide/angular';
 import { LanguageService } from '../../core/i18n/language.service';
+import { CartStore } from '../../core/stores/cart.store';
 import { CatalogStore } from '../../core/stores/catalog.store';
 import { createProductPurchase } from '../../core/stores/product-purchase';
 import { toFeatureList } from '../../core/stores/product-facts';
@@ -15,6 +16,7 @@ import { LocalizePipe } from '../../shared/pipes/localize.pipe';
 import { MoneyPipe } from '../../shared/pipes/money.pipe';
 import { BaseErrorComponent } from '../base/base-states.component';
 import { ProductNotFoundComponent } from '../shared/product-not-found.component';
+import { WishlistButtonComponent } from '../shared/wishlist-button.component';
 import { AProductCardComponent } from './a-product-card.component';
 
 type ATab = 'description' | 'specs' | 'reviews';
@@ -40,6 +42,7 @@ type ATab = 'description' | 'specs' | 'reviews';
     AProductCardComponent,
     BaseErrorComponent,
     ProductNotFoundComponent,
+    WishlistButtonComponent,
     LucideChevronRight,
     LucideShoppingCart,
     LucideCheck,
@@ -60,7 +63,7 @@ type ATab = 'description' | 'specs' | 'reviews';
         @if (buy.product(); as p) {
           <!-- Navy title band -->
           <div class="bg-primary text-primary-contrast">
-            <div class="mx-auto max-w-7xl px-4 py-5 sm:px-6">
+            <div class="mx-auto max-w-screen-2xl px-4 py-5 sm:px-6">
               <nav class="flex flex-wrap items-center gap-1 text-xs text-primary-contrast/70" [attr.aria-label]="'storefront.product.breadcrumb' | translate">
                 <a routerLink="/" class="hover:text-primary-contrast">{{ 'storefront.nav.home' | translate }}</a>
                 <svg lucideChevronRight [size]="12"></svg>
@@ -74,7 +77,7 @@ type ATab = 'description' | 'specs' | 'reviews';
             </div>
           </div>
 
-          <div class="mx-auto max-w-7xl px-4 py-6 sm:px-6">
+          <div class="mx-auto max-w-screen-2xl px-4 py-6 sm:px-6">
             <!-- Summary block -->
             <div class="grid gap-6 rounded-card border border-line bg-surface p-4 sm:p-6 lg:grid-cols-2 lg:gap-10">
               <div>
@@ -151,7 +154,19 @@ type ATab = 'description' | 'specs' | 'reviews';
                       <svg lucideShoppingCart [size]="18"></svg>{{ 'storefront.product.addToCart' | translate }}
                     }
                   </button>
+                  <app-wishlist-button
+                    [slug]="p.slug"
+                    [name]="p.name | localize"
+                    [size]="20"
+                    buttonClass="grid size-11 place-items-center rounded-btn border border-line bg-surface text-ink transition-colors hover:border-primary"
+                  />
                 </div>
+                @if (buy.inCart() > 0) {
+                  <p class="mt-2 text-sm text-muted" aria-live="polite">
+                    {{ 'storefront.product.inCartCount' | translate: { count: buy.inCart() } }} ·
+                    <button type="button" class="font-semibold text-accent hover:underline" (click)="cart.openDrawer()">{{ 'storefront.product.viewCart' | translate }}</button>
+                  </p>
+                }
 
                 <ul class="mt-6 space-y-2 border-t border-line pt-5 text-sm text-muted">
                   @if (buy.shippingNote(); as note) {
@@ -283,7 +298,7 @@ type ATab = 'description' | 'specs' | 'reviews';
           </div>
         } @else {
           <div class="h-28 bg-primary" aria-hidden="true"></div>
-          <div class="mx-auto grid max-w-7xl gap-8 px-4 py-6 sm:px-6 lg:grid-cols-2" aria-hidden="true">
+          <div class="mx-auto grid max-w-screen-2xl gap-8 px-4 py-6 sm:px-6 lg:grid-cols-2" aria-hidden="true">
             <div class="skeleton aspect-square rounded-card"></div>
             <div class="space-y-4">
               <div class="skeleton h-8 w-1/3 rounded"></div>
@@ -297,6 +312,7 @@ type ATab = 'description' | 'specs' | 'reviews';
   `,
 })
 export class ADetailComponent {
+  protected readonly cart = inject(CartStore);
   protected readonly catalog = inject(CatalogStore);
   protected readonly buy = createProductPurchase(this.catalog.product);
   private readonly tenant = inject(TenantConfigService);

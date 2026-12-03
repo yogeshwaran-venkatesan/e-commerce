@@ -63,6 +63,17 @@ export class CatalogStore {
   private lastProductSlug: string | null = null;
 
   // ── loads (called by pages) ───────────────────────────────────────────────
+  /** Categories only (for pages without catalog data, e.g. the wishlist): header/footer menus. */
+  async ensureCategories(): Promise<void> {
+    if (this.categories().length) return;
+    if (!this.shop.shopId()) return;
+    try {
+      this.categories.set(await this.cache.get('categories', () => this.catalog.getCategories()));
+    } catch {
+      /* menus stay empty; the page itself still works */
+    }
+  }
+
   async loadHome(): Promise<void> {
     if (!this.shop.shopId()) return;
     // Hydration: restore exactly what the server rendered, synchronously.
@@ -235,6 +246,17 @@ export class CatalogStore {
 
   retryProduct(): Promise<void> {
     return this.lastProductSlug ? this.loadProduct(this.lastProductSlug) : Promise.resolve();
+  }
+
+  /** Live search suggestions (browser only, never cached): up to 6 matching products. */
+  async suggest(term: string): Promise<ProductSummary[]> {
+    const clean = term.trim().slice(0, 80);
+    if (clean.length < 2) return [];
+    try {
+      return (await this.catalog.listProducts({ search: clean, pageSize: 6, sort: 'popular' })).items;
+    } catch {
+      return [];
+    }
   }
 
   // ── intents (called by skins) — they change the URL; the page reloads data ──

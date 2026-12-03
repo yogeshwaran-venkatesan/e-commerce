@@ -1,7 +1,7 @@
 import { ChangeDetectionStrategy, Component, computed, inject, input } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
 import { TranslatePipe } from '@ngx-translate/core';
-import { LucideCheck, LucideLoaderCircle, LucideShoppingCart } from '@lucide/angular';
+import { LucideCheck, LucideLoaderCircle, LucideMinus, LucidePlus, LucideShoppingCart } from '@lucide/angular';
 import type { ProductSummary } from '../../core/models/catalog';
 import { CartStore } from '../../core/stores/cart.store';
 import { TenantConfigService } from '../../core/tenant/tenant-config.service';
@@ -9,27 +9,30 @@ import { ProductImageComponent } from '../../shared/components/product-image.com
 import { RatingStarsComponent } from '../../shared/components/rating-stars.component';
 import { LocalizePipe } from '../../shared/pipes/localize.pipe';
 import { MoneyPipe } from '../../shared/pipes/money.pipe';
+import { WishlistButtonComponent } from '../shared/wishlist-button.component';
 
 /**
  * Layout A product card (prototype A, "Product List"): white bordered card, centred
  * square photo on a light panel, 2-line title, gold stars + review count, bold
  * price, full-width navy "Add to Cart". Multi-variant products go to the detail page.
+ * Once a single-variant product is in the cart the button becomes a − qty + stepper
+ * (capped at stock); the heart saves it to the wishlist.
  */
 @Component({
   selector: 'app-a-product-card',
-  imports: [RouterLink, TranslatePipe, LocalizePipe, MoneyPipe, ProductImageComponent, RatingStarsComponent, LucideShoppingCart, LucideLoaderCircle, LucideCheck],
+  imports: [RouterLink, TranslatePipe, LocalizePipe, MoneyPipe, ProductImageComponent, RatingStarsComponent, WishlistButtonComponent, LucideShoppingCart, LucideLoaderCircle, LucideCheck, LucideMinus, LucidePlus],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { class: 'block h-full' },
   template: `
     @let p = product();
     <article class="group flex h-full flex-col overflow-hidden rounded-card border border-line bg-surface transition-shadow duration-300 hover:shadow-lg hover:shadow-primary/5">
-      <a [routerLink]="['/products', p.slug]" class="relative block bg-canvas" tabindex="-1" aria-hidden="true">
+      <div class="relative">
+      <a [routerLink]="['/products', p.slug]" class="block overflow-hidden bg-canvas" tabindex="-1" aria-hidden="true">
         <app-product-image
           [src]="p.image?.url"
           [alt]="p.name | localize"
           [priority]="priority()"
-          fit="contain"
-          sizes="(min-width: 1024px) 280px, (min-width: 640px) 45vw, 90vw"
+          sizes="(min-width: 1536px) 300px, (min-width: 1024px) 24vw, (min-width: 640px) 45vw, 90vw"
           imgClass="transition-transform duration-500 ease-out group-hover:scale-[1.04]"
           boxClass="bg-transparent"
         />
@@ -39,6 +42,8 @@ import { MoneyPipe } from '../../shared/pipes/money.pipe';
           <span class="absolute left-2.5 top-2.5 rounded-btn bg-accent px-2 py-0.5 text-[11px] font-bold text-accent-contrast">{{ 'storefront.product.new' | translate }}</span>
         }
       </a>
+      <div class="absolute right-2.5 top-2.5"><app-wishlist-button [slug]="p.slug" [name]="p.name | localize" /></div>
+      </div>
       <div class="flex flex-1 flex-col p-3.5">
         <a [routerLink]="['/products', p.slug]" class="line-clamp-2 min-h-10 text-sm font-medium leading-5 text-ink hover:text-accent">{{ p.name | localize }}</a>
         @if (reviewsOn()) {
@@ -55,6 +60,23 @@ import { MoneyPipe } from '../../shared/pipes/money.pipe';
             <span class="truncate text-xs tabular-nums text-muted line-through">{{ p.compareAtPrice | money }}</span>
           }
         </div>
+        @if (inCart() > 0) {
+          <div class="mt-3 flex h-10 items-stretch overflow-hidden rounded-btn bg-primary text-primary-contrast" role="group" [attr.aria-label]="'storefront.product.quantityFor' | translate: { name: (p.name | localize) }">
+            <button type="button" class="grid w-11 place-items-center transition-colors hover:bg-primary-contrast/10 disabled:opacity-40" [disabled]="busy()" [attr.aria-label]="'storefront.product.decrease' | translate" (click)="step(-1)">
+              <svg lucideMinus [size]="16"></svg>
+            </button>
+            <span class="grid flex-1 place-items-center text-sm font-semibold tabular-nums" aria-live="polite">
+              @if (busy()) {
+                <svg lucideLoaderCircle [size]="16" class="animate-spin"></svg>
+              } @else {
+                {{ 'storefront.product.inCartCount' | translate: { count: inCart() } }}
+              }
+            </span>
+            <button type="button" class="grid w-11 place-items-center transition-colors hover:bg-primary-contrast/10 disabled:opacity-40" [disabled]="busy() || inCart() >= maxQty()" [attr.aria-label]="'storefront.product.increase' | translate" (click)="step(1)">
+              <svg lucidePlus [size]="16"></svg>
+            </button>
+          </div>
+        } @else {
         <button
           type="button"
           class="mt-3 inline-flex h-10 w-full items-center justify-center gap-2 rounded-btn bg-primary text-sm font-semibold text-primary-contrast transition-[opacity,transform] hover:opacity-90 active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-40"
@@ -74,6 +96,7 @@ import { MoneyPipe } from '../../shared/pipes/money.pipe';
             <svg lucideShoppingCart [size]="16"></svg>{{ 'storefront.product.addToCart' | translate }}
           }
         </button>
+        }
       </div>
     </article>
   `,
@@ -89,6 +112,17 @@ export class AProductCardComponent {
   protected readonly soldOut = computed(() => !this.product().defaultVariant || this.product().defaultVariant!.stock.status === 'out_of_stock');
   protected readonly busy = computed(() => this.cart.busyVariantId() === this.product().defaultVariant?.id);
   protected readonly justAdded = computed(() => !!this.product().defaultVariant && this.cart.lastAdded()?.variantId === this.product().defaultVariant!.id);
+
+  /** How many of this card's (single) variant are in the cart; 0 for multi-variant products. */
+  protected readonly inCart = computed(() => (this.product().variantCount > 1 ? 0 : this.cart.quantityOf(this.product().defaultVariant?.id)));
+  protected readonly maxQty = computed(() => Math.min(Math.max(this.product().defaultVariant?.stock.quantity ?? 0, 0), 99));
+
+  protected step(delta: number): void {
+    const id = this.product().defaultVariant?.id;
+    if (!id) return;
+    const next = Math.min(Math.max(this.inCart() + delta, 0), this.maxQty());
+    void this.cart.setQuantity(id, next);
+  }
 
   protected async add(): Promise<void> {
     const result = await this.cart.quickAdd(this.product());

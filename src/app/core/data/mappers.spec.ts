@@ -2,6 +2,7 @@ import {
   discountPercent,
   optionGroups,
   sanitizeSearch,
+  searchTerms,
   toOrder,
   toProduct,
   toProductSummary,
@@ -132,5 +133,20 @@ describe('sanitizeSearch', () => {
     expect(sanitizeSearch('a%b_c*d\\e(f),g.h:i"j\'k')).toBe('a b c d e f g h i j k');
     expect(sanitizeSearch('x'.repeat(200))).toHaveLength(80);
     expect(sanitizeSearch(undefined)).toBe('');
+  });
+});
+
+describe('searchTerms', () => {
+  it('splits words, drops simple plurals and very short words', () => {
+    expect(searchTerms('Noise cancelling Headphones')).toEqual(['noise', 'cancelling', 'headphone']);
+    expect(searchTerms('phones')).toEqual(['phone']);
+    expect(searchTerms('glass')).toEqual(['glass']);
+    expect(searchTerms('tv a')).toEqual(['tv']);
+  });
+
+  it('keeps non-Latin words and strips filter syntax', () => {
+    expect(searchTerms('பட்டு புடவை')).toEqual(['பட்டு', 'புடவை']);
+    expect(searchTerms('a*b,(c).d')).toEqual([]);
+    expect(searchTerms('one two three four five six seven')).toHaveLength(5);
   });
 });

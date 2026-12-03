@@ -38,7 +38,7 @@ import { AProductCardComponent } from './a-product-card.component';
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <div class="mx-auto max-w-7xl px-4 py-5 sm:px-6">
+    <div class="mx-auto max-w-screen-2xl px-4 py-5 sm:px-6">
       @if (catalog.homeState() === 'error') {
         <div class="py-16"><app-base-error (retry)="catalog.loadHome()" /></div>
       } @else {
@@ -133,11 +133,12 @@ import { AProductCardComponent } from './a-product-card.component';
               {{ 'storefront.home.viewAll' | translate }}<svg lucideArrowRight [size]="14"></svg>
             </a>
           </div>
-          <ul class="no-scrollbar -mx-4 mt-3 flex snap-x gap-3 overflow-x-auto px-4 pb-1 sm:mx-0 sm:px-0" data-reveal>
+          <!-- Columns stretch to fill the row; scrolls sideways only when items do not fit. -->
+          <ul class="no-scrollbar -mx-4 mt-3 grid snap-x auto-cols-[minmax(10rem,1fr)] grid-flow-col gap-3 overflow-x-auto px-4 pb-1 sm:mx-0 sm:px-0" data-reveal>
             @for (p of catalog.featured(); track p.id) {
-              <li class="w-40 shrink-0 snap-start sm:w-44">
+              <li class="snap-start">
                 <a [routerLink]="['/products', p.slug]" class="group block overflow-hidden rounded-card border border-line bg-surface transition-shadow hover:shadow-md">
-                  <app-product-image [src]="p.image?.url" [alt]="p.name | localize" fit="contain" sizes="176px" boxClass="bg-canvas" imgClass="transition-transform duration-500 group-hover:scale-105" />
+                  <app-product-image [src]="p.image?.url" [alt]="p.name | localize" sizes="(min-width: 1536px) 200px, 176px" boxClass="bg-canvas" imgClass="transition-transform duration-500 group-hover:scale-105" />
                   <div class="p-2.5">
                     <p class="line-clamp-1 text-xs font-medium text-ink">{{ p.name | localize }}</p>
                     <p class="mt-0.5 text-sm font-bold tabular-nums text-ink">{{ (p.defaultVariant?.price ?? p.price) | money }}</p>
@@ -146,7 +147,7 @@ import { AProductCardComponent } from './a-product-card.component';
               </li>
             } @empty {
               @for (i of skeleton; track i) {
-                <li class="w-40 shrink-0 sm:w-44" aria-hidden="true"><div class="skeleton aspect-[4/5] rounded-card"></div></li>
+                <li aria-hidden="true"><div class="skeleton aspect-[4/5] rounded-card"></div></li>
               }
             }
           </ul>

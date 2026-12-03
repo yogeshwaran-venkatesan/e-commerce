@@ -34,7 +34,7 @@ const TONES: Record<FooterTone, { root: string; muted: string; heading: string; 
   template: `
     @if (shop.config(); as cfg) {
       <footer [class]="tone().root" [class.mt-16]="!flush()">
-        <div class="mx-auto grid max-w-7xl gap-10 px-4 py-12 sm:px-6 md:grid-cols-[1.4fr_1fr_1.2fr]">
+        <div class="mx-auto grid gap-10 px-4 py-12 sm:px-6 md:grid-cols-[1.4fr_1fr_1.2fr]" [class.max-w-7xl]="!wide()" [class.max-w-screen-2xl]="wide()">
           <div>
             <a routerLink="/" class="inline-flex items-center gap-2.5">
               <img [src]="cfg.branding.logoUrl" alt="" width="36" height="36" class="size-9 rounded-shop" />
@@ -79,7 +79,7 @@ const TONES: Record<FooterTone, { root: string; muted: string; heading: string; 
           </div>
         </div>
         <div class="border-t" [class]="tone().line">
-          <div class="mx-auto flex max-w-7xl flex-col gap-2 px-4 py-5 text-xs sm:flex-row sm:items-center sm:justify-between sm:px-6" [class]="tone().muted">
+          <div [class.max-w-7xl]="!wide()" [class.max-w-screen-2xl]="wide()" class="mx-auto flex flex-col gap-2 px-4 py-5 text-xs sm:flex-row sm:items-center sm:justify-between sm:px-6" [class]="tone().muted">
             <p>{{ 'storefront.footer.copyright' | translate: { year: year, shop: tenant.config()?.brand_name } }}</p>
             @if (cfg.storefront.showFooterCredit) {
               <p>{{ 'storefront.footer.credit' | translate }}</p>
@@ -94,6 +94,8 @@ export class SkinFooterComponent {
   readonly toneName = input<FooterTone>('light', { alias: 'tone' });
   /** Drop the top margin when the page ends in a full-bleed band (D, E). */
   readonly flush = input(false, { transform: booleanAttribute });
+  /** Match skins whose content is 1536 px wide (Layout A) instead of 1280 px. */
+  readonly wide = input(false, { transform: booleanAttribute });
   protected readonly tone = computed(() => TONES[this.toneName()]);
   protected readonly shop = inject(ShopConfigService);
   protected readonly tenant = inject(TenantConfigService);
