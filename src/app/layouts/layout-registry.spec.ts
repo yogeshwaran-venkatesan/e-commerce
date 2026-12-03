@@ -6,15 +6,15 @@ describe('layout registry', () => {
     expect(Object.keys(LAYOUT_REGISTRY).sort()).toEqual([...LAYOUT_PRESETS].sort());
   });
 
-  it('every preset resolves to a complete skin', async () => {
-    for (const preset of LAYOUT_PRESETS) {
-      const skin = await loadSkin(preset);
-      for (const part of ['header', 'footer', 'home', 'list', 'detail'] as const) {
-        expect(typeof skin[part]).toBe('function');
-      }
-      expect(skin.listPageSize).toBeGreaterThan(0);
+  // One test per preset: the first dynamic import compiles that skin's chunk in the
+  // test runner, which can take tens of seconds on a slow machine.
+  it.each([...LAYOUT_PRESETS])('preset %s resolves to a complete skin', async (preset) => {
+    const skin = await loadSkin(preset);
+    for (const part of ['header', 'footer', 'home', 'list', 'detail'] as const) {
+      expect(typeof skin[part]).toBe('function');
     }
-  }, 60_000); // the first dynamic import compiles the skin chunk in the test runner
+    expect(skin.listPageSize).toBeGreaterThan(0);
+  }, 120_000);
 
   it('falls back to the base skin for unknown or missing presets', async () => {
     expect((await loadSkin(undefined)).id).toBe('base');

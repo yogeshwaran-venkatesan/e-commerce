@@ -1,0 +1,91 @@
+{
+  "layoutName": "Subscription Service",
+  "nav": {
+    "label": "Main",
+    "build": "Build your box",
+    "plans": "Plans"
+  },
+  "how": {
+    "title": "How it works",
+    "stepN": "Step {{n}}",
+    "choose": {
+      "title": "Choose your crate",
+      "body": "Pick the box size that suits you."
+    },
+    "customise": {
+      "title": "Make it yours",
+      "body": "Tell us what you like and how often it should arrive."
+    },
+    "receive": {
+      "title": "Unbox the good stuff",
+      "body": "Your crate is packed and delivered to your door."
+    }
+  },
+  "plans": {
+    "title": "Pick your plan",
+    "subtitle": "Every crate is available weekly or monthly.",
+    "recommended": "Recommended",
+    "perDelivery": "per delivery",
+    "weeklyChip": "Weekly · {{price}}",
+    "buy": "Buy now",
+    "buyNamed": "Buy {{name}}",
+    "none": "No subscription crates are available right now."
+  },
+  "cta": {
+    "title": "Build your own box",
+    "body": "Choose a crate, set the delivery frequency and tick the things you love.",
+    "point1": "Choose your crate size",
+    "point2": "Weekly or monthly delivery",
+    "point3": "Pick your favourite items"
+  },
+  "build": {
+    "title": "Build your box",
+    "subtitle": "Three quick choices and you are done.",
+    "boxSize": "Box size",
+    "from": "from {{price}}",
+    "frequency": "Delivery frequency",
+    "preferences": "Select item preferences",
+    "preferencesHint": "We use these to pick what goes into your crate.",
+    "yourBox": "Your box",
+    "picked": "{{count}} preferences selected",
+    "add": "Add box to cart",
+    "details": "See what is inside {{name}}",
+    "note": "Preferences: {{items}}"
+  },
+  "detail": {
+    "subscribe": "Add subscription to cart",
+    "customise": "Customise this crate in Build your box"
+  },
+  "faq": {
+    "title": "FAQ",
+    "inside": "What is in {{name}}?",
+    "options": "Which options and prices are available?",
+    "delivery": "How is it delivered?",
+    "etaDays": "Arrives in {{min}}–{{max}} days",
+    "charges": "Is there a delivery charge?",
+    "chargesFree": "Delivery is free.",
+    "chargesAbove": "Free on orders above {{amount}}; otherwise from {{fee}}.",
+    "chargesFee": "Delivery costs from {{fee}}.",
+    "payment": "How can I pay?",
+    "paymentAnswer": "Pay online with UPI or cards through Razorpay’s secure checkout.",
+    "contact": "How do I reach you?",
+    "contactAnswer": "Call {{phone}}, email {{email}} or message us on WhatsApp."
+  },
+  "calendar": {
+    "title": "Delivery schedule",
+    "previous": "Previous month",
+    "next": "Next month",
+    "gridLabel": "Delivery calendar for {{month}}",
+    "deliveryOn": "Delivery expected on {{date}}",
+    "weekly": "Weekly delivery days",
+    "monthly": "Monthly delivery day",
+    "window": "Expected delivery window",
+    "today": "Today"
+  },
+  "trust": {
+    "paymentTitle": "Secure payment",
+    "paymentBody": "UPI and cards, processed by Razorpay.",
+    "deliveryTitle": "Delivered to your door",
+    "supportTitle": "Real people to help"
+  }
+}

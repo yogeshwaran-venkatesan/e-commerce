@@ -3,6 +3,7 @@ import { NgComponentOutlet } from '@angular/common';
 import { ActivatedRoute } from '@angular/router';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { Meta, Title } from '@angular/platform-browser';
+import { parseCatalogQuery } from '../../../core/stores/catalog-query';
 import { CatalogStore } from '../../../core/stores/catalog.store';
 import { LanguageService } from '../../../core/i18n/language.service';
 import { TenantConfigService } from '../../../core/tenant/tenant-config.service';
@@ -37,9 +38,15 @@ export class ProductDetailPage {
     const language = inject(LanguageService);
     const tenant = inject(TenantConfigService);
 
-    inject(ActivatedRoute)
-      .paramMap.pipe(takeUntilDestroyed())
-      .subscribe((params) => void catalog.loadProduct(params.get('slug') ?? ''));
+    const route = inject(ActivatedRoute);
+    route.paramMap.pipe(takeUntilDestroyed()).subscribe((params) => void catalog.loadProduct(params.get('slug') ?? ''));
+    // Skins that show the list behind the product (Layout F's drawer) need it loaded too.
+    const skin = this.layout.skin();
+    if (skin?.detailLoadsList) {
+      route.queryParams
+        .pipe(takeUntilDestroyed())
+        .subscribe((params) => void catalog.loadList(parseCatalogQuery(params), skin.listPageSize));
+    }
 
     effect(() => {
       const state = catalog.productState();

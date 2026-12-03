@@ -1,0 +1,49 @@
+{
+  "layoutName": "Single-Product D2C",
+  "nav": {
+    "label": "Main",
+    "products": "Products",
+    "story": "Story"
+  },
+  "hero": {
+    "label": "Featured",
+    "buyNow": "Buy now",
+    "compare": "Compare bundles",
+    "previous": "Previous banner",
+    "next": "Next banner",
+    "scroll": "Scroll to the story"
+  },
+  "story": {
+    "title": "Interactive story",
+    "intro": "Tap a number to explore what makes it special.",
+    "pin": "Feature {{n}}: {{text}}",
+    "feature": "Feature {{n}}"
+  },
+  "collection": {
+    "title": "The collection",
+    "intro": "Everything you need for the perfect cup."
+  },
+  "compare": {
+    "title": "{{a}} vs {{b}}",
+    "intro": "Compare what comes in each set and choose the one that suits you.",
+    "vs": "VS",
+    "buy": "Buy {{name}}"
+  },
+  "catalogue": {
+    "title": "More from the shop"
+  },
+  "spec": {
+    "title": "Product specification"
+  },
+  "zoom": {
+    "big1": "3D",
+    "big2": "zoom",
+    "title": "Take a closer look",
+    "hint": "Move your pointer over the photo to tilt it. Click the photo or use the button to zoom in.",
+    "in": "Zoom in",
+    "out": "Zoom out",
+    "alt": "Close-up of {{name}}",
+    "badge": "Move to tilt · click to zoom",
+    "zoomedBadge": "Click to zoom out"
+  }
+}

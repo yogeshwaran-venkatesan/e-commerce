@@ -1,0 +1,48 @@
+{
+  "layoutName": "Compact Catalog",
+  "homePage": "Home page",
+  "searchPlaceholder": "Search by item name or SKU…",
+  "quickNav": "Quick navigation",
+  "promotions": "Promotions",
+  "slideOf": "Slide {{n}} of {{count}}",
+  "goToSlide": "Go to slide {{n}}",
+  "productList": "Product list",
+  "qty": "Qty",
+  "options": "Options",
+  "variants": "{{count}} options",
+  "stockOut": "Stock alert: out of stock",
+  "stockLow": "Stock alert: only {{count}} left",
+  "inCart": "{{count}} in your cart",
+  "specification": "Product specification",
+  "rated": "Rated {{rating}} · {{count}} reviews",
+  "features": "Features",
+  "category": "Category",
+  "sku": "SKU",
+  "bulk": {
+    "title": "Bulk order resources",
+    "body": "Save a printable product sheet as a PDF to share or keep for your records.",
+    "download": "Download PDF"
+  },
+  "quick": {
+    "title": "Quick order",
+    "body": "Ordering in bulk? Send us your details and we will confirm price and delivery on WhatsApp.",
+    "name": "Your name",
+    "quantity": "Quantity",
+    "phone": "Mobile number",
+    "invalid": "Please enter your name, a quantity and a 10-digit mobile number.",
+    "submit": "Quick order",
+    "note": "Opens WhatsApp with your request filled in.",
+    "message": "Bulk order request\nProduct: {{product}} ({{option}})\nSKU: {{sku}}\nQuantity: {{quantity}}\nListed price: {{price}} each\nName: {{name}}\nPhone: {{phone}}"
+  },
+  "delivery": {
+    "title": "Delivery"
+  },
+  "pincode": {
+    "label": "Check delivery to your pincode",
+    "placeholder": "6-digit pincode",
+    "hint": "We will tell you if we deliver there.",
+    "invalid": "Enter a valid 6-digit pincode.",
+    "yes": "Great — we deliver to this pincode.",
+    "no": "Sorry, we don’t deliver to this pincode yet."
+  }
+}

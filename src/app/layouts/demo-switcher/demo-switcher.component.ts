@@ -28,7 +28,7 @@ type DemoPage = 'home' | 'list' | 'detail';
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { '(document:keydown.escape)': 'open.set(false)' },
   template: `
-    <div class="fixed bottom-4 right-4 z-[60] flex flex-col items-end gap-3 print:hidden">
+    <div class="fixed bottom-4 right-4 z-[45] flex flex-col items-end gap-3 print:hidden">
       @if (open()) {
         <section
           id="demo-switcher-panel"

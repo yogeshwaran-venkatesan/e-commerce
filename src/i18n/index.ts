@@ -25,6 +25,36 @@ export const I18N_NAMESPACES: Record<string, Record<Lang, Loader>> = {
     ta: () => import('./ta/storefront.json'),
     ml: () => import('./ml/storefront.json'),
   },
+  skinA: {
+    en: () => import('./en/skin-a.json'),
+    ta: () => import('./ta/skin-a.json'),
+    ml: () => import('./ml/skin-a.json'),
+  },
+  skinB: {
+    en: () => import('./en/skin-b.json'),
+    ta: () => import('./ta/skin-b.json'),
+    ml: () => import('./ml/skin-b.json'),
+  },
+  skinC: {
+    en: () => import('./en/skin-c.json'),
+    ta: () => import('./ta/skin-c.json'),
+    ml: () => import('./ml/skin-c.json'),
+  },
+  skinD: {
+    en: () => import('./en/skin-d.json'),
+    ta: () => import('./ta/skin-d.json'),
+    ml: () => import('./ml/skin-d.json'),
+  },
+  skinE: {
+    en: () => import('./en/skin-e.json'),
+    ta: () => import('./ta/skin-e.json'),
+    ml: () => import('./ml/skin-e.json'),
+  },
+  skinF: {
+    en: () => import('./en/skin-f.json'),
+    ta: () => import('./ta/skin-f.json'),
+    ml: () => import('./ml/skin-f.json'),
+  },
   demo: {
     en: () => import('./en/demo.json'),
     ta: () => import('./ta/demo.json'),

@@ -5,7 +5,7 @@
 > the project up from this file alone. **It is updated in the same change as
 > every code change.**
 
-_Last updated: 2026-12-03 — Layout Layer Step 1 done (TenantConfig adapter, preset registry + base skin, headless stores, 6 demo brands seeded, Demo Layout Switcher). Next: Layout Layer Step 2 — Layout A `classic-retail`._
+_Last updated: 2026-12-03 — Layout Layer done: all six skins A–F built and verified. Next: missing-basics audit (wishlist, filters, SEO, policy pages, coupon entry), then Batch 3._
 
 ---
 
@@ -37,10 +37,10 @@ delivery-partner integrations.
 |---|---|---|
 | **0 — Foundation** | Guide, repo, Angular 22 + SSR + Tailwind 4 + ngx-translate, Supabase client, `.env` template, per-shop config schema + 2 sample shops, shop resolver, theme tokens, i18n checker, tests | ✅ **Done** |
 | **1 — Data & services** | SQL schema + RLS + RPCs + seed (live on the hosted project); DB-backed config source + `shop_domains` lookup; Edge Functions `whatsapp-otp-request` + `auth-send-sms-hook`; shared pricing/phone modules; TS models + mappers; `CatalogService`, `OrderService`, `AuthService` (email+password and WhatsApp OTP), `CartService`; route guards; server render modes | ✅ **Done** (Edge Functions deployed, Send SMS hook + secrets set — see §13a) |
-| **L — Layout Layer** | Swappable storefront skins (§5a): Step 1 infra (TenantConfig adapter, preset registry, headless stores, 6 demo brands, Demo Layout Switcher) → layouts A, C, F → B, D, E | 🔄 Step 1 ✅ · Step 2 (A) next |
+| **L — Layout Layer** | Swappable storefront skins (§5a): Step 1 infra (TenantConfig adapter, preset registry, headless stores, 6 demo brands, Demo Layout Switcher) → layouts A, C, F → B, D, E | ✅ |
 | 2 — Storefront browsing | Layout/header/footer, home, listing (search/filter/sort), product detail | ⏳ |
-| 3 — Cart/checkout/account | Cart, checkout + Razorpay Edge Functions, order confirmation, account pages | ⏳ |
-| 4 — Admin | Admin layout, dashboard, products, orders, categories, coupons, banners, settings | ⏳ |
+| 3 — Cart/checkout/account | Cart, checkout + Razorpay Edge Functions, order confirmation, account pages; **+ Cash on Delivery, order notifications (WhatsApp/email), GST invoice PDF** | ⏳ |
+| 4 — Admin | Admin layout, dashboard, products (incl. photo upload), orders, categories, coupons, banners, settings; **+ cancel / return requests with Razorpay refunds** | ⏳ |
 | 5 — Reskin + security + deploy | Theme polish, full payment E2E + vulnerability + attack testing, deploy guides | ⏳ |
 
 **Verified at end of Batch 0:** `npm run check:i18n` ✅ · `npm test` (28 tests) ✅ ·
@@ -58,13 +58,46 @@ SSR smoke test of all 8 shops (home, `/products`, `/products/<slug>` → 200 wit
 unknown product → 404; search filters; Kaveri renders Tamil, Thottam Malayalam; switcher present) ✅ ·
 headless-Chrome screenshots checked (hero photo, equal-height cards, ₹ prices, Tamil detail page) ✅.
 
-**Bundle budget:** the initial-bundle warning budget is 650 kB (632.77 kB ≈ 157 kB gzipped after Step 1),
-because `supabase-js` is needed at boot to restore the session and the server cart. Lucide icons are
-kept out of the initial bundle (see §5a). Revisit in Batch 5.
+**Verified at end of the Layout Layer (all six skins):** `npm test` (94) ✅ · `npm run test:db` (77) ✅ ·
+`npm run check:i18n` (9 namespaces: storefront + skinA–skinF …) ✅ · `npm run build` ✅ · SSR smoke test of all
+8 shops (home, `/products`, a product page → 200; unknown product → 404) ✅ · headless-Chrome screenshots of
+every skin compared with its prototype ✅. The registry test checks each preset in its own test (120 s each:
+the first dynamic import compiles the skin in the test runner).
 
-**Known gaps (to close in later layout steps):** Kaveri Silks and Thottam Fresh still use placeholder
-product images (real photos come with layouts B and C); variant option *names* (e.g. "Length") are
-product data and are not translated yet; checkout is a placeholder ("coming soon") until Batch 3.
+**Bundle budget:** the initial-bundle warning budget is 750 kB (≈ 708 kB ≈ 165 kB gzipped with all six
+layouts). `main.js` (~607 kB raw) holds Angular, the router and `supabase-js` (needed at boot to restore
+the session and the server cart) and **no layout code** — every skin is a lazy chunk, so a shop downloads
+only its own layout. The rest is the one global stylesheet (~100 kB raw / 15 kB gzipped), which carries the
+Tailwind utilities used by all six skins. Revisit in Batch 5 (e.g. per-skin CSS).
+
+**Per-client loading (answer to "one client uses one layout — do the other five slow it down?"):** no. A shop
+downloads `main.js` (~154 kB gzipped) + the stylesheet (~11.5 kB) + **only its own layout chunk** (10–25 kB);
+the other five chunks are never requested. Dropping them from a per-client build would save only ~3–5 kB of CSS
+and would cost the one-config layout switch (a rebuild per change), so we keep one build. Real wins, planned
+for Batch 5: (1) load `supabase-js` after first paint instead of at boot (≈ ⅓ of `main.js`); (2) image CDN
+resizing + AVIF/WebP (photos outweigh all code); (3) load only the active language's translations;
+(4) optional build flag that limits the registry + Tailwind `@source` to one preset, if ever needed.
+
+**Known gaps:** Kaveri Silks and Thottam Fresh still use placeholder product images, and the GreenBasket
+"Full Cream Milk" photo shows a real brand logo — the owner replaces these through the app (admin product
+editor, Batch 4); variant option *names* (e.g. "Length") are product data and are not translated yet;
+checkout is a placeholder ("coming soon") until Batch 3; Log in / Sign up open the shared account notice
+until Batch 3; `?lang=` does not switch language (the cookie does).
+
+**Deliberate differences from the prototypes** (no matching data, or the spec says otherwise):
+- A: stars hidden when a product has no reviews.
+- B: radius comes from the shop config (0 for Maison Noir); the photo strip is topped up with related photos.
+- C: category tabs instead of pills; the stepper shows the real cart quantity; bulk panel only with
+  `features.bulkQuote`; no wishlist heart (wishlist comes with the missing-basics audit).
+- D: hero uses the product photo (no cut-out render in the data); the story section is light (spec);
+  callouts/cards use the product's own features instead of placeholder labels.
+- E: no carousel dots / decorative icon rail; preference tiles show product photos; trust cards use factual text.
+- F: extras = cheapest single-variant products from other categories (no add-on data model yet); OSM tiles
+  need network access.
+
+**Shared follow-ups suggested by the layout work:** quantity-stepper tone for dark sections, one shared
+scroll-lock for overlays, an add-on (extras) data model for F, router `anchorScrolling` (E handles `#plans`
+itself), per-shipping-option free-delivery threshold.
 
 ---
 
@@ -85,6 +118,13 @@ product data and are not translated yet; checkout is a placeholder ("coming soon
 | Node | ≥ 22.12 (developed on 26.13) | — |
 
 ### Decisions taken with the owner (Batch 0)
+- **Added to the plan (2026-12-03, owner):** Cash on Delivery, GST invoice PDF (needs each shop's GSTIN in
+  config), order notifications (WhatsApp/email to customer and owner, reusing the WhatsApp sender), and
+  cancel / return requests with owner approval + Razorpay refund. Placed in Batches 3–4 above.
+- **Order of work (2026-12-03, owner):** finish all six layouts first, then audit the whole flow against a
+  normal e-commerce site and implement the missing basics (candidates: wishlist, price/stock filters, SEO
+  structured data + sitemap, policy pages required by Razorpay, coupon entry in the cart). Product photos for
+  Kaveri/Thottam will be replaced by the owner through the app (admin product editor, Batch 4).
 - **Sample shops:** several — `kaveri-silks` (clothing, Kanchipuram, default Tamil) and
   `thottam-fresh` (grocery, Kochi, default Malayalam). Both are made-up demo shops.
 - **Admin:** same Angular app under `/admin` (lazy-loaded, role-guarded), not a separate app.
@@ -254,7 +294,25 @@ and only the presentation differs.
 | `subscription-service` | E | CrateCraft (demo) |
 | `hyperlocal-quick-commerce` | F | QuickBite (demo) |
 
-Until a preset gets its own skin (Steps 2–7), it renders with the **base skin**.
+**Switching layout = one config change.** Set `layout.preset` in the shop's config (the `shops.config`
+row in database mode — picked up within ~60 s — or `src/shops/<slug>.json` in file mode). The shop keeps
+its own colours, fonts, radius, logo, products and categories; only the presentation changes. No code
+change, no redeploy.
+
+All six presets have their own skin in `src/app/layouts/<preset>/` (one folder per layout, prefix
+`a-`…`f-` on the files). The neutral `base` skin is only the fallback for an unknown preset.
+
+| Layout | Folder | What makes it different |
+|---|---|---|
+| A | `classic-retail/` | Navy two-row header (pill search, category mega-menu), category tree + promo carousel with discount badge, dense 4-col cards with full-width "Add to cart", tabbed detail (Description / Specs tables / Reviews) |
+| B | `modern-editorial/` | Minimal sticky header (search overlay, menu panel), filter panel + full-bleed hero, 3-col portrait cards with hover photo swap + Quick view overlay, dark editorial detail with photo strip, collage and accordions |
+| C | `compact-catalog/` | Green header with SKU search + category pills, icon nav rail, 5-col compact cards with inline stock stepper and stock alerts, green specification detail with feature checklist, print-to-PDF product sheet and WhatsApp quick/bulk order (when `features.bulkQuote`) or pincode check |
+| D | `single-product-d2c/` | Cinematic dark hero, interactive story hotspots, list page = bundle comparison ("VS"), detail with image showcase cards and a tilt/zoom viewer |
+| E | `subscription-service/` | "How it works" stepper + plan cards, list page = Build-your-box configurator (crate, frequency, item preferences saved as the cart-line note), detail with data-driven FAQ, delivery-schedule calendar and trust badges |
+| F | `hyperlocal-quick-commerce/` | "Deliver to your location" pincode hero, category bubbles, ETA pills from shipping options, OpenStreetMap strip; two-pane list with category scroll-spy; detail = modifier drawer over the dimmed list (options, extras/sides as real cart lines, special notes) |
+
+**No shop-specific copy in skins.** Feature bullets, hotspots, FAQ answers, spec tables and trust badges
+are derived from product/config data (`toFeatureList`, variants, shipping, contact) — never typed into code.
 
 ### TenantConfig adapter
 [core/tenant/tenant-config.ts](src/app/core/tenant/tenant-config.ts) turns the validated `ShopConfig` into the
@@ -273,8 +331,12 @@ exposes it as signals (`config`, `preset`, `features`). ShopConfig stays the onl
 - `StorefrontShellComponent` renders `skin.header` / `skin.footer` with `NgComponentOutlet` around the
   router outlet. Pages (`home`, `product-list`, `product-detail`) load data, then render `skin.home/list/detail`.
   **No `@if (preset === …)` anywhere.**
-- **Add a preset skin:** create `src/app/layouts/<preset>/` with an `index.ts` exporting a `LayoutSkin`,
-  point its registry entry at it, and add i18n keys to the `storefront` namespace (all 3 languages).
+- `LayoutSkin.detailLoadsList` (Layout F): the detail route also loads the product list, because F shows
+  the list dimmed behind its modifier drawer.
+- **Add a preset skin:** add the preset to the schema enum, create `src/app/layouts/<preset>/` with an
+  `index.ts` exporting a `LayoutSkin`, add its registry entry, and create its own i18n namespace
+  `src/i18n/{en,ta,ml}/skin-<x>.json` registered in `src/i18n/index.ts` as `skin<X>` (keys `skin<X>.…`).
+  Shared words (cart, product, list, sort…) stay in `storefront`.
 
 ### Headless stores ([core/stores/](src/app/core/stores/))
 Skins only **read signals and call intents**. They never fetch data or touch Supabase.
@@ -284,6 +346,14 @@ Skins only **read signals and call intents**. They never fetch data or touch Sup
   The page component reacts to the URL, so back/forward and shared links work.
 - **CartStore:** facade over `CartService` plus UI state (drawer open, busy variant, "just added" for 2.5 s,
   last error). `quickAdd(product)` returns `added` / `needs_options` (go to detail) / `unavailable` / `error`.
+- **ProductPurchase** (`createProductPurchase(productSignal)`): the buy box for one product — option
+  selection → variant → price / compare-at / discount, stock text and tone, gallery order, quantity
+  (clamped to stock), add to cart (+ optional note). Every skin's detail page, B's quick view and F's drawer
+  use it, so buying behaves identically in every layout.
+- **CatalogStore.ensureProducts(slugs)** → `details()`: full products for overlays and comparisons (B quick
+  view, D bundle comparison, E plan cards). SSR-cached and restored on hydration like every other load.
+- **Cart notes:** `CartStore.notes` — a plain-text note per cart line (F special notes, E box preferences),
+  max 300 chars, control characters stripped, kept in `localStorage` per shop; sent with the order in Batch 3.
 - **CheckoutStore:** delivery pincode check (`serviceablePincodes`), address + validation, IST delivery
   slots (browser only), payment placeholder. `placeOrder()` returns `NOT_AVAILABLE_YET` until Batch 3.
 - **SsrDataCache:** on the server, `get(key, load)` registers a `PendingTask` and stores the result in
@@ -298,6 +368,15 @@ Skins only **read signals and call intents**. They never fetch data or touch Sup
 - Pipes: `money` (paise → `₹1,299`, Latin digits in every language), `localize` (LocalizedText → current language).
 - `appReveal` directive (GSAP, lazy-loaded, IntersectionObserver, off for `prefers-reduced-motion`).
 - `a[appHref]`: internal links use the router, `https://` opens in a new tab, anything else gets no `href`.
+- `layouts/shared/`: `SkinFooterComponent` (tone `light` / `canvas` / `dark`; `flush` drops the top margin when
+  the page ends in a full-bleed band), list parts (pagination, sort,
+  empty state, list title), `createCarousel()` (autoplay pauses on hover/focus, off for reduced motion,
+  SSR renders slide 1), `ProductNotFoundComponent`, and the **account prompt**: every skin's Log in / Sign up /
+  Account button opens one notice ("accounts open with online checkout") until Batch 3 adds the sign-in
+  screens on top of the existing `AuthService` — no dead buttons.
+- `core/stores/product-facts.ts`: `toFeatureList()`, `firstSentence()`, `restAfterFirstSentence()` — pure,
+  tested helpers that turn description text into bullets/subtitles. A comma list is split only when every item
+  has 2+ words, so prose like "Flat, honest sound" stays one bullet.
 - **Icons: Lucide only**, via `@lucide/angular` (the `lucide-angular` package doesn't support Angular 22).
   `provideLucideConfig` is in the **shell's** providers, not `app.config`, so the icon library stays out of
   the initial bundle. Lucide has no brand icons, so social links use text labels.

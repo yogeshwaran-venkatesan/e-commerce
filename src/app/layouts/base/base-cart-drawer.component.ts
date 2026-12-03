@@ -58,6 +58,9 @@ import { MoneyPipe } from '../../shared/pipes/money.pipe';
                     @if (optionText(item.options); as opts) {
                       <p class="mt-0.5 text-xs text-muted">{{ opts }}</p>
                     }
+                    @if (cart.noteOf(item.variantId); as note) {
+                      <p class="mt-0.5 line-clamp-2 text-xs italic text-muted">{{ 'storefront.cart.note' | translate: { note: note } }}</p>
+                    }
                     <div class="mt-2 flex items-center justify-between gap-2">
                       <app-quantity-stepper
                         [value]="item.quantity"

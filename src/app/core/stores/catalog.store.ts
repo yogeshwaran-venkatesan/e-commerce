@@ -54,6 +54,9 @@ export class CatalogStore {
   readonly reviews = signal<Review[]>([]);
   readonly related = signal<ProductSummary[]>([]);
 
+  // ── extra full products (quick view, bundle comparison, …) keyed by slug ──
+  readonly details = signal<Readonly<Record<string, Product>>>({});
+
   private listRequest = 0;
   private productRequest = 0;
   private lastPageSize = 24;
@@ -189,6 +192,40 @@ export class CatalogStore {
     this.related.set(this.cache.take<ProductSummary[]>(`related:${p.value.id}`)?.value ?? []);
     this.productState.set('ready');
     return true;
+  }
+
+  /**
+   * Loads full products (description, all variants) for overlays and comparisons
+   * — e.g. Layout B's quick view, Layout D's Standard-vs-Deluxe table. Results land
+   * in `details`. Server-rendered and restored synchronously on hydration like
+   * every other load, so calling it from a skin's constructor is SSR-safe.
+   */
+  async ensureProducts(slugs: readonly string[]): Promise<void> {
+    if (!this.shop.shopId()) return;
+    const missing = [...new Set(slugs)].filter((s) => s && !this.details()[s]).slice(0, 12);
+    if (!missing.length) return;
+    const restored: Record<string, Product> = {};
+    const toFetch: string[] = [];
+    for (const slug of missing) {
+      const hit = this.cache.take<Product | null>(`detail:${slug}`);
+      if (hit) {
+        if (hit.value) restored[slug] = hit.value;
+      } else {
+        toFetch.push(slug);
+      }
+    }
+    if (Object.keys(restored).length) this.details.update((d) => ({ ...d, ...restored }));
+    if (!toFetch.length) return;
+    try {
+      const loaded = await Promise.all(toFetch.map((slug) => this.cache.get(`detail:${slug}`, () => this.catalog.getProductBySlug(slug))));
+      const found: Record<string, Product> = {};
+      loaded.forEach((p, i) => {
+        if (p) found[toFetch[i]] = p;
+      });
+      this.details.update((d) => ({ ...d, ...found }));
+    } catch (err) {
+      this.report('details', err);
+    }
   }
 
   /** Retry after an error (skins' "Try again" buttons). */

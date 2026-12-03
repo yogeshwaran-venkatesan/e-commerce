@@ -23,7 +23,8 @@
     "free": "Free",
     "total": "Total",
     "checkout": "Checkout",
-    "checkoutSoon": "Online checkout is coming soon."
+    "checkoutSoon": "Online checkout is coming soon.",
+    "note": "Note: {{note}}"
   },
   "home": {
     "shopNow": "Shop now",
@@ -77,7 +78,8 @@
     "unavailable": "This combination is not available",
     "lowStock": "Only {{count}} left",
     "inStock": "In stock",
-    "freeShippingAbove": "Free delivery on orders above {{amount}}"
+    "freeShippingAbove": "Free delivery on orders above {{amount}}",
+    "selectOptions": "Select options"
   },
   "option": {
     "colour": "Colour",
@@ -90,7 +92,9 @@
     "pack": "Pack",
     "grind": "Grind",
     "bundle": "Bundle",
-    "frequency": "Delivery frequency"
+    "frequency": "Delivery frequency",
+    "length": "Length",
+    "volume": "Volume"
   },
   "footer": {
     "follow": "Follow us",
@@ -109,5 +113,18 @@
   "errors": {
     "loadFailed": "We couldn’t load this right now.",
     "retry": "Try again"
+  },
+  "account": {
+    "open": "Account",
+    "login": "Log in",
+    "signup": "Sign up",
+    "close": "Close",
+    "title": {
+      "signin": "Log in",
+      "signup": "Create an account",
+      "account": "Your account"
+    },
+    "body": "Customer accounts open together with online checkout. You can already browse and fill your cart — it is saved on this device.",
+    "continue": "Continue shopping"
   }
 }

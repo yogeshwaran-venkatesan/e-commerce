@@ -1,0 +1,52 @@
+{
+  "layoutName": "Quick Commerce",
+  "nav": {
+    "label": "Main",
+    "products": "Menu"
+  },
+  "card": {
+    "add": "Add",
+    "options": "· {{count}} options"
+  },
+  "home": {
+    "title": "Deliver to your location",
+    "pincodeLabel": "Your delivery pincode",
+    "pincodePlaceholder": "Enter your 6-digit pincode",
+    "check": "Check delivery",
+    "hint": "Check whether we deliver to your area.",
+    "serviceable": "Great news — we deliver to {{pincode}}.",
+    "notServiceable": "Sorry, we don’t deliver to {{pincode}} yet. Pick up is still available.",
+    "invalid": "Please enter a valid 6-digit pincode.",
+    "etaLabel": "Delivery options",
+    "zoneOk": "Your area is covered",
+    "zoneNo": "Outside our delivery area",
+    "zoneUnknown": "Check your pincode",
+    "mapLabel": "Where we are",
+    "mapTitle": "Map of our kitchen location",
+    "openMap": "Open map",
+    "popular": "Popular right now",
+    "fullMenu": "Full menu"
+  },
+  "list": {
+    "title": "Menu",
+    "searchPlaceholder": "Search dishes…",
+    "filtered": "Showing:",
+    "showAll": "Show full menu",
+    "other": "More"
+  },
+  "drawer": {
+    "title": "Choose modifiers",
+    "close": "Close and return to the menu",
+    "tab": {
+      "item": "Customise",
+      "sides": "Sides"
+    },
+    "extras": "Extras",
+    "notes": "Special notes",
+    "notesPlaceholder": "E.g. less spicy, no onion, ring the bell",
+    "noSides": "No sides available for this item right now.",
+    "addItems": "Add {{count}} items · {{total}}",
+    "addFailed": "Couldn’t add to your cart. Please try again.",
+    "addOne": "Add to cart · {{total}}"
+  }
+}

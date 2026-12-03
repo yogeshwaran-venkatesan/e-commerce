@@ -21,6 +21,11 @@ export interface LayoutSkin {
   detail: Type<unknown>;
   /** Products per list page, chosen to fill this skin's grid (e.g. 4-col → 24, 5-col → 25). */
   listPageSize: number;
+  /**
+   * The detail page also needs the product list (Layout F keeps the list visible,
+   * dimmed, behind its modifier drawer). The detail route then loads both.
+   */
+  detailLoadsList?: boolean;
 }
 
 export type SkinLoader = () => Promise<LayoutSkin>;
@@ -28,12 +33,12 @@ export type SkinLoader = () => Promise<LayoutSkin>;
 const base: SkinLoader = () => import('./base').then((m) => m.baseSkin);
 
 export const LAYOUT_REGISTRY: Record<LayoutPreset, SkinLoader> = {
-  'classic-retail': base, // A — Step 2
-  'compact-catalog': base, // C — Step 3
-  'hyperlocal-quick-commerce': base, // F — Step 4
-  'modern-editorial': base, // B — Step 5
-  'single-product-d2c': base, // D — Step 6
-  'subscription-service': base, // E — Step 7
+  'classic-retail': () => import('./classic-retail').then((m) => m.aSkin), // A
+  'modern-editorial': () => import('./modern-editorial').then((m) => m.bSkin), // B
+  'compact-catalog': () => import('./compact-catalog').then((m) => m.cSkin), // C
+  'single-product-d2c': () => import('./single-product-d2c').then((m) => m.dSkin), // D
+  'subscription-service': () => import('./subscription-service').then((m) => m.eSkin), // E
+  'hyperlocal-quick-commerce': () => import('./hyperlocal-quick-commerce').then((m) => m.fSkin), // F
 };
 
 export function loadSkin(preset: LayoutPreset | null | undefined): Promise<LayoutSkin> {

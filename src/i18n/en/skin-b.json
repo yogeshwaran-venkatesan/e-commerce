@@ -1,0 +1,49 @@
+{
+  "layoutName": "Modern Editorial",
+  "productList": "The collection",
+  "close": "Close",
+  "loading": "Loading…",
+  "quickView": "Quick view",
+  "viewDetails": "View full details",
+  "hero": "Featured stories",
+  "goToSlide": "Show story {{n}}",
+  "collections": "Collections",
+  "theEdit": "The edit",
+  "search": {
+    "open": "Search",
+    "close": "Close search",
+    "placeholder": "What are you looking for?"
+  },
+  "menu": {
+    "open": "Open menu",
+    "close": "Close menu",
+    "title": "Menu"
+  },
+  "filters": {
+    "title": "Browse",
+    "show": "Show",
+    "hide": "Hide",
+    "search": "Search",
+    "searchPlaceholder": "Search the shop",
+    "filter": "Filter",
+    "sort": "Sort"
+  },
+  "sections": "Product sections",
+  "section": {
+    "description": "Description",
+    "details": "Details",
+    "reviews": "Reviews",
+    "delivery": "Delivery"
+  },
+  "accordion": {
+    "details": "Details",
+    "options": "Sizes & options",
+    "reviews": "Reviews",
+    "delivery": "Delivery"
+  },
+  "photos": "Product photos",
+  "collage": "Styled photos",
+  "reference": "Ref.",
+  "optionsHint": "Crossed-out choices are sold out.",
+  "eta": "{{min}}–{{max}} days"
+}
