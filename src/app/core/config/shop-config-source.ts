@@ -1,20 +1,24 @@
 import { InjectionToken } from '@angular/core';
 import type { ShopConfig } from './shop-config.model';
 
+/** A resolved shop: its database id (null when loaded from a file) and validated config. */
+export interface LoadedShop {
+  id: string | null;
+  config: ShopConfig;
+}
+
 /**
  * Where shop configs come from. Provided ONLY in the server app config, so the
  * browser never downloads other shops' configs (or the zod validator) — the
- * browser receives the one resolved config through TransferState.
+ * browser receives the one resolved shop through TransferState.
  *
  * Implementations MUST validate with parseShopConfig() before returning.
- *
- * Batch 0: FileShopConfigSource (src/shops/*.json).
- * Batch 1: a Supabase-backed source reading the `shops` table is added and
- *          selected with ANGADI_CONFIG_SOURCE=database.
+ *  • FileShopConfigSource      — src/shops/*.json            (ANGADI_CONFIG_SOURCE=file)
+ *  • SupabaseShopConfigSource  — the `shops` table, cached   (ANGADI_CONFIG_SOURCE=database)
  */
 export interface ShopConfigSource {
-  /** Returns the validated config for `slug`, null if no such shop; throws if the config is invalid. */
-  load(slug: string): Promise<ShopConfig | null>;
+  /** Returns the shop for `slug`, null if no such active shop; throws if its config is invalid. */
+  load(slug: string): Promise<LoadedShop | null>;
 }
 
 export const SHOP_CONFIG_SOURCE = new InjectionToken<ShopConfigSource>('SHOP_CONFIG_SOURCE');

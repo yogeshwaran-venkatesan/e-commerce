@@ -106,7 +106,17 @@
           "max": 3
         }
       }
-    ]
+    ],
+    "serviceablePincodes": null
+  },
+  "layout": {
+    "preset": "modern-editorial"
+  },
+  "features": {
+    "reviews": true,
+    "wishlist": true,
+    "bulkQuote": false,
+    "deliveryZoneCheck": false
   },
   "auth": {
     "methods": {

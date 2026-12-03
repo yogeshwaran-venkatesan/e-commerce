@@ -8,8 +8,7 @@
  * assets in public/shops/<slug>/. In database mode (Batch 1+) configs live in
  * the `shops` table instead and this file is only used for seed data.
  */
-import type { ShopConfigSource } from '../app/core/config/shop-config-source';
-import type { ShopConfig } from '../app/core/config/shop-config.model';
+import type { LoadedShop, ShopConfigSource } from '../app/core/config/shop-config-source';
 import { parseShopConfig } from '../app/core/config/shop-config.schema';
 
 const registry: Record<string, () => Promise<{ default: unknown }>> = {
@@ -20,8 +19,9 @@ const registry: Record<string, () => Promise<{ default: unknown }>> = {
 export const SAMPLE_SHOP_SLUGS = Object.keys(registry);
 
 export class FileShopConfigSource implements ShopConfigSource {
-  async load(slug: string): Promise<ShopConfig | null> {
+  async load(slug: string): Promise<LoadedShop | null> {
     const loader = Object.prototype.hasOwnProperty.call(registry, slug) ? registry[slug] : undefined;
-    return loader ? parseShopConfig((await loader()).default) : null;
+    // File mode has no database id: catalog/cart/order services need ANGADI_CONFIG_SOURCE=database.
+    return loader ? { id: null, config: parseShopConfig((await loader()).default) } : null;
   }
 }

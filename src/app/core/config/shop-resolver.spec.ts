@@ -30,6 +30,13 @@ describe('resolveShop', () => {
       expect(resolveShop({ host: 'WWW.Kaveri.in:443', env })).toEqual({ slug: 'kaveri-silks', source: 'domain-map' });
     });
 
+    it('uses the shop_domains (database) match after the env domain map', () => {
+      const env = { ...base, ANGADI_DOMAIN_MAP: '{"a.com":"kaveri-silks"}', ANGADI_BASE_DOMAIN: 'shops.example.com' };
+      expect(resolveShop({ host: 'b.com', dbDomainSlug: 'thottam-fresh', env })).toEqual({ slug: 'thottam-fresh', source: 'domain-db' });
+      expect(resolveShop({ host: 'a.com', dbDomainSlug: 'thottam-fresh', env })?.source).toBe('domain-map');
+      expect(resolveShop({ host: 'b.com', dbDomainSlug: 'Bad Slug', env })).toBeNull();
+    });
+
     it('falls back to subdomain of ANGADI_BASE_DOMAIN', () => {
       const env = { ...base, ANGADI_BASE_DOMAIN: 'shops.example.com' };
       expect(resolveShop({ host: 'thottam-fresh.shops.example.com', env })).toEqual({

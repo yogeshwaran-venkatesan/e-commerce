@@ -5,10 +5,10 @@
  * Separate mode: always ANGADI_SHOP_ID.
  * Shared mode, in priority order:
  *   1. Exact host match in ANGADI_DOMAIN_MAP ({"shop.example.com":"kaveri-silks"})
- *   2. Subdomain of ANGADI_BASE_DOMAIN (kaveri-silks.angadi.example → kaveri-silks)
- *   3. Demo override (?shop=slug or angadi_shop cookie) — only if ANGADI_ALLOW_SHOP_OVERRIDE=true
- *   4. ANGADI_DEFAULT_SHOP_ID
- * (Batch 1 adds a database `shop_domains` lookup between steps 1 and 2.)
+ *   2. The `shop_domains` table (database config mode; looked up by server.ts)
+ *   3. Subdomain of ANGADI_BASE_DOMAIN (kaveri-silks.angadi.example → kaveri-silks)
+ *   4. Demo override (?shop=slug or angadi_shop cookie) — only if ANGADI_ALLOW_SHOP_OVERRIDE=true
+ *   5. ANGADI_DEFAULT_SHOP_ID
  */
 
 export type TenancyMode = 'separate' | 'shared';
@@ -29,10 +29,12 @@ export interface ShopResolveInput {
   queryShop?: string | null;
   /** Value of the angadi_shop cookie, if any. */
   cookieShop?: string | null;
+  /** Shared mode: the shop that owns this host in the shop_domains table (looked up by server.ts). */
+  dbDomainSlug?: string | null;
   env: ShopResolverEnv;
 }
 
-export type ShopResolveSource = 'env' | 'domain-map' | 'subdomain' | 'override' | 'default';
+export type ShopResolveSource = 'env' | 'domain-map' | 'domain-db' | 'subdomain' | 'override' | 'default';
 
 export interface ShopResolveResult {
   slug: string;
@@ -99,6 +101,8 @@ export function resolveShop(input: ShopResolveInput): ShopResolveResult | null {
 
   const mapped = parseDomainMap(env.ANGADI_DOMAIN_MAP)[host];
   if (mapped) return { slug: mapped, source: 'domain-map' };
+
+  if (isValidShopSlug(input.dbDomainSlug)) return { slug: input.dbDomainSlug, source: 'domain-db' };
 
   const base = normalizeHost(env.ANGADI_BASE_DOMAIN);
   if (base && host.endsWith(`.${base}`)) {

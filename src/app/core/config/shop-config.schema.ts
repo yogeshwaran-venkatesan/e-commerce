@@ -14,6 +14,16 @@
 import { z } from 'zod';
 
 export const SUPPORTED_LANGUAGES = ['en', 'ta', 'ml'] as const;
+
+/** Storefront skins (see PROJECT_GUIDE.md §5 "Layout presets"). */
+export const LAYOUT_PRESETS = [
+  'classic-retail', // A
+  'modern-editorial', // B
+  'compact-catalog', // C
+  'single-product-d2c', // D
+  'subscription-service', // E
+  'hyperlocal-quick-commerce', // F
+] as const;
 export const languageSchema = z.enum(SUPPORTED_LANGUAGES);
 
 /** Lowercase URL-safe identifier, 2–50 chars. Used in env vars, domains, URLs. */
@@ -136,6 +146,25 @@ export const shopConfigSchema = z
       /** Subtotal (paise) at or above which options with freeAboveThreshold cost 0. null = no free shipping. */
       freeShippingThreshold: paiseSchema.nullable(),
       options: z.array(shippingOptionSchema).min(1),
+      /**
+       * Where the shop delivers: full 6-digit pincodes or 3–5 digit prefixes ("682" = Ernakulam).
+       * null = delivers everywhere in India. Checked at checkout (and by the delivery-zone UI
+       * when features.deliveryZoneCheck is on).
+       */
+      serviceablePincodes: z.array(z.string().regex(/^[1-9][0-9]{2,5}$/)).max(2000).nullable(),
+    }),
+    /** Which storefront skin this shop uses. */
+    layout: z.object({
+      preset: z.enum(LAYOUT_PRESETS),
+    }),
+    /** Optional storefront features, switched per shop. */
+    features: z.object({
+      reviews: z.boolean(),
+      wishlist: z.boolean(),
+      /** "Bulk order / quote request" panel (compact-catalog). */
+      bulkQuote: z.boolean(),
+      /** "Do you deliver to my pincode?" check before browsing. */
+      deliveryZoneCheck: z.boolean(),
     }),
     /**
      * How customers sign in — chosen per shop by the owner's requirement.
@@ -173,6 +202,9 @@ export const shopConfigSchema = z
         ctx.addIssue({ code: 'custom', path: ['shipping', 'options', i, 'etaDays'], message: 'min > max' });
       }
     });
+    if (cfg.features.deliveryZoneCheck && !cfg.shipping.serviceablePincodes?.length) {
+      ctx.addIssue({ code: 'custom', path: ['features', 'deliveryZoneCheck'], message: 'needs shipping.serviceablePincodes' });
+    }
     if (!cfg.auth.methods.emailPassword && !cfg.auth.methods.whatsappOtp) {
       ctx.addIssue({ code: 'custom', path: ['auth', 'methods'], message: 'enable at least one sign-in method' });
     }

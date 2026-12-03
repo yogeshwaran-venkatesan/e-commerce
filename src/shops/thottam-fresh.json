@@ -111,7 +111,20 @@
           "max": 0
         }
       }
+    ],
+    "serviceablePincodes": [
+      "682",
+      "683"
     ]
+  },
+  "layout": {
+    "preset": "compact-catalog"
+  },
+  "features": {
+    "reviews": true,
+    "wishlist": true,
+    "bulkQuote": false,
+    "deliveryZoneCheck": true
   },
   "auth": {
     "methods": {

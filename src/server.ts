@@ -14,7 +14,8 @@ import express from 'express';
 import { existsSync } from 'node:fs';
 import { join } from 'node:path';
 import type { RuntimeConfig } from './app/core/config/runtime-config';
-import { getTenancyMode, isValidShopSlug, resolveShop, type ShopResolverEnv } from './app/core/config/shop-resolver';
+import { getTenancyMode, isValidShopSlug, normalizeHost, resolveShop, type ShopResolverEnv } from './app/core/config/shop-resolver';
+import { lookupShopByDomain } from './app/core/config/supabase-rest';
 
 // Local development convenience: load .env if present (hosts inject env vars natively).
 if (existsSync('.env')) {
@@ -25,6 +26,16 @@ const env = process.env as ShopResolverEnv & Record<string, string | undefined>;
 const tenancyMode = getTenancyMode(env); // throws at boot on a bad value — fail fast
 const allowOverride = env.ANGADI_ALLOW_SHOP_OVERRIDE === 'true';
 const SHOP_COOKIE = 'angadi_shop';
+const supabaseUrl = env['SUPABASE_URL'] ?? '';
+const supabaseAnonKey = env['SUPABASE_ANON_KEY'] ?? '';
+
+const configSource = (env['ANGADI_CONFIG_SOURCE'] ?? 'file').trim().toLowerCase();
+if (configSource !== 'file' && configSource !== 'database') {
+  throw new Error(`ANGADI_CONFIG_SOURCE must be "file" or "database" (got "${configSource}")`);
+}
+if (configSource === 'database' && (!supabaseUrl || !supabaseAnonKey)) {
+  throw new Error('ANGADI_CONFIG_SOURCE=database requires SUPABASE_URL and SUPABASE_ANON_KEY');
+}
 
 /** Hostnames Angular SSR may serve (host-header injection protection). Comma-separated; "*.example.com" allowed. */
 const allowedHosts = (env['ANGADI_ALLOWED_HOSTS'] ?? '')
@@ -53,14 +64,20 @@ function readCookie(header: string | undefined, name: string): string | null {
   return match ? decodeURIComponent(match[1]) : null;
 }
 
-app.use((req, res, next) => {
+app.use(async (req, res, next) => {
   const queryShop = typeof req.query['shop'] === 'string' ? req.query['shop'] : null;
   let resolved;
   try {
+    // Shared + database mode: a shop's own domain can be registered in shop_domains (no redeploy).
+    const dbDomainSlug =
+      tenancyMode === 'shared' && configSource === 'database'
+        ? await lookupShopByDomain(supabaseUrl, supabaseAnonKey, normalizeHost(req.headers.host))
+        : null;
     resolved = resolveShop({
       host: req.headers.host,
       queryShop,
       cookieShop: readCookie(req.headers.cookie, SHOP_COOKIE),
+      dbDomainSlug,
       env,
     });
   } catch (err) {
@@ -76,8 +93,9 @@ app.use((req, res, next) => {
   const runtimeConfig: RuntimeConfig = {
     shopSlug: resolved?.slug ?? null,
     tenancyMode,
-    supabaseUrl: env['SUPABASE_URL'] ?? '',
-    supabaseAnonKey: env['SUPABASE_ANON_KEY'] ?? '',
+    configSource,
+    supabaseUrl,
+    supabaseAnonKey,
   };
 
   angularApp

@@ -1,0 +1,199 @@
+import { Injectable, inject } from '@angular/core';
+import { ShopConfigService } from '../config/shop-config.service';
+import { SupabaseService } from '../supabase/supabase.service';
+import type { Banner, Category, Page, Product, ProductListQuery, ProductSummary, PublicCoupon, Review } from '../models/catalog';
+import {
+  sanitizeSearch,
+  toBanner,
+  toCategory,
+  toCoupon,
+  toProduct,
+  toProductSummary,
+  type BannerRow,
+  type CategoryRow,
+  type CouponRow,
+  type ProductRow,
+} from './mappers';
+
+const SUMMARY_SELECT =
+  'id, slug, name, category_id, price, compare_at_price, is_featured, is_new, is_on_sale, rating_avg, rating_count, created_at, ' +
+  'product_images(url, alt, sort_order, variant_id)';
+
+const DETAIL_SELECT =
+  SUMMARY_SELECT +
+  ', description, categories(slug, name), ' +
+  'product_variants(id, sku, options, price, is_active, sort_order, inventory(quantity, low_stock_threshold))';
+
+export const DEFAULT_PAGE_SIZE = 24;
+export const MAX_PAGE_SIZE = 60;
+
+/**
+ * Read-only storefront catalog. Every query is scoped to the current shop
+ * (shop_id filter) — RLS additionally limits results to active rows.
+ * The single data entry point for product browsing in every storefront skin.
+ */
+@Injectable({ providedIn: 'root' })
+export class CatalogService {
+  private readonly supabase = inject(SupabaseService);
+  private readonly shop = inject(ShopConfigService);
+  private categoriesCache: Promise<Category[]> | null = null;
+
+  private get db() {
+    return this.supabase.client;
+  }
+
+  /** All active categories, sorted. Cached for the lifetime of the app/request. */
+  getCategories(): Promise<Category[]> {
+    this.categoriesCache ??= (async () => {
+      const { data, error } = await this.db
+        .from('categories')
+        .select('id, slug, parent_id, name, description, image_url, sort_order')
+        .eq('shop_id', this.shop.requireShopId())
+        .order('sort_order');
+      if (error) {
+        this.categoriesCache = null;
+        throw error;
+      }
+      return (data as CategoryRow[]).map(toCategory);
+    })();
+    return this.categoriesCache;
+  }
+
+  async listProducts(query: ProductListQuery = {}): Promise<Page<ProductSummary>> {
+    const pageSize = Math.min(Math.max(Math.trunc(query.pageSize ?? DEFAULT_PAGE_SIZE), 1), MAX_PAGE_SIZE);
+    const page = Math.max(Math.trunc(query.page ?? 1), 1);
+    const from = (page - 1) * pageSize;
+
+    let q = this.db
+      .from('products')
+      .select(SUMMARY_SELECT, { count: 'exact' })
+      .eq('shop_id', this.shop.requireShopId())
+      .eq('is_active', true);
+
+    if (query.categorySlug) {
+      const ids = await this.categoryIdsWithChildren(query.categorySlug);
+      if (!ids.length) return { items: [], total: 0, page, pageSize, pageCount: 0 };
+      q = q.in('category_id', ids);
+    }
+    const search = sanitizeSearch(query.search);
+    if (search) q = q.ilike('search_text', `%${search}%`);
+    if (Number.isInteger(query.minPrice)) q = q.gte('price', query.minPrice!);
+    if (Number.isInteger(query.maxPrice)) q = q.lte('price', query.maxPrice!);
+    if (query.featured) q = q.eq('is_featured', true);
+    if (query.isNew) q = q.eq('is_new', true);
+    if (query.onSale) q = q.eq('is_on_sale', true);
+
+    switch (query.sort ?? 'newest') {
+      case 'price_asc':
+        q = q.order('price', { ascending: true });
+        break;
+      case 'price_desc':
+        q = q.order('price', { ascending: false });
+        break;
+      case 'popular':
+        q = q.order('rating_count', { ascending: false });
+        break;
+      case 'rating':
+        q = q.order('rating_avg', { ascending: false });
+        break;
+      default:
+        q = q.order('created_at', { ascending: false });
+    }
+    q = q.order('id').range(from, from + pageSize - 1);
+
+    const { data, error, count } = await q;
+    if (error) throw error;
+    const total = count ?? 0;
+    return {
+      items: (data as unknown as ProductRow[]).map(toProductSummary),
+      total,
+      page,
+      pageSize,
+      pageCount: Math.ceil(total / pageSize),
+    };
+  }
+
+  /** Full product with variants, stock and images, or null if not found/inactive. */
+  async getProductBySlug(slug: string): Promise<Product | null> {
+    if (!/^[a-z0-9-]{1,120}$/.test(slug)) return null;
+    const { data, error } = await this.db
+      .from('products')
+      .select(DETAIL_SELECT)
+      .eq('shop_id', this.shop.requireShopId())
+      .eq('slug', slug)
+      .eq('is_active', true)
+      .maybeSingle();
+    if (error) throw error;
+    return data ? toProduct(data as unknown as ProductRow) : null;
+  }
+
+  /** Products (with variants) containing the given variant ids — used to render the cart. */
+  async getProductsForVariants(variantIds: string[]): Promise<Product[]> {
+    const ids = [...new Set(variantIds)].filter((id) => /^[0-9a-f-]{36}$/i.test(id));
+    if (!ids.length) return [];
+    const { data: variantRows, error: vErr } = await this.db
+      .from('product_variants')
+      .select('product_id')
+      .eq('shop_id', this.shop.requireShopId())
+      .in('id', ids);
+    if (vErr) throw vErr;
+    const productIds = [...new Set((variantRows as Array<{ product_id: string }>).map((r) => r.product_id))];
+    if (!productIds.length) return [];
+    const { data, error } = await this.db
+      .from('products')
+      .select(DETAIL_SELECT)
+      .eq('shop_id', this.shop.requireShopId())
+      .in('id', productIds);
+    if (error) throw error;
+    return (data as unknown as ProductRow[]).map(toProduct);
+  }
+
+  async getBanners(placement: Banner['placement'] = 'hero'): Promise<Banner[]> {
+    const { data, error } = await this.db
+      .from('banners')
+      .select('id, placement, title, subtitle, image_url, link_url')
+      .eq('shop_id', this.shop.requireShopId())
+      .eq('placement', placement)
+      .order('sort_order');
+    if (error) throw error;
+    return (data as BannerRow[]).map(toBanner);
+  }
+
+  /** Coupons the shop chose to advertise (offers page). Private codes are never listed. */
+  async getPublicCoupons(): Promise<PublicCoupon[]> {
+    const { data, error } = await this.db
+      .from('coupons')
+      .select('code, description, discount_type, discount_value, min_order, max_discount, ends_at')
+      .eq('shop_id', this.shop.requireShopId())
+      .eq('is_public', true)
+      .order('min_order');
+    if (error) throw error;
+    return (data as CouponRow[]).map(toCoupon);
+  }
+
+  async getReviews(productId: string, limit = 20): Promise<Review[]> {
+    const { data, error } = await this.db
+      .from('reviews')
+      .select('id, rating, title, body, created_at')
+      .eq('shop_id', this.shop.requireShopId())
+      .eq('product_id', productId)
+      .eq('is_published', true)
+      .order('created_at', { ascending: false })
+      .limit(Math.min(limit, 50));
+    if (error) throw error;
+    return (data as Array<{ id: string; rating: number; title: string | null; body: string | null; created_at: string }>).map(
+      (r) => ({ id: r.id, rating: r.rating, title: r.title, body: r.body, createdAt: r.created_at }),
+    );
+  }
+
+  private async categoryIdsWithChildren(slug: string): Promise<string[]> {
+    const all = await this.getCategories();
+    const root = all.find((c) => c.slug === slug);
+    if (!root) return [];
+    const ids = [root.id];
+    for (let i = 0; i < ids.length; i++) {
+      for (const c of all) if (c.parentId === ids[i] && !ids.includes(c.id)) ids.push(c.id);
+    }
+    return ids;
+  }
+}

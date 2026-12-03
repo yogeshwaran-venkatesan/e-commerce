@@ -5,7 +5,7 @@
 > the project up from this file alone. **It is updated in the same change as
 > every code change.**
 
-_Last updated: 2026-12-03 — Batch 1 in progress (database layer done and live; Angular data layer next)._
+_Last updated: 2026-12-03 — Batch 1 done (database live, Edge Functions for WhatsApp OTP, Angular data/auth/cart services). Next: Layout Layer Step 1._
 
 ---
 
@@ -36,7 +36,8 @@ delivery-partner integrations.
 | Batch | Scope | Status |
 |---|---|---|
 | **0 — Foundation** | Guide, repo, Angular 22 + SSR + Tailwind 4 + ngx-translate, Supabase client, `.env` template, per-shop config schema + 2 sample shops, shop resolver, theme tokens, i18n checker, tests | ✅ **Done** |
-| 1 — Data & services | **Done:** SQL schema + RLS + RPCs + seed, pushed to the hosted project; 29 RLS/attack tests. **Remaining:** Edge Functions for WhatsApp OTP, TS models, core services (products, cart, orders, auth: email+password and WhatsApp OTP), route guards, DB-backed config source | 🔄 In progress (paused for owner changes) |
+| **1 — Data & services** | SQL schema + RLS + RPCs + seed (live on the hosted project); DB-backed config source + `shop_domains` lookup; Edge Functions `whatsapp-otp-request` + `auth-send-sms-hook`; shared pricing/phone modules; TS models + mappers; `CatalogService`, `OrderService`, `AuthService` (email+password and WhatsApp OTP), `CartService`; route guards; server render modes | ✅ **Done** (Edge Functions written + tested, **not yet deployed** — see §13a) |
+| **L — Layout Layer** | Swappable storefront skins (§5a): Step 1 infra (TenantConfig adapter, preset registry, headless stores, 6 demo brands, Demo Layout Switcher) → layouts A, C, F → B, D, E | ⏳ Next |
 | 2 — Storefront browsing | Layout/header/footer, home, listing (search/filter/sort), product detail | ⏳ |
 | 3 — Cart/checkout/account | Cart, checkout + Razorpay Edge Functions, order confirmation, account pages | ⏳ |
 | 4 — Admin | Admin layout, dashboard, products, orders, categories, coupons, banners, settings | ⏳ |
@@ -45,6 +46,14 @@ delivery-partner integrations.
 **Verified at end of Batch 0:** `npm run check:i18n` ✅ · `npm test` (28 tests) ✅ ·
 `npm run build` ✅ · SSR smoke test (both shops, language cookie, 404 for
 unknown shop, 400 for forged Host header, security headers, no secrets in HTML) ✅.
+
+**Verified at end of Batch 1:** `npm test` (50) ✅ · `npm run test:db` (29 RLS + 48 Edge Function
+logic = 77) ✅ · `npm run build` ✅ · live seed re-applied (configs carry `layout`/`features`/
+`serviceablePincodes`; 16 public products) ✅ · SSR smoke test with `ANGADI_CONFIG_SOURCE=database`
+(Kaveri → Tamil, Thottam via `?shop=` → Malayalam, unknown shop → 404) ✅.
+
+**Bundle budget:** the initial-bundle warning budget is 650 kB (≈142 kB gzipped today), because
+`supabase-js` is needed at boot to restore the session and the server cart. Revisit in Batch 5.
 
 **Temporary:** `src/app/features/storefront/home/home.page.ts` is a branded
 "opening soon" preview that proves the foundation; it is replaced in Batch 2.
@@ -61,7 +70,7 @@ unknown shop, 400 for forged Host header, security headers, no secrets in HTML) 
 | i18n | `@ngx-translate/core` — en / ta / ml, bundled JSON (no HTTP) | 18.1 |
 | Validation | zod (server-side + tests only; never shipped to the browser) | 4.6 |
 | Backend | Supabase — Postgres + Auth + Storage + REST + **RLS** | supabase-js 2.120 |
-| Server logic / payments | Supabase Edge Functions (Deno) — Batch 3 | — |
+| Server logic | Supabase Edge Functions (Deno): WhatsApp OTP (Batch 1), payments (Batch 3) | — |
 | Payments | Razorpay (test mode), UPI + cards, per-shop keys | — |
 | Unit tests | Vitest via `@angular/build:unit-test` (jsdom) | 5.x |
 | Hosting | Supabase (backend) + **Vercel (primary)** / Render / any Node host (SSR) | — |
@@ -76,6 +85,11 @@ unknown shop, 400 for forged Host header, security headers, no secrets in HTML) 
 - **Customer login (2026-12-03):** both **email + password** and **WhatsApp OTP** are built; each shop
   turns them on/off in its config (`auth.methods`), per client requirement. Guest checkout is also a
   per-shop flag (`auth.guestCheckout`). Admins always sign in with email + password.
+- **Layout Layer (2026-12-03):** backend first (Batch 1 finished before any layout work);
+  keep all **8 shops** (Kaveri, Thottam + 6 demo brands); all prices in **₹ INR** (paise);
+  demo brands are **seeded into Supabase** like real shops (only layout-only extras stay mock);
+  **Kaveri Silks → B `modern-editorial`**, **Thottam Fresh → C `compact-catalog`**. The layout
+  layer reads the existing `ShopConfig` through a `TenantConfig` adapter, so there is one source of truth.
 - **GitHub:** `https://github.com/yogeshwaran-venkatesan/e-commerce`, branch `main`. (Branch `master`
   holds an unrelated older micro-frontend experiment and is left untouched.)
 
@@ -90,8 +104,21 @@ unknown shop, 400 for forged Host header, security headers, no secrets in HTML) 
 ├── .env.example              ← every env var, documented (copy to .env)
 ├── .postcssrc.json           ← Tailwind v4 PostCSS plugin
 ├── angular.json / tsconfig*.json / package.json
+├── vitest.node.config.mjs    ← Node test runner for supabase/tests + supabase/functions
 ├── scripts/
-│   └── check-i18n.mjs        ← fails if en/ta/ml keys differ (runs before every build)
+│   ├── check-i18n.mjs        ← fails if en/ta/ml keys differ (runs before every build)
+│   ├── build-seed.mjs        ← generates supabase/seed.sql
+│   └── bundle-sql.mjs        ← one-file SQL for the Dashboard SQL editor
+├── supabase/
+│   ├── config.jsonc          ← CLI 3.5 config (phone auth, send_sms hook, functions — LOCAL stack)
+│   ├── migrations/           ← tables → functions → RLS
+│   ├── seed/catalog.mjs      ← demo catalog source; seed.sql is generated from it
+│   ├── tests/                ← PGlite harness + RLS/attack tests
+│   └── functions/
+│       ├── _shared/          ← dependency-free TS shared with Angular: pricing.ts, phone.ts;
+│       │                       plus otp.ts, whatsapp.ts, http.ts (+ tests)
+│       ├── whatsapp-otp-request/ ← validates + rate-limits an OTP request, records it
+│       └── auth-send-sms-hook/   ← Supabase Auth "Send SMS" hook → WhatsApp delivery
 ├── public/
 │   └── shops/<slug>/         ← per-shop static assets (logo.svg, favicon.svg, …)
 └── src/
@@ -109,19 +136,24 @@ unknown shop, 400 for forged Host header, security headers, no secrets in HTML) 
     └── app/
         ├── app.ts / app.config.ts / app.config.server.ts / app.routes*.ts
         ├── core/             ← singletons, no UI
-        │   ├── config/       ← shop config schema, model, resolver, runtime config, service
+        │   ├── config/       ← schema, model, resolver, runtime config, service, config sources
+        │   │                   (file + Supabase REST, server-only)
         │   ├── i18n/         ← translate loader, LanguageService
         │   ├── theme/        ← ThemeService (CSS tokens, fonts, favicon, meta)
-        │   └── supabase/     ← SupabaseService (the only place a client is created)
+        │   ├── supabase/     ← SupabaseService (the only place a client is created)
+        │   ├── models/       ← catalog.ts, commerce.ts (UI-facing types)
+        │   ├── data/         ← mappers.ts (DB row → model), CatalogService, OrderService
+        │   ├── auth/         ← AuthService (email+password, WhatsApp OTP), guards.ts
+        │   └── cart/         ← cart-lines.ts (pure), CartService (guest localStorage / server cart)
         ├── shared/components/← reusable presentational components (language-switcher, …)
         └── features/
             ├── storefront/   ← customer pages (Batch 2–3)
             └── admin/        ← shop-owner dashboard under /admin (Batch 4)
 ```
 
-Coming in later batches: `supabase/migrations/*.sql`, `supabase/seed.sql`,
-`supabase/functions/*` (Edge Functions), `src/app/core/data/*` (feature
-services), `src/app/core/guards/*`.
+Angular code imports `supabase/functions/_shared/pricing.ts` and `phone.ts` directly, so the
+cart and the (Batch 3) checkout Edge Function compute totals with **the same code**. Keep those
+two files dependency-free (no Deno or Angular imports).
 
 ---
 
@@ -160,7 +192,10 @@ or fonts.
 | `payments.razorpay.mode` | `test`/`live` | |
 | `shipping.currency` | `"INR"` | |
 | `shipping.freeShippingThreshold` | paise or `null` | Subtotal at/above which options with `freeAboveThreshold` cost 0. |
-| `shipping.options[]` | `{id, label, description?, fee, freeAboveThreshold, etaDays:{min,max}}` | Delivery choices shown at checkout. |
+| `shipping.options[]` | `{id, label, description?, fee, freeAboveThreshold, etaDays:{min,max}}` | Delivery choices shown at checkout. Ids unique; `min ≤ max`. |
+| `shipping.serviceablePincodes` | array of pincode prefixes (`"682"`, 3–6 digits) or `null` | `null` = delivers everywhere. Required when `features.deliveryZoneCheck` is on. |
+| `layout.preset` | `classic-retail` · `modern-editorial` · `compact-catalog` · `single-product-d2c` · `subscription-service` · `hyperlocal-quick-commerce` | Which storefront skin (§5a). |
+| `features.reviews`, `.wishlist`, `.bulkQuote`, `.deliveryZoneCheck` | booleans | Optional storefront features per shop. |
 | `auth.methods.emailPassword` | boolean | Offer email + password sign-in/sign-up to customers. |
 | `auth.methods.whatsappOtp` | boolean | Offer WhatsApp OTP sign-in. At least one method must be on. |
 | `auth.guestCheckout` | boolean | Allow ordering without an account. |
@@ -173,6 +208,30 @@ secrets / a private table with no client access). This is enforced by the
 strict schema (a test asserts that extra fields are rejected).
 
 **Categories and products are data, not config.** They live in Supabase tables (Batch 1).
+
+**Config source (`ANGADI_CONFIG_SOURCE`):** `file` reads `src/shops/*.json` (no DB needed, handy
+for UI work); `database` reads the `shops` row over Supabase REST (anon key, RLS: active shops
+only), validates it with zod and caches it for 60 s per server instance. In `database` mode the
+shop's DB `id` is also known, and data services need it (`ShopConfigService.requireShopId()`).
+**After editing a JSON config, run `npm run db:seed:build` and re-apply the seed** (§12), or the DB
+copy goes stale.
+
+## 5a. Storefront layout presets (Layout Layer — next)
+
+Each shop picks one skin with `layout.preset`. All skins use the same data services and stores,
+and only the presentation differs.
+
+| Preset | Prototype | Shops |
+|---|---|---|
+| `classic-retail` | A | Meridian Mart (demo) |
+| `modern-editorial` | B | Maison Noir (demo), **Kaveri Silks** |
+| `compact-catalog` | C | GreenBasket (demo), **Thottam Fresh** |
+| `single-product-d2c` | D | Brewhaus (demo) |
+| `subscription-service` | E | CrateCraft (demo) |
+| `hyperlocal-quick-commerce` | F | QuickBite (demo) |
+
+The implementation (TenantConfig adapter, preset registry, dynamic shell, CatalogStore/CartStore/
+CheckoutStore, Demo Layout Switcher) is documented here as it is built.
 
 ### How a config becomes a branded page
 1. `server.ts` resolves the shop slug for the request (§6).
@@ -215,13 +274,12 @@ The same build runs in two modes, chosen by env vars at deploy time (no code cha
 
 **Resolution order in shared mode** ([shop-resolver.ts](src/app/core/config/shop-resolver.ts), pure + unit-tested):
 1. Exact host in `ANGADI_DOMAIN_MAP` (`{"www.kaveri.in":"kaveri-silks"}`)
-2. Subdomain of `ANGADI_BASE_DOMAIN` (`kaveri-silks.shops.example.com`)
-3. Demo override `?shop=<slug>` (then remembered in an `angadi_shop` httpOnly cookie) — **only** if `ANGADI_ALLOW_SHOP_OVERRIDE=true`. Never enable for real shops.
-4. `ANGADI_DEFAULT_SHOP_ID`
-5. Otherwise: "Shop not found" page with HTTP 404.
-
-(Batch 1 adds a `shop_domains` table lookup between steps 1 and 2, so new
-domains can be added without redeploying.)
+2. Exact host in the `shop_domains` table (only with `ANGADI_CONFIG_SOURCE=database`; cached 60 s), so
+   new domains can be added without redeploying
+3. Subdomain of `ANGADI_BASE_DOMAIN` (`kaveri-silks.shops.example.com`)
+4. Demo override `?shop=<slug>` (then remembered in an `angadi_shop` httpOnly cookie) — **only** if `ANGADI_ALLOW_SHOP_OVERRIDE=true`. Never enable for real shops.
+5. `ANGADI_DEFAULT_SHOP_ID`
+6. Otherwise: "Shop not found" page with HTTP 404.
 
 **Isolation in the database:** every shop-scoped table has a `shop_id` column,
 every query filters by it, and **Row Level Security enforces it** (Batch 1). In
@@ -276,6 +334,10 @@ allowed). Other hosts get HTTP 400. In shared mode, add every shop domain.
 | Namespace | Used by |
 |---|---|
 | `common` | app shell (skip link, shop-not-found), language switcher |
+
+Services return **error codes**, not text (for example `AuthService` returns `INVALID_CREDENTIALS`,
+`RATE_LIMITED`, `INVALID_CODE`, `NOT_AVAILABLE`, …). Components translate the code with i18n keys, so
+the services stay UI- and language-free.
 | `home` | temporary Batch 0 home preview (replaced in Batch 2) |
 
 ---
@@ -325,13 +387,42 @@ protects customer data, orders, payments, secrets and all writes.
 Browser → Host (Vercel/Render/…) → server.ts
   → allowedHosts check (400 if not allowed)
   → resolveShop(host, ?shop, cookie, env) → slug | null
-  → RuntimeConfig {shopSlug, tenancyMode, supabaseUrl, supabaseAnonKey}  (public only)
+  → RuntimeConfig {shopSlug, tenancyMode, configSource, supabaseUrl, supabaseAnonKey}  (public only)
   → Angular SSR (REQUEST_CONTEXT)
       → ShopConfigService.init()  (server-only source, zod-validated, 404 if missing)
       → LanguageService.init()    (cookie / default) → ThemeService.apply()
       → render → HTML + TransferState
 Browser hydrates → reads RuntimeConfig + ShopConfig from TransferState
+  → AuthService.init() restores the session (background); guards await auth.ready
 ```
+
+**Render modes** ([app.routes.server.ts](src/app/app.routes.server.ts)): `account/**`, `checkout/**`
+and `admin/**` render **client-side** (sessions live only in the browser); everything else is SSR.
+
+### Customer sign-in (implemented, per-shop `auth.methods`)
+- **Email + password:** `signUpWithEmail` / `signInWithEmail` / `sendPasswordReset` / `updatePassword`.
+- **WhatsApp OTP:**
+  ```
+  1. Browser → Edge Fn whatsapp-otp-request {shop, phone}
+       validates the phone (E.164, Indian default), checks the shop allows WhatsApp OTP,
+       rate limits (60 s cooldown, 5/hour per phone, 30/hour per IP), records otp_requests (pending)
+  2. Browser → supabase.auth.signInWithOtp({phone})        (GoTrue generates the code)
+  3. GoTrue  → Edge Fn auth-send-sms-hook (Standard Webhooks signature checked)
+       finds the pending request (≤ 5 min) → that shop's WhatsApp sender
+       (Meta Cloud API template, or provider "log" in dev) → marks it consumed.
+       No pending request → refuses (so nobody can use GoTrue to spam SMS/WhatsApp directly)
+  4. Browser → verifyOtp({phone, token, type:'sms'})
+  5. Browser → RPC ensure_customer(shop_slug)               (customer row for THIS shop)
+  ```
+- After any sign-in, `ensure_customer` + `is_shop_admin` run; the guest cart merges into the server cart.
+- Admins always use email + password (`signInWithEmail(..., {asAdmin:true})` requires `is_shop_admin`).
+
+### Cart (implemented)
+Guests: `localStorage` key `angadi-cart:<slug>` (parsed defensively: max 50 lines, qty 1–99, UUIDs
+only). Signed-in: `carts`/`cart_items` (RLS: owner only). Totals use the shared
+`computeTotals()` (paise; percent coupons floored + capped; flat coupons never exceed subtotal; free
+shipping judged after discount). **The browser total is only a preview**, and Batch 3's
+`create-order` recomputes everything server-side.
 
 ### Checkout & payment (planned — Batch 3)
 Client sends only cart item ids/qty/variant + coupon code + address + delivery
@@ -354,6 +445,7 @@ See [.env.example](.env.example) for the documented template.
 |---|---|---|
 | `SUPABASE_URL` | yes (from Batch 1) | Supabase project URL |
 | `SUPABASE_ANON_KEY` | yes (from Batch 1) | Public anon/publishable key — **never** the service-role key |
+| `ANGADI_CONFIG_SOURCE` | no (`file`) | `file` (`src/shops/*.json`) or `database` (`shops` table; needs the two vars above) |
 | `ANGADI_TENANCY_MODE` | no (`separate`) | `separate` or `shared` |
 | `ANGADI_SHOP_ID` | separate mode | Shop slug served by this deployment |
 | `ANGADI_DOMAIN_MAP` | no | Shared mode: JSON `{"domain":"slug"}` |
@@ -363,7 +455,13 @@ See [.env.example](.env.example) for the documented template.
 | `ANGADI_ALLOWED_HOSTS` | yes in prod | Hosts SSR may answer for |
 | `PORT` | no (4000) | Port for the long-running Node server |
 
-The local `.env` is set to **shared mode with the override on**, so both sample
+**Edge Function secrets** (set with `npx supabase secrets set`, never in `.env`):
+`SEND_SMS_HOOK_SECRET` (the `v1,whsec_…` secret shown when the hook is enabled in the Dashboard),
+`ALLOW_LOG_OTP_PROVIDER` (`true` only for demos: lets shops with WhatsApp provider `log` print the
+code to the function log instead of sending it). `SUPABASE_URL` and `SUPABASE_SERVICE_ROLE_KEY` are
+injected by Supabase automatically. Per-shop WhatsApp credentials live in `shop_secrets.whatsapp`.
+
+The local `.env` is set to **shared mode with the override on** and `ANGADI_CONFIG_SOURCE=database`, so both sample
 shops can be viewed locally: `/?shop=kaveri-silks`, `/?shop=thottam-fresh`.
 `.env` is git-ignored.
 
@@ -383,7 +481,8 @@ shops can be viewed locally: `/?shop=kaveri-silks`, `/?shop=thottam-fresh`.
 | `npm run test:db` | RLS / security tests against the real migrations (PGlite, no Docker) |
 | `npm run db:seed:build` | Regenerate `supabase/seed.sql` from shop configs + catalog |
 | `npm run db:bundle` | One-file SQL (`supabase/dist/apply-all.sql`) for the Dashboard SQL editor |
-| `npm run db:push` | Push migrations + seed to the linked project (`npx supabase login` + `link` first) |
+| `npm run db:push` | Push migrations + seed to the linked project (`npx supabase login` + `link` first). **Note:** the CLI runs a seed only once; after it changes, it just records the new hash. |
+| `npx supabase db query --remote --yes -f supabase/seed.sql` | Re-apply the (idempotent, upsert-only) seed to the hosted project after `db:seed:build` |
 | `npm run check` | i18n + Angular tests + DB tests + build (run before every commit / PR) |
 
 ---
@@ -396,12 +495,21 @@ shops can be viewed locally: `/?shop=kaveri-silks`, `/?shop=thottam-fresh`.
 | `core/config/shop-config.schema.spec.ts` | Sample shops valid; rejects CSS/HTML injection, `javascript:`/`data:` URLs, foreign font/map hosts, extra (secret) fields, key/mode mismatch, non-integer paise |
 | `core/theme/theme.service.spec.ts` | Token CSS output, Tamil/Malayalam font fallback, style-tag breakout stripped |
 | `app.spec.ts` | Shell shows "shop not found" when no shop resolves |
+| `core/data/mappers.spec.ts` | Row → model mapping: image order, inactive variants hidden, price fallback, stock states, discount %, option groups, order history order, search sanitising (PostgREST/LIKE syntax stripped) |
+| `core/cart/cart-lines.spec.ts` | Add/merge/set quantity, caps (stock, 99), hostile localStorage input |
+| `core/auth/auth.service.spec.ts` | Supabase auth error → app error code mapping, network failures |
 | `scripts/check-i18n.mjs` | en/ta/ml key parity, empty values, placeholders, registry |
+
+Angular total: **50 tests**.
 
 | `supabase/tests/rls.test.ts` (29) | As anon / customer A / customer B / admin of this shop / admin of another shop: catalog visibility, secrets & OTP log unreadable, IDOR on addresses/carts/orders, price & total tampering, cross-shop variant planting (composite FK), order-status rules, admin cross-shop isolation, verified-purchase reviews, review-visibility abuse, private coupons hidden |
 
 The DB tests run the shipped migrations in PGlite (real Postgres compiled to WASM) with
 Supabase's roles, `auth.uid()` and default grants reproduced in `supabase/tests/harness.ts`.
+
+| Node spec | Covers |
+|---|---|
+| `supabase/functions/_shared/shared.test.ts` + `otp.test.ts` (48) | Phone normalising/masking; pricing (rounding, coupon caps, min order, free-shipping after discount, tampered inputs throw); WhatsApp sender (Meta payload, `log` provider gated, errors); OTP request validation + every rate limit; SMS hook refuses unknown/expired/consumed requests and shops with WhatsApp off |
 Batch 3 and Batch 5 add the payment E2E and attack suite.
 
 ---
@@ -413,6 +521,18 @@ A hosted project already exists (`https://scvigyxnxzazyqikamfx.supabase.co`, reg
 2. Paste it into `.env` as `SUPABASE_ANON_KEY=`. Do **not** put the `service_role`/secret key in `.env`
    or share it in chat. It will only be stored as an Edge Function secret (Batch 3).
 3. Batch 1 needs the Supabase CLI (`npx supabase`) linked to the project to push migrations.
+
+**Still to do on the hosted project (needs the owner's go-ahead; nothing here is done yet):**
+1. Deploy the functions: `npx supabase functions deploy whatsapp-otp-request auth-send-sms-hook`
+   (both `verify_jwt = false`: the first is public + rate-limited, the second checks the webhook signature).
+2. Dashboard → Authentication → Sign In / Providers → enable **Phone** (any SMS provider can stay unset).
+3. Dashboard → Authentication → Hooks → **Send SMS** → HTTPS → URL
+   `https://scvigyxnxzazyqikamfx.supabase.co/functions/v1/auth-send-sms-hook`; copy the generated secret.
+4. `npx supabase secrets set SEND_SMS_HOOK_SECRET=<that secret> ALLOW_LOG_OTP_PROVIDER=true` (demo only).
+5. Authentication → Rate limits → raise "SMS messages sent" (default is very low); Auth → URL
+   configuration → Site URL + redirect URLs for each shop domain (password-reset links).
+6. For a real shop: put Meta WhatsApp Cloud API credentials (`provider:"meta"`, phone number id,
+   access token, approved template name) into that shop's `shop_secrets.whatsapp`.
 
 **Status 2026-12-03:** CLI logged in and linked, anon key in the local `.env`, and migrations + seed
 pushed (verified over the REST API: 16 public products, 2 public coupons, secrets/orders denied).
@@ -463,6 +583,9 @@ and is git-ignored.
 - Baseline headers: `X-Content-Type-Options`, `Referrer-Policy`, `X-Frame-Options`,
   `Permissions-Policy`, and no `X-Powered-By`. CSP comes in Batch 5 once the Razorpay origins are final.
 - Supabase auth sessions are stored per shop (`angadi-auth-<slug>`), and server-side clients never persist sessions.
+- WhatsApp OTP: requests are rate-limited per phone and per IP, the SMS hook only delivers codes
+  that have a matching pending request, and phones are masked in logs. Codes never touch our DB.
+- Guards are UX only. RLS is the security boundary, and `account/checkout/admin` never render on the server.
 - Known demo-mode quirk: with the override on, `?shop=<unknown>` sets the cookie and the next
   visit shows 404 until another `?shop=` is used. This only applies to the showcase, never to real shops.
 

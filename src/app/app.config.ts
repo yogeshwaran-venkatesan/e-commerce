@@ -7,6 +7,7 @@ import { routes } from './app.routes';
 import { BundledTranslateLoader } from './core/i18n/bundled-translate-loader';
 import { ShopConfigService } from './core/config/shop-config.service';
 import { LanguageService } from './core/i18n/language.service';
+import { AuthService } from './core/auth/auth.service';
 
 export const appConfig: ApplicationConfig = {
   providers: [
@@ -18,11 +19,18 @@ export const appConfig: ApplicationConfig = {
       loader: provideTranslateLoader(BundledTranslateLoader),
       fallbackLang: 'en',
     }),
-    // Boot order: resolve shop config → pick language (which also applies the theme).
+    // Boot order: resolve shop → pick language (which also applies the theme).
+    // Auth restores the browser session in the background (guards await auth.ready).
     provideAppInitializer(() => {
       const shop = inject(ShopConfigService);
       const language = inject(LanguageService);
-      return shop.init().then(() => language.init());
+      const auth = inject(AuthService);
+      return shop
+        .init()
+        .then(() => language.init())
+        .then(() => {
+          void auth.init();
+        });
     }),
   ],
 };

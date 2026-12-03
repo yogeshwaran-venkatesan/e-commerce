@@ -12,13 +12,15 @@ export interface RuntimeConfig {
   /** Resolved shop slug, or null when no shop matched this request. */
   shopSlug: string | null;
   tenancyMode: TenancyMode;
+  /** Where shop configs are loaded from on the server: bundled JSON files or the `shops` table. */
+  configSource: 'file' | 'database';
   supabaseUrl: string;
   supabaseAnonKey: string;
 }
 
 const RUNTIME_CONFIG_KEY = makeStateKey<RuntimeConfig>('angadi.runtime');
 
-const EMPTY: RuntimeConfig = { shopSlug: null, tenancyMode: 'separate', supabaseUrl: '', supabaseAnonKey: '' };
+const EMPTY: RuntimeConfig = { shopSlug: null, tenancyMode: 'separate', configSource: 'file', supabaseUrl: '', supabaseAnonKey: '' };
 
 export const RUNTIME_CONFIG = new InjectionToken<RuntimeConfig>('RUNTIME_CONFIG', {
   providedIn: 'root',
