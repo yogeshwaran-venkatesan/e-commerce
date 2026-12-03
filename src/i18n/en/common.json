@@ -1,0 +1,11 @@
+{
+  "language": {
+    "label": "Language",
+    "names": { "en": "English", "ta": "தமிழ்", "ml": "മലയാളം" }
+  },
+  "skipToContent": "Skip to main content",
+  "shopNotFound": {
+    "title": "Shop not found",
+    "body": "We couldn't find a shop at this address. Please check the link and try again."
+  }
+}
