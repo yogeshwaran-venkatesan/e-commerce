@@ -754,7 +754,7 @@ and is git-ignored.
   1. vercel.com → *Add New → Project* → import the GitHub repo, branch `main`.
   2. Build settings come from **`vercel.json`** in the repo (they override the dashboard): install `npm ci`,
      build `npm run build`, static files from `dist/angadi/browser`, and every other request rewritten to the
-     serverless function **`api/ssr.mjs`**, which runs the Angular SSR Express app (`reqHandler`). Without this,
+     serverless function **`api/ssr.mjs`** (`routes`: `/` and `/index*.html` go to the function BEFORE the filesystem, because Vercel would otherwise serve the blank `index.csr.html` for `/`), which runs the Angular SSR Express app (`reqHandler`). Without this,
      Vercel publishes only the static files and every page shows "Shop not found" (no server → no shop).
      The function runs in **`hnd1` (Tokyo)**, next to the Supabase project (`ap-northeast-1`), because each page
      makes several DB queries. Set Node.js **22.x** or newer in Project Settings → Build and Deployment.
