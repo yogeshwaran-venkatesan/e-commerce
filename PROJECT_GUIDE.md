@@ -522,7 +522,7 @@ A hosted project already exists (`https://scvigyxnxzazyqikamfx.supabase.co`, reg
    or share it in chat. It will only be stored as an Edge Function secret (Batch 3).
 3. Batch 1 needs the Supabase CLI (`npx supabase`) linked to the project to push migrations.
 
-**WhatsApp OTP setup on the hosted project** (2026-12-03: steps 1–4 done except step 4; hook verified: unsigned and forged requests → 401):
+**WhatsApp OTP setup on the hosted project** (2026-12-03: steps 1–3 done, step 4 pending; hook verified: unsigned and forged requests → 401):
 1. Deploy the functions: `npx supabase functions deploy whatsapp-otp-request auth-send-sms-hook`
    (both `verify_jwt = false`: the first is public + rate-limited, the second checks the webhook signature).
 2. Dashboard → Authentication → Sign In / Providers → enable **Phone** (any SMS provider can stay unset).
