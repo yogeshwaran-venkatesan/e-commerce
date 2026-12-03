@@ -9,9 +9,13 @@
     "test": "ng test --watch=false",
     "test:watch": "ng test",
     "check:i18n": "node scripts/check-i18n.mjs",
-    "check": "npm run check:i18n && npm test && ng build",
+    "check": "npm run check:i18n && npm test && npm run test:db && ng build",
     "serve:ssr": "node dist/angadi/server/server.mjs",
-    "serve:ssr:angadi": "node dist/angadi/server/server.mjs"
+    "serve:ssr:angadi": "node dist/angadi/server/server.mjs",
+    "test:db": "vitest run --config vitest.node.config.mjs",
+    "db:seed:build": "node scripts/build-seed.mjs",
+    "db:bundle": "node scripts/build-seed.mjs && node scripts/bundle-sql.mjs",
+    "db:push": "supabase db push --remote --include-seed"
   },
   "private": true,
   "packageManager": "npm@11.20.0",
@@ -36,6 +40,7 @@
     "@angular/build": "^22.3.0",
     "@angular/cli": "^22.3.0",
     "@angular/compiler-cli": "^22.3.0",
+    "@electric-sql/pglite": "^0.6.1",
     "@tailwindcss/postcss": "^4.3.5",
     "@types/express": "^5.0.1",
     "@types/node": "^22.12.0",

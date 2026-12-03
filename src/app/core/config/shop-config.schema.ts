@@ -137,6 +137,20 @@ export const shopConfigSchema = z
       freeShippingThreshold: paiseSchema.nullable(),
       options: z.array(shippingOptionSchema).min(1),
     }),
+    /**
+     * How customers sign in — chosen per shop by the owner's requirement.
+     * At least one method must be enabled. Admins always use email + password.
+     * WhatsApp provider credentials are NOT here; they live server-side in
+     * the shop_secrets table (see PROJECT_GUIDE.md §9).
+     */
+    auth: z.object({
+      methods: z.object({
+        emailPassword: z.boolean(),
+        whatsappOtp: z.boolean(),
+      }),
+      /** Allow placing an order without creating an account. */
+      guestCheckout: z.boolean(),
+    }),
     storefront: z.object({
       /** Show the small optional "Powered by" credit in the footer. */
       showFooterCredit: z.boolean(),
@@ -159,6 +173,9 @@ export const shopConfigSchema = z
         ctx.addIssue({ code: 'custom', path: ['shipping', 'options', i, 'etaDays'], message: 'min > max' });
       }
     });
+    if (!cfg.auth.methods.emailPassword && !cfg.auth.methods.whatsappOtp) {
+      ctx.addIssue({ code: 'custom', path: ['auth', 'methods'], message: 'enable at least one sign-in method' });
+    }
     const ids = cfg.shipping.options.map((o) => o.id);
     if (new Set(ids).size !== ids.length) {
       ctx.addIssue({ code: 'custom', path: ['shipping', 'options'], message: 'duplicate shipping option id' });

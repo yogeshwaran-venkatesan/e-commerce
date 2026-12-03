@@ -39,7 +39,11 @@
   },
   "i18n": {
     "defaultLanguage": "ml",
-    "enabledLanguages": ["ml", "en", "ta"]
+    "enabledLanguages": [
+      "ml",
+      "en",
+      "ta"
+    ]
   },
   "contact": {
     "phone": "+91 90000 00002",
@@ -56,13 +60,19 @@
       "ml": "എല്ലാ ദിവസവും, രാവിലെ 7 – രാത്രി 9"
     },
     "mapEmbedUrl": "https://www.google.com/maps/embed?pb=!1m14!1m12!1m3!1d15716!2d76.2875!3d9.9816!2m3!1f0!2f0!3f0!3m2!1i1024!2i768!4f13.1!5e0!3m2!1sen!2sin",
-    "geo": { "lat": 9.9816, "lng": 76.2875 }
+    "geo": {
+      "lat": 9.9816,
+      "lng": 76.2875
+    }
   },
   "social": {
     "facebook": "https://facebook.com/thottam-fresh.example"
   },
   "payments": {
-    "razorpay": { "keyId": "", "mode": "test" }
+    "razorpay": {
+      "keyId": "",
+      "mode": "test"
+    }
   },
   "shipping": {
     "currency": "INR",
@@ -70,14 +80,25 @@
     "options": [
       {
         "id": "next-day",
-        "label": { "en": "Next-day delivery", "ta": "அடுத்த நாள் டெலிவரி", "ml": "അടുത്ത ദിവസം ഡെലിവറി" },
+        "label": {
+          "en": "Next-day delivery",
+          "ta": "அடுத்த நாள் டெலிவரி",
+          "ml": "അടുത്ത ദിവസം ഡെലിവറി"
+        },
         "fee": 4000,
         "freeAboveThreshold": true,
-        "etaDays": { "min": 1, "max": 1 }
+        "etaDays": {
+          "min": 1,
+          "max": 1
+        }
       },
       {
         "id": "same-day",
-        "label": { "en": "Same-day delivery", "ta": "அதே நாள் டெலிவரி", "ml": "അതേ ദിവസം ഡെലിവറി" },
+        "label": {
+          "en": "Same-day delivery",
+          "ta": "அதே நாள் டெலிவரி",
+          "ml": "അതേ ദിവസം ഡെലിവറി"
+        },
         "description": {
           "en": "Order before 2 pm",
           "ta": "மதியம் 2 மணிக்கு முன் ஆர்டர் செய்யவும்",
@@ -85,11 +106,23 @@
         },
         "fee": 8000,
         "freeAboveThreshold": false,
-        "etaDays": { "min": 0, "max": 0 }
+        "etaDays": {
+          "min": 0,
+          "max": 0
+        }
       }
     ]
   },
-  "storefront": { "showFooterCredit": true },
+  "auth": {
+    "methods": {
+      "emailPassword": false,
+      "whatsappOtp": true
+    },
+    "guestCheckout": true
+  },
+  "storefront": {
+    "showFooterCredit": true
+  },
   "seo": {
     "title": {
       "en": "Thottam Fresh — groceries delivered in Kochi",

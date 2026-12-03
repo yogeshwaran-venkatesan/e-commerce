@@ -39,7 +39,11 @@
   },
   "i18n": {
     "defaultLanguage": "ta",
-    "enabledLanguages": ["ta", "en", "ml"]
+    "enabledLanguages": [
+      "ta",
+      "en",
+      "ml"
+    ]
   },
   "contact": {
     "phone": "+91 90000 00001",
@@ -56,13 +60,19 @@
       "ml": "തിങ്കൾ–ശനി, രാവിലെ 10 – രാത്രി 8"
     },
     "mapEmbedUrl": "https://www.google.com/maps/embed?pb=!1m14!1m12!1m3!1d15550!2d79.7036!3d12.8342!2m3!1f0!2f0!3f0!3m2!1i1024!2i768!4f13.1!5e0!3m2!1sen!2sin",
-    "geo": { "lat": 12.8342, "lng": 79.7036 }
+    "geo": {
+      "lat": 12.8342,
+      "lng": 79.7036
+    }
   },
   "social": {
     "instagram": "https://instagram.com/kaveri-silks.example"
   },
   "payments": {
-    "razorpay": { "keyId": "", "mode": "test" }
+    "razorpay": {
+      "keyId": "",
+      "mode": "test"
+    }
   },
   "shipping": {
     "currency": "INR",
@@ -70,21 +80,44 @@
     "options": [
       {
         "id": "standard",
-        "label": { "en": "Standard delivery", "ta": "சாதாரண டெலிவரி", "ml": "സാധാരണ ഡെലിവറി" },
+        "label": {
+          "en": "Standard delivery",
+          "ta": "சாதாரண டெலிவரி",
+          "ml": "സാധാരണ ഡെലിവറി"
+        },
         "fee": 9900,
         "freeAboveThreshold": true,
-        "etaDays": { "min": 4, "max": 7 }
+        "etaDays": {
+          "min": 4,
+          "max": 7
+        }
       },
       {
         "id": "express",
-        "label": { "en": "Express delivery", "ta": "விரைவு டெலிவரி", "ml": "എക്സ്പ്രസ് ഡെലിവറി" },
+        "label": {
+          "en": "Express delivery",
+          "ta": "விரைவு டெலிவரி",
+          "ml": "എക്സ്പ്രസ് ഡെലിവറി"
+        },
         "fee": 19900,
         "freeAboveThreshold": false,
-        "etaDays": { "min": 1, "max": 3 }
+        "etaDays": {
+          "min": 1,
+          "max": 3
+        }
       }
     ]
   },
-  "storefront": { "showFooterCredit": true },
+  "auth": {
+    "methods": {
+      "emailPassword": true,
+      "whatsappOtp": true
+    },
+    "guestCheckout": false
+  },
+  "storefront": {
+    "showFooterCredit": true
+  },
   "seo": {
     "title": {
       "en": "Kaveri Silks — Kanchipuram silk sarees",
