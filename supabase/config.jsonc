@@ -481,7 +481,14 @@
   // (these two are called by anonymous shoppers and by Supabase Auth respectively).
   "functions": {
     "whatsapp-otp-request": { "verify_jwt": false },
-    "auth-send-sms-hook": { "verify_jwt": false }
+    "auth-send-sms-hook": { "verify_jwt": false },
+    // Checkout (Batch 3). Guests call these with only the public key; the functions do
+    // their own auth (user token, Razorpay HMAC signatures, guest order tokens).
+    "create-order": { "verify_jwt": false },
+    "verify-payment": { "verify_jwt": false },
+    "razorpay-webhook": { "verify_jwt": false },
+    "order-lookup": { "verify_jwt": false },
+    "admin-order-status": { "verify_jwt": false }
   },
 
   "analytics": {

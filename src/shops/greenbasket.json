@@ -63,6 +63,10 @@
     "razorpay": {
       "keyId": "",
       "mode": "test"
+    },
+    "cod": {
+      "enabled": true,
+      "maxOrderValue": 1000000
     }
   },
   "shipping": {
@@ -82,7 +86,8 @@
         "etaDays": {
           "min": 0,
           "max": 1
-        }
+        },
+        "slots": true
       },
       {
         "id": "express",

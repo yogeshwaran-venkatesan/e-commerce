@@ -85,3 +85,75 @@ export async function sendWhatsappOtp(settings: WhatsappSettings, toE164: string
     throw new WhatsappSendError(`WhatsApp API ${res.status}: ${text}`);
   }
 }
+
+// ── order messages (business-initiated → approved UTILITY templates) ─────────────
+export type OrderTemplateKey = 'orderPlaced' | 'orderStatus' | 'ownerNewOrder';
+
+export interface OrderTemplate {
+  name: string;
+  /** Meta language code per shopper language, e.g. {"en":"en","ta":"ta","ml":"ml"}; falls back to "en". */
+  languages: Partial<Record<'en' | 'ta' | 'ml', string>>;
+}
+
+/**
+ * shop_secrets.whatsapp.orderTemplates = {
+ *   "orderPlaced":   {"name":"order_placed",    "languages":{"en":"en","ta":"ta"}},
+ *   "orderStatus":   {"name":"order_status",    "languages":{"en":"en"}},
+ *   "ownerNewOrder": {"name":"owner_new_order", "languages":{"en":"en"}} }
+ */
+export function parseOrderTemplates(raw: unknown): Partial<Record<OrderTemplateKey, OrderTemplate>> {
+  const out: Partial<Record<OrderTemplateKey, OrderTemplate>> = {};
+  if (!raw || typeof raw !== 'object') return out;
+  const t = (raw as Record<string, unknown>)['orderTemplates'];
+  if (!t || typeof t !== 'object') return out;
+  for (const key of ['orderPlaced', 'orderStatus', 'ownerNewOrder'] as const) {
+    const v = (t as Record<string, unknown>)[key];
+    if (!v || typeof v !== 'object') continue;
+    const name = (v as Record<string, unknown>)['name'];
+    if (typeof name !== 'string' || !/^[a-z0-9_]{1,512}$/.test(name)) continue;
+    const langsRaw = (v as Record<string, unknown>)['languages'];
+    const languages: OrderTemplate['languages'] = {};
+    if (langsRaw && typeof langsRaw === 'object') {
+      for (const l of ['en', 'ta', 'ml'] as const) {
+        const code = (langsRaw as Record<string, unknown>)[l];
+        if (typeof code === 'string' && /^[a-z]{2,3}(_[A-Z]{2})?$/.test(code)) languages[l] = code;
+      }
+    }
+    out[key] = { name, languages };
+  }
+  return out;
+}
+
+/** Sends one approved template with body parameters ({{1}}, {{2}}, …). */
+export async function sendWhatsappTemplate(
+  settings: WhatsappSettings,
+  toE164: string,
+  template: { name: string; language: string },
+  params: string[],
+  deps: SendDeps,
+): Promise<void> {
+  if (settings.provider === 'log') {
+    if (!deps.allowLogProvider) throw new WhatsappSendError('log provider is disabled in this environment');
+    deps.log(`[DEV WHATSAPP] ${maskPhone(toE164)} ${template.name}(${template.language}) ${JSON.stringify(params)}`);
+    return;
+  }
+  const url = `https://graph.facebook.com/${settings.graphApiVersion}/${settings.phoneNumberId}/messages`;
+  const res = await deps.fetch(url, {
+    method: 'POST',
+    headers: { Authorization: `Bearer ${settings.accessToken}`, 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      messaging_product: 'whatsapp',
+      to: toE164.replace(/^\+/, ''),
+      type: 'template',
+      template: {
+        name: template.name,
+        language: { code: template.language },
+        components: [{ type: 'body', parameters: params.map((p) => ({ type: 'text', text: p.slice(0, 200) })) }],
+      },
+    }),
+  });
+  if (!res.ok) {
+    const text = (await res.text().catch(() => '')).slice(0, 300);
+    throw new WhatsappSendError(`WhatsApp API ${res.status}: ${text}`);
+  }
+}

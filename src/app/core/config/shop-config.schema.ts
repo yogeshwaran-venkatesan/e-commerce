@@ -67,6 +67,8 @@ export const shippingOptionSchema = z.object({
   /** If true, the fee becomes 0 when the order subtotal ≥ shipping.freeShippingThreshold. */
   freeAboveThreshold: z.boolean(),
   etaDays: z.object({ min: z.number().int().min(0).max(60), max: z.number().int().min(0).max(60) }),
+  /** The shopper picks a delivery time window (IST) at checkout for this option. */
+  slots: z.boolean().optional(),
 });
 
 export const shopConfigSchema = z
@@ -143,6 +145,16 @@ export const shopConfigSchema = z
         keyId: z.union([z.literal(''), z.string().regex(/^rzp_(test|live)_[A-Za-z0-9]{8,32}$/)]),
         mode: z.enum(['test', 'live']),
       }),
+      /**
+       * Cash on Delivery. Absent = off. `maxOrderValue` (paise) caps COD orders
+       * (null = no cap); larger orders must pay online.
+       */
+      cod: z
+        .object({
+          enabled: z.boolean(),
+          maxOrderValue: paiseSchema.nullable(),
+        })
+        .optional(),
     }),
     shipping: z.object({
       currency: z.literal('INR'),

@@ -63,6 +63,10 @@
     "razorpay": {
       "keyId": "",
       "mode": "test"
+    },
+    "cod": {
+      "enabled": true,
+      "maxOrderValue": 1000000
     }
   },
   "shipping": {
