@@ -36,7 +36,7 @@ delivery-partner integrations.
 | Batch | Scope | Status |
 |---|---|---|
 | **0 — Foundation** | Guide, repo, Angular 22 + SSR + Tailwind 4 + ngx-translate, Supabase client, `.env` template, per-shop config schema + 2 sample shops, shop resolver, theme tokens, i18n checker, tests | ✅ **Done** |
-| **1 — Data & services** | SQL schema + RLS + RPCs + seed (live on the hosted project); DB-backed config source + `shop_domains` lookup; Edge Functions `whatsapp-otp-request` + `auth-send-sms-hook`; shared pricing/phone modules; TS models + mappers; `CatalogService`, `OrderService`, `AuthService` (email+password and WhatsApp OTP), `CartService`; route guards; server render modes | ✅ **Done** (Edge Functions written + tested, **not yet deployed** — see §13a) |
+| **1 — Data & services** | SQL schema + RLS + RPCs + seed (live on the hosted project); DB-backed config source + `shop_domains` lookup; Edge Functions `whatsapp-otp-request` + `auth-send-sms-hook`; shared pricing/phone modules; TS models + mappers; `CatalogService`, `OrderService`, `AuthService` (email+password and WhatsApp OTP), `CartService`; route guards; server render modes | ✅ **Done** (Edge Functions deployed, Send SMS hook + secrets set — see §13a) |
 | **L — Layout Layer** | Swappable storefront skins (§5a): Step 1 infra (TenantConfig adapter, preset registry, headless stores, 6 demo brands, Demo Layout Switcher) → layouts A, C, F → B, D, E | ⏳ Next |
 | 2 — Storefront browsing | Layout/header/footer, home, listing (search/filter/sort), product detail | ⏳ |
 | 3 — Cart/checkout/account | Cart, checkout + Razorpay Edge Functions, order confirmation, account pages | ⏳ |
@@ -522,7 +522,7 @@ A hosted project already exists (`https://scvigyxnxzazyqikamfx.supabase.co`, reg
    or share it in chat. It will only be stored as an Edge Function secret (Batch 3).
 3. Batch 1 needs the Supabase CLI (`npx supabase`) linked to the project to push migrations.
 
-**Still to do on the hosted project (needs the owner's go-ahead; nothing here is done yet):**
+**WhatsApp OTP setup on the hosted project** (2026-12-03: steps 1–4 done except step 4; hook verified: unsigned and forged requests → 401):
 1. Deploy the functions: `npx supabase functions deploy whatsapp-otp-request auth-send-sms-hook`
    (both `verify_jwt = false`: the first is public + rate-limited, the second checks the webhook signature).
 2. Dashboard → Authentication → Sign In / Providers → enable **Phone** (any SMS provider can stay unset).
