@@ -8,6 +8,7 @@
  * is recomputed here from the database with the shared pricing rules; stock, coupon use
  * and the order itself are written in ONE transaction (DB function place_order).
  *
+ *  preview  → same checks + totals for the checkout summary (coupon, delivery), no order.
  *  COD      → order "new" immediately → notifications.
  *  Razorpay → order "pending_payment" + Razorpay order → browser opens Razorpay Checkout
  *             → verify-payment (signature) / razorpay-webhook mark it paid.
@@ -16,7 +17,7 @@ import { computeTotals, effectiveUnitPrice, MAX_LINE_QUANTITY, MAX_LINES, type P
 import { buildDeliverySlots, checkPincode, validateAddress, type CheckoutAddress } from './checkout-rules.ts';
 import { normalizePhone } from './phone.ts';
 
-export const ORDER_RATE_LIMIT = { perIpPer10Min: 8 } as const;
+export const ORDER_RATE_LIMIT = { perIpPer10Min: 8, previewsPerIpPer10Min: 40 } as const;
 /** Online orders not paid within this many minutes are cancelled and their stock released. */
 export const PAYMENT_WINDOW_MINUTES = 30;
 
@@ -71,6 +72,8 @@ export interface CreateOrderInput {
   language: (typeof LANGS)[number];
   saveAddress: boolean;
   expectedTotal: number | null;
+  /** Price check only (checkout summary, coupon box): the address may still be incomplete. */
+  preview: boolean;
 }
 
 const str = (v: unknown, max: number): string | null => (typeof v === 'string' && v.length <= max ? v.trim() : null);
@@ -167,6 +170,7 @@ export function parseCreateOrderInput(raw: unknown): CreateOrderInput | null {
     language,
     saveAddress: r['saveAddress'] === true,
     expectedTotal,
+    preview: r['preview'] === true,
   };
 }
 
@@ -230,8 +234,8 @@ export interface PlacedOrder {
 export interface CreateOrderDeps {
   getShop(slug: string): Promise<ShopRecord | null>;
   getCustomerId(shopId: string, userId: string): Promise<string | null>;
-  countRecentAttempts(shopId: string, ip: string, sinceSeconds: number): Promise<number>;
-  recordAttempt(shopId: string, ip: string | null): Promise<void>;
+  countRecentAttempts(shopId: string, ip: string, sinceSeconds: number, kind: 'order' | 'preview'): Promise<number>;
+  recordAttempt(shopId: string, ip: string | null, kind: 'order' | 'preview'): Promise<void>;
   expireUnpaid(shopId: string, minutes: number): Promise<void>;
   getVariants(shopId: string, variantIds: string[]): Promise<VariantRecord[]>;
   getCoupon(shopId: string, code: string): Promise<CouponRecord | null>;
@@ -284,28 +288,34 @@ export async function handleCreateOrder(raw: unknown, caller: Caller, deps: Crea
     return fail(401, 'SIGN_IN_REQUIRED');
   }
 
+  const kind = input.preview ? 'preview' : 'order';
   if (caller.ip) {
-    const recent = await deps.countRecentAttempts(shop.id, caller.ip, 600);
-    if (recent >= ORDER_RATE_LIMIT.perIpPer10Min) return fail(429, 'RATE_LIMITED');
+    const recent = await deps.countRecentAttempts(shop.id, caller.ip, 600, kind);
+    const limit = input.preview ? ORDER_RATE_LIMIT.previewsPerIpPer10Min : ORDER_RATE_LIMIT.perIpPer10Min;
+    if (recent >= limit) return fail(429, 'RATE_LIMITED');
   }
-  await deps.recordAttempt(shop.id, caller.ip);
+  await deps.recordAttempt(shop.id, caller.ip, kind);
 
-  // Address + contact (same rules as the browser).
+  // Address + contact (same rules as the browser). Previews skip them: the form may be half-filled.
   const serviceable = cfg.shipping?.serviceablePincodes ?? null;
-  const addressErrors = validateAddress(input.address, serviceable);
-  if (Object.keys(addressErrors).length) {
-    return fail(422, 'INVALID_ADDRESS', { fields: addressErrors });
-  }
-  const phone = normalizePhone(input.address.phone);
-  if (!phone) return fail(422, 'INVALID_ADDRESS', { fields: { phone: 'invalid' } });
+  let phone = '';
   const email = input.email ?? caller.email;
-  if (email && !EMAIL.test(email)) return fail(422, 'INVALID_CONTACT', { fields: { email: 'invalid' } });
+  if (!input.preview) {
+    const addressErrors = validateAddress(input.address, serviceable);
+    if (Object.keys(addressErrors).length) {
+      return fail(422, 'INVALID_ADDRESS', { fields: addressErrors });
+    }
+    const normalized = normalizePhone(input.address.phone);
+    if (!normalized) return fail(422, 'INVALID_ADDRESS', { fields: { phone: 'invalid' } });
+    phone = normalized;
+    if (email && !EMAIL.test(email)) return fail(422, 'INVALID_CONTACT', { fields: { email: 'invalid' } });
+  }
 
   // Delivery option + slot.
   const option = (cfg.shipping?.options ?? []).find((o) => o.id === input.shippingOptionId);
   if (!option) return fail(422, 'INVALID_SHIPPING');
   let deliverySlot: { date: string; start: string; end: string } | null = null;
-  if (option.slots) {
+  if (option.slots && !input.preview) {
     if (!input.slotId) return fail(422, 'INVALID_SLOT');
     const slot = buildDeliverySlots(deps.now()).find((s) => s.id === input.slotId);
     if (!slot) return fail(422, 'INVALID_SLOT');
@@ -351,15 +361,31 @@ export async function handleCreateOrder(raw: unknown, caller: Caller, deps: Crea
   if (coupon && totals.couponStatus === 'min_order_not_met') {
     return fail(422, 'COUPON_MIN_ORDER', { minOrder: coupon.minOrder });
   }
+  const keyId = cfg.payments?.razorpay?.keyId ?? '';
+  const cod = cfg.payments?.cod;
+  if (input.preview) {
+    return {
+      status: 200,
+      body: {
+        preview: true,
+        totals,
+        coupon: coupon ? { code: input.couponCode, status: totals.couponStatus } : null,
+        payment: {
+          cod: !!cod?.enabled,
+          codMaxOrderValue: cod?.enabled ? (cod.maxOrderValue ?? null) : null,
+          online: !!keyId,
+        },
+        lines: lines.map((l) => ({ variantId: l.v.variantId, unitPrice: l.unitPrice, quantity: l.quantity })),
+      },
+    };
+  }
   if (input.expectedTotal !== null && input.expectedTotal !== totals.total) {
     return fail(409, 'PRICE_CHANGED', { totals });
   }
 
   // Payment method.
-  const keyId = cfg.payments?.razorpay?.keyId ?? '';
   let keySecret: string | null = null;
   if (input.paymentMethod === 'cod') {
-    const cod = cfg.payments?.cod;
     if (!cod?.enabled) return fail(422, 'COD_UNAVAILABLE');
     if (cod.maxOrderValue !== null && cod.maxOrderValue !== undefined && totals.total > cod.maxOrderValue) {
       return fail(422, 'COD_UNAVAILABLE', { maxOrderValue: cod.maxOrderValue });

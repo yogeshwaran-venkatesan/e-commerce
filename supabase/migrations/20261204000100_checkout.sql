@@ -27,14 +27,16 @@ create table public.shop_order_counters (
   last_number  integer not null default 1000 check (last_number >= 0)
 );
 
--- ── order attempts (rate limiting create-order per IP) ─────────────────────────
+-- ── order attempts (rate limiting create-order per IP; previews counted apart) ──
 create table public.order_attempts (
   id          uuid primary key default gen_random_uuid(),
   shop_id     uuid not null references public.shops (id) on delete cascade,
   ip          text,
+  -- 'preview' = price/coupon check from the checkout page; 'order' = a real order attempt.
+  kind        text not null default 'order' check (kind in ('order', 'preview')),
   created_at  timestamptz not null default now()
 );
-create index order_attempts_ip_idx on public.order_attempts (shop_id, ip, created_at desc);
+create index order_attempts_ip_idx on public.order_attempts (shop_id, ip, kind, created_at desc);
 
 -- ── notifications outbox (email / WhatsApp), sent by the Edge Functions ────────
 create table public.notifications (

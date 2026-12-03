@@ -1,7 +1,8 @@
 /**
  * POST /functions/v1/create-order
  * Body: { shop, items:[{variantId, quantity}], couponCode?, shippingOptionId, address,
- *         email?, notes?, slotId?, paymentMethod:'cod'|'razorpay', language?, saveAddress?, expectedTotal? }
+ *         email?, notes?, slotId?, paymentMethod:'cod'|'razorpay', language?, saveAddress?, expectedTotal?, preview? }
+ * preview:true → 200 { preview, totals, coupon, payment:{cod, codMaxOrderValue, online}, lines } (no order)
  * Auth: optional (Bearer user token → customer order; none → guest, if the shop allows it).
  * → 200 { orderId, orderNumber, total, paymentMethod, guestToken|null, razorpay? }
  * → 4xx { error: <CheckoutErrorCode>, … }
@@ -23,18 +24,19 @@ Deno.serve(async (req) => {
     const result = await handleCreateOrder(await readJson(req, 16_384), { userId: user?.id ?? null, email: user?.email ?? null, ip: clientIp(req) }, {
       getShop: (slug) => getShop(admin, slug),
       getCustomerId: (shopId, userId) => getCustomerId(admin, shopId, userId),
-      async countRecentAttempts(shopId, ip, sinceSeconds) {
+      async countRecentAttempts(shopId, ip, sinceSeconds, kind) {
         const { count, error } = await admin
           .from('order_attempts')
           .select('id', { count: 'exact', head: true })
           .eq('shop_id', shopId)
           .eq('ip', ip)
+          .eq('kind', kind)
           .gte('created_at', new Date(Date.now() - sinceSeconds * 1000).toISOString());
         if (error) throw error;
         return count ?? 0;
       },
-      async recordAttempt(shopId, ip) {
-        const { error } = await admin.from('order_attempts').insert({ shop_id: shopId, ip });
+      async recordAttempt(shopId, ip, kind) {
+        const { error } = await admin.from('order_attempts').insert({ shop_id: shopId, ip, kind });
         if (error) throw error;
       },
       async expireUnpaid(shopId, minutes) {

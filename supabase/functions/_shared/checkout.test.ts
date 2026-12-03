@@ -150,6 +150,28 @@ describe('handleCreateOrder', () => {
     expect(r.body['error']).toBe('SIGN_IN_REQUIRED');
   });
 
+  it('preview: totals + payment availability with a half-filled address, no order', async () => {
+    const coupon = { id: 'c1', discountType: 'flat' as const, discountValue: 5_000, minOrder: 0, maxDiscount: null, startsAt: null, endsAt: null, usageLimit: null, usedCount: 0, isActive: true };
+    const record = vi.fn(async () => undefined);
+    const { d, placed } = deps({ getCoupon: async () => coupon, recordAttempt: record });
+    const r = await handleCreateOrder(body({ preview: true, couponCode: 'FLAT50', address: { ...body().address, line1: '', phone: '' } }), guest, d);
+    expect(r.status).toBe(200);
+    expect(r.body).toMatchObject({
+      preview: true,
+      totals: { subtotal: 37_800, discount: 5_000, shippingFee: 4_000, total: 36_800 },
+      coupon: { code: 'FLAT50', status: 'applied' },
+      payment: { cod: true, codMaxOrderValue: 1_000_000, online: true },
+    });
+    expect(placed).toHaveLength(0);
+    expect(record).toHaveBeenCalledWith('shop-1', '1.2.3.4', 'preview');
+  });
+
+  it('preview has its own, looser rate limit', async () => {
+    const count = vi.fn(async (_s: string, _ip: string, _sec: number, kind: string) => (kind === 'preview' ? 39 : 99));
+    expect((await handleCreateOrder(body({ preview: true }), guest, deps({ countRecentAttempts: count }).d)).status).toBe(200);
+    expect((await handleCreateOrder(body(), guest, deps({ countRecentAttempts: count }).d)).status).toBe(429);
+  });
+
   it('rate limits per IP', async () => {
     const r = await handleCreateOrder(body(), guest, deps({ countRecentAttempts: async () => 8 }).d);
     expect(r).toMatchObject({ status: 429, body: { error: 'RATE_LIMITED' } });
