@@ -32,6 +32,7 @@ export interface Customer {
 
 export type OrderStatus = 'pending_payment' | 'new' | 'packing' | 'shipped' | 'delivered' | 'cancelled' | 'refunded';
 export type PaymentStatus = 'pending' | 'paid' | 'failed' | 'refunded';
+export type PaymentMethod = 'cod' | 'razorpay';
 
 export interface OrderSummary {
   id: string;
@@ -61,6 +62,9 @@ export interface OrderStatusChange {
 }
 
 export interface Order extends OrderSummary {
+  paymentMethod: PaymentMethod;
+  /** Chosen delivery window (IST), when the delivery option has slots. */
+  deliverySlot: { date: string; start: string; end: string } | null;
   subtotal: number;
   discount: number;
   shippingFee: number;

@@ -39,7 +39,7 @@ delivery-partner integrations.
 | **1 — Data & services** | SQL schema + RLS + RPCs + seed (live on the hosted project); DB-backed config source + `shop_domains` lookup; Edge Functions `whatsapp-otp-request` + `auth-send-sms-hook`; shared pricing/phone modules; TS models + mappers; `CatalogService`, `OrderService`, `AuthService` (email+password and WhatsApp OTP), `CartService`; route guards; server render modes | ✅ **Done** (Edge Functions deployed, Send SMS hook + secrets set — see §13a) |
 | **L — Layout Layer** | Swappable storefront skins (§5a): Step 1 infra (TenantConfig adapter, preset registry, headless stores, 6 demo brands, Demo Layout Switcher) → layouts A, C, F → B, D, E | ✅ |
 | 2 — Storefront browsing | Layout/header/footer, home, listing (search/filter/sort), product detail | ⏳ |
-| 3 — Cart/checkout/account | Cart, checkout + Razorpay Edge Functions, order confirmation, account pages; **+ Cash on Delivery, order notifications (WhatsApp/email), GST invoice PDF** | ⏳ |
+| 3 — Cart/checkout/account | Cart, checkout + Razorpay Edge Functions, order confirmation, account pages; **+ Cash on Delivery, order notifications (WhatsApp/email)** (GST invoice PDF moved to Batch 4, with admin) | 🔶 **Built and tested locally — not yet deployed** (migration + 5 Edge Functions need pushing; see §13a "Checkout setup") |
 | 4 — Admin | Admin layout, dashboard, products (incl. photo upload), orders, categories, coupons, banners, settings; **+ cancel / return requests with Razorpay refunds** | ⏳ |
 | 5 — Reskin + security + deploy | Theme polish, full payment E2E + vulnerability + attack testing, deploy guides | ⏳ |
 
@@ -90,8 +90,7 @@ hydration (`@defer (hydrate on viewport)`) for below-the-fold sections, CDN cach
 **Known gaps:** Kaveri Silks and Thottam Fresh still use placeholder product images, and the GreenBasket
 "Full Cream Milk" photo shows a real brand logo — the owner replaces these through the app (admin product
 editor, Batch 4); variant option *names* (e.g. "Length") are product data and are not translated yet;
-checkout is a placeholder ("coming soon") until Batch 3; Log in / Sign up open the shared account notice
-until Batch 3; `?lang=` does not switch language (the cookie does).
+`?lang=` does not switch language (the cookie does).
 
 **Deliberate differences from the prototypes** (no matching data, or the spec says otherwise):
 - A: stars hidden when a product has no reviews.
@@ -125,8 +124,8 @@ until Batch 3; `?lang=` does not switch language (the cookie does).
   `LayoutSkin.card`, so the wishlist page uses it.
 - **Price range (all skins can use it):** `CatalogQuery.min/max` in whole rupees (`parseRupees`, swapped if
   reversed, max ₹1 crore), `CatalogStore.setPriceRange()`, passed to `listProducts` as paise.
-- Note for Batch 3: client-only routes (`RenderMode.Client`) get **no** per-request RuntimeConfig, so they show
-  "Shop not found" — account/checkout must be server-rendered too (or receive the config another way).
+- Client-only routes (`RenderMode.Client`) get **no** per-request RuntimeConfig, so they would show
+  "Shop not found". That is why **every** route (account and checkout too) is server-rendered — see §10 Render modes.
 
 **Shared follow-ups suggested by the layout work:** quantity-stepper tone for dark sections, one shared
 scroll-lock for overlays, an add-on (extras) data model for F, router `anchorScrolling` (E handles `#plans`
@@ -397,8 +396,9 @@ Skins only **read signals and call intents**. They never fetch data or touch Sup
   (server-rendered shell + skeleton, `noindex`) shows them with the skin's own card (`LayoutSkin.card`, base card
   fallback). Batch 3 syncs it to the customer account. `CatalogStore.ensureCategories()` fills the menus on pages
   without catalog data.
-- **CheckoutStore:** delivery pincode check (`serviceablePincodes`), address + validation, IST delivery
-  slots (browser only), payment placeholder. `placeOrder()` returns `NOT_AVAILABLE_YET` until Batch 3.
+- **CheckoutStore:** the shared checkout for every skin (§10 Checkout & payment): address + validation +
+  pincode check, saved addresses, delivery option + IST slots, coupon, server preview of the totals, payment
+  choice (online / COD), `placeOrder()` → `create-order`, Razorpay Checkout, `verify-payment`, guest order tokens.
 - **SsrDataCache:** on the server, `get(key, load)` registers a `PendingTask` and stores the result in
   `TransferState`. In the browser, the stores call `take(key)` **synchronously** before the first render,
   so hydration sees the same data and nothing is fetched twice.
@@ -414,9 +414,8 @@ Skins only **read signals and call intents**. They never fetch data or touch Sup
 - `layouts/shared/`: `SkinFooterComponent` (tone `light` / `canvas` / `dark`; `flush` drops the top margin when
   the page ends in a full-bleed band), list parts (pagination, sort,
   empty state, list title), `createCarousel()` (autoplay pauses on hover/focus, off for reduced motion,
-  SSR renders slide 1), `ProductNotFoundComponent`, and the **account prompt**: every skin's Log in / Sign up /
-  Account button opens one notice ("accounts open with online checkout") until Batch 3 adds the sign-in
-  screens on top of the existing `AuthService` — no dead buttons.
+  SSR renders slide 1), `ProductNotFoundComponent`, and **`AccountPromptStore.open(mode)`**: every skin's
+  Log in / Sign up / Account button goes to the shared pages `/account/login` (`?mode=signup`) or `/account`.
 - `layouts/shared/search-suggest.component.ts`: drop-in live suggestions for any skin's search form
   (`<app-search-suggest [input]="q" />` inside a `relative` form): WAI-ARIA combobox (↑/↓, Enter, Esc,
   `aria-activedescendant`), photo + name + price, "See all results" submits the skin's form.
@@ -609,8 +608,11 @@ Browser hydrates → reads RuntimeConfig + ShopConfig from TransferState
   → AuthService.init() restores the session (background); guards await auth.ready
 ```
 
-**Render modes** ([app.routes.server.ts](src/app/app.routes.server.ts)): `account/**`, `checkout/**`
-and `admin/**` render **client-side** (sessions live only in the browser); everything else is SSR.
+**Render modes** ([app.routes.server.ts](src/app/app.routes.server.ts)): **every** route is server-rendered
+(`'**' → RenderMode.Server`), because the shop is resolved per request and client-only routes get no
+RuntimeConfig. Sessions live only in the browser, so the guards in [guards.ts](src/app/core/auth/guards.ts)
+return `true` on the server (the page renders its skeleton, marked `noindex`) and re-run in the browser
+on hydration, redirecting if needed.
 
 ### Customer sign-in (implemented, per-shop `auth.methods`)
 - **Email + password:** `signUpWithEmail` / `signInWithEmail` / `sendPasswordReset` / `updatePassword`.
@@ -637,15 +639,65 @@ only). Signed-in: `carts`/`cart_items` (RLS: owner only). Totals use the shared
 shipping judged after discount). **The browser total is only a preview**, and Batch 3's
 `create-order` recomputes everything server-side.
 
-### Checkout & payment (planned — Batch 3)
-Client sends only cart item ids/qty/variant + coupon code + address + delivery
-option → Edge Function `create-order` recomputes every price, discount, delivery
-fee and total from the DB, creates the order (`pending_payment`) and a Razorpay
-order using the shop's **server-side** secret → client opens Razorpay Checkout
-with the shop's key id → Edge Function `verify-payment` checks the HMAC
-signature and amount, then marks the order paid → `razorpay-webhook` (signature
-verified) is the source of truth for late or failed events. Idempotent on
-Razorpay ids.
+### Checkout & payment (Batch 3 — built, not yet deployed)
+
+**Pages (shared by all six skins, server-rendered, `noindex`):**
+
+| Route | Guard | What it does |
+|---|---|---|
+| `/checkout` | `checkoutGuard` (guests only if `auth.guestCheckout`) | 1 Address (saved addresses for customers, "save this address") + email · 2 Delivery option + slot + note · 3 Payment (online / COD) · summary with coupon and **server-preview** totals |
+| `/checkout/order/:id` | — | Confirmation ("Thank you") + status stepper, payment, items, totals, address. Customers load it via RLS, guests via `order-lookup` with the device's token |
+| `/account/login` | `guestOnlyGuard` | Email sign-in / sign-up / forgot password and WhatsApp OTP (per `auth.methods`); lists orders placed on this device. `?returnUrl=` is accepted only for same-site paths (`safeReturnUrl`) |
+| `/account` | `authGuard` | Tabs: orders (paged), saved addresses (make default, delete), profile; sign out; "Admin panel" link for shop admins |
+| `/account/orders/:id` | `authGuard` | The same order page |
+| `/account/callback`, `/account/reset-password` | — | Email-confirmation and password-reset links land here (add both to Supabase Auth redirect URLs) |
+
+The cart drawer's **Checkout** button links to `/checkout` in every skin.
+
+**Flow:**
+```
+/checkout opens → CheckoutStore.start(): saved addresses (customers), first delivery option,
+   create-order {preview:true} → server totals + which payments are allowed (COD cap)
+Shopper fills the form → Place order / Pay ₹X
+   → create-order {items, address, email, shippingOptionId, slotId, couponCode, note,
+                   paymentMethod, language, saveAddress, expectedTotal}
+      server: rate limit (8 orders / 40 previews per IP per 10 min) → shop + customer (guest only if allowed)
+              → validate address, phone, delivery option, slot → expire unpaid orders (30 min)
+              → variants active + in stock → coupon → totals (shared computeTotals)
+              → total ≠ expectedTotal → PRICE_CHANGED (the page shows the new total)
+              → RPC place_order: locks stock rows, re-checks, numbers the order (1001+),
+                writes order + items + history, decrements stock, uses the coupon
+   COD      → status new → notifications → /checkout/order/:id
+   Razorpay → status pending_payment → Razorpay order (shop's server-side secret) → payments row
+            → browser opens Razorpay Checkout with the shop's PUBLIC key id
+            → verify-payment {razorpay_order_id, payment_id, signature}: HMAC check → mark_order_paid
+            → /checkout/order/:id
+            Closed the popup? The order is kept for 30 min; "Pay" again reuses it if the cart is unchanged.
+   razorpay-webhook?shop=<slug> (HMAC of the raw body with the shop's webhook secret) is the source of truth:
+   payment.captured / order.paid → mark_order_paid (idempotent; amount must match; a payment arriving
+   after the order was cancelled leaves it cancelled and flags refund_needed); payment.failed → payment failed.
+```
+**Guest orders:** `create-order` returns a random 64-hex token once; only its **sha256** is stored
+(`orders.guest_token_hash`). The browser keeps `{orderId, token}` in `localStorage` `angadi-guest-orders:<shop>`;
+`order-lookup {shop, orderId, token}` returns the order (one 404 for every failure).
+
+**Status changes** (owner/staff): Edge Function `admin-order-status` calls the `admin_update_order_status`
+RPC **as the caller** (RLS + admin check), then sends the `status_changed` notification. Allowed:
+`packing`, `shipped`, `delivered`, `cancelled`. Cancel releases stock; delivered COD becomes paid.
+
+**Notifications** (`notifications` outbox, service role only): `order_placed` → customer email + WhatsApp,
+owner email + WhatsApp (shop contact); `status_changed` → customer. Email via **Resend**; WhatsApp via Meta **template** messages
+named in `shop_secrets.whatsapp.orderTemplates` `{orderPlaced, orderStatus, ownerNewOrder}`; provider `log` +
+`ALLOW_LOG_OTP_PROVIDER=true` only prints them (demo). Sending never blocks or fails the order.
+
+**Config:** `payments.cod {enabled, maxOrderValue (paise | null)}` per shop; `shipping.options[].slots: true`
+offers 3-hour IST slots for that option.
+
+**Code:** pure handlers in `supabase/functions/_shared/` (`checkout.ts`, `razorpay.ts`, `notify.ts`,
+`order-lookup.ts`, `checkout-rules.ts`, `pricing.ts`) with injected deps (unit-tested); each function's
+`index.ts` only wires the DB (`_shared/db.ts`). Frontend: `core/data/checkout.service.ts`,
+`core/data/address.service.ts`, `core/payments/razorpay-checkout.ts` (loads `checkout.js` on demand),
+`core/stores/checkout.store.ts`, `features/checkout/*`, `features/account/*`.
 
 ---
 
@@ -674,6 +726,9 @@ See [.env.example](.env.example) for the documented template.
 `ALLOW_LOG_OTP_PROVIDER` (`true` only for demos: lets shops with WhatsApp provider `log` print the
 code to the function log instead of sending it). `SUPABASE_URL` and `SUPABASE_SERVICE_ROLE_KEY` are
 injected by Supabase automatically. Per-shop WhatsApp credentials live in `shop_secrets.whatsapp`.
+Checkout adds `RESEND_API_KEY` and `NOTIFY_FROM_EMAIL` (e.g. `Orders <orders@yourdomain>`, a domain verified in
+Resend) for order emails; without them emails are recorded as `skipped`. Razorpay key secrets and webhook
+secrets are **per shop** in `shop_secrets` (`razorpay_key_secret`, `razorpay_webhook_secret`) — never env vars.
 
 The local `.env` is set to **shared mode with the override on**, `ANGADI_CONFIG_SOURCE=database` and
 `ANGADI_DEMO_SWITCHER=true`, so all 8 shops can be viewed locally: `/?shop=kaveri-silks`, `/?shop=thottam-fresh`,
@@ -721,7 +776,7 @@ The local `.env` is set to **shared mode with the override on**, `ANGADI_CONFIG_
 | `layouts/layout-registry.spec.ts` | Every schema preset has a registry entry and resolves to a complete skin; unknown → base |
 | `scripts/check-i18n.mjs` | en/ta/ml key parity, empty values, placeholders, registry |
 
-Angular total: **84 tests**.
+Angular total: **101 tests**.
 
 | `supabase/tests/rls.test.ts` (29; expected shop/product counts are derived from the seed, not hard-coded) | As anon / customer A / customer B / admin of this shop / admin of another shop: catalog visibility, secrets & OTP log unreadable, IDOR on addresses/carts/orders, price & total tampering, cross-shop variant planting (composite FK), order-status rules, admin cross-shop isolation, verified-purchase reviews, review-visibility abuse, private coupons hidden |
 
@@ -731,7 +786,10 @@ Supabase's roles, `auth.uid()` and default grants reproduced in `supabase/tests/
 | Node spec | Covers |
 |---|---|
 | `supabase/functions/_shared/shared.test.ts` + `otp.test.ts` (48) | Phone normalising/masking; pricing (rounding, coupon caps, min order, free-shipping after discount, tampered inputs throw); WhatsApp sender (Meta payload, `log` provider gated, errors); OTP request validation + every rate limit; SMS hook refuses unknown/expired/consumed requests and shops with WhatsApp off |
-Batch 3 and Batch 5 add the payment E2E and attack suite.
+| `supabase/tests/checkout.test.ts` (10) | `place_order` stock locking + out-of-stock + coupon exhaustion + numbering, expiry releases stock, `mark_order_paid` idempotency / amount mismatch / late payment on a cancelled order, cancel releases stock, COD delivered → paid, checkout tables hidden from anon/customers |
+| `supabase/functions/_shared/checkout.test.ts` (41) | `create-order` input parsing (hostile input), every error code, rate limits, guest rules, COD caps, slots, coupons, PRICE_CHANGED, Razorpay failure cancels the order; payment + webhook HMAC (forged, wrong order, wrong amount, unknown events); guest order lookup; notification outbox, email escaping, WhatsApp params |
+
+`npm run test:db` total: **128** (39 DB + 89 Edge Function logic). Batch 5 adds the payment E2E and attack suite.
 
 ---
 
@@ -762,6 +820,27 @@ use. **The hosted project's Auth settings (phone provider, Send SMS hook, site U
 Dashboard later, not pushed from this file.** `supabase/.env` holds a random local-only hook secret
 and is git-ignored.
 
+**Checkout setup on the hosted project** (owner action — not done yet; ask before each push/deploy):
+1. `npx supabase db push` (migration `20261204000100_checkout.sql`) and re-apply the seed (configs now carry
+   `payments.cod` and slot options).
+2. `npx supabase functions deploy create-order verify-payment razorpay-webhook order-lookup admin-order-status`
+   (all `verify_jwt = false`: they check the caller themselves).
+3. Razorpay Dashboard (test mode) → API keys: put the **Key Id** (`rzp_test_…`) into the shop config
+   `payments.razorpay.keyId`. The owner enters the **Key Secret** directly in Supabase (Table editor →
+   `shop_secrets` → that shop's row: `razorpay_key_secret`, and a webhook secret you choose in `razorpay_webhook_secret`)
+   — never in chat, code or env.
+4. Razorpay → Webhooks → URL `https://scvigyxnxzazyqikamfx.supabase.co/functions/v1/razorpay-webhook?shop=<slug>`,
+   events `payment.captured`, `order.paid`, `payment.failed`, secret = the `razorpay_webhook_secret` above.
+5. Supabase → Authentication → URL configuration: add `<site>/account/callback` and `<site>/account/reset-password`
+   for every shop domain (and `http://localhost:4200/**` for local work).
+6. Email: `npx supabase secrets set RESEND_API_KEY=… NOTIFY_FROM_EMAIL="Orders <orders@domain>"`.
+7. WhatsApp (real shops): approve three Meta templates and name them in `shop_secrets.whatsapp.orderTemplates`:
+   - `orderPlaced` (customer) — body params: {{1}} name, {{2}} order number, {{3}} total, {{4}} shop.
+   - `orderStatus` (customer) — {{1}} name, {{2}} order number, {{3}} new status, {{4}} shop.
+   - `ownerNewOrder` (owner, sent to the shop config's contact WhatsApp number) — {{1}} order number, {{2}} total,
+     {{3}} customer name, {{4}} payment method.
+   (`notify.ts` `whatsappParams` is the source of truth for this order.)
+
 ---
 
 ## 14. Onboarding a new shop
@@ -773,7 +852,8 @@ and is git-ignored.
 3. Add the domain: append to `ANGADI_DOMAIN_MAP` (or a `shop_domains` row in Batch 1+),
    add it to `ANGADI_ALLOWED_HOSTS`, and point the DNS + host custom domain to the deployment.
 4. Create the owner's admin account (Batch 4 flow) and seed categories/products.
-5. Store the owner's Razorpay key id in config and the secret server-side (Batch 3).
+5. Store the owner's Razorpay key id in config and the key/webhook secrets in `shop_secrets` (§13a Checkout setup);
+   set `payments.cod` and the delivery options.
 
 ### Separate mode (one shop per deployment)
 1. New Supabase project → run migrations + seed (Batch 1 commands).
@@ -828,7 +908,15 @@ and is git-ignored.
 - Supabase auth sessions are stored per shop (`angadi-auth-<slug>`), and server-side clients never persist sessions.
 - WhatsApp OTP: requests are rate-limited per phone and per IP, the SMS hook only delivers codes
   that have a matching pending request, and phones are masked in logs. Codes never touch our DB.
-- Guards are UX only. RLS is the security boundary, and `account/checkout/admin` never render on the server.
+- Guards are UX only. RLS is the security boundary; on the server the guards let the page skeleton render
+  (no session there, `noindex`), and the browser re-checks on hydration.
+- **Checkout:** the browser sends only ids, quantities and choices — every price, discount, fee and total is
+  recomputed on the server; a stale page gets `PRICE_CHANGED` instead of a wrong charge. Stock is locked and
+  re-checked inside one transaction (`place_order`). Payments are verified by HMAC (checkout signature and
+  webhook raw body, constant-time compare), the paid amount must equal the order total, and marking paid is
+  idempotent. Rate limits per IP for orders and previews. Guest order tokens are stored only as sha256.
+  Unpaid online orders expire after 30 min and release their stock. Order emails escape all user text.
+  New tables (`order_attempts`, `shop_order_counters`, `notifications`) and checkout RPCs are service-role only.
 - Demo Layout Switcher is off unless `ANGADI_DEMO_SWITCHER=true`; it only links to active shops and never
   exposes anything the public catalog doesn't already show.
 - `angadiImageLoader` and `a[appHref]` drop any URL that is not `/path` or `https://`, so DB-supplied

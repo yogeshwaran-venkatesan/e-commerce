@@ -10,7 +10,7 @@ import { MoneyPipe } from '../../shared/pipes/money.pipe';
 
 /**
  * Slide-over mini cart for the base skin. Reads CartStore only.
- * Checkout itself arrives in Batch 3, so the button is shown disabled with a note.
+ * "Checkout" goes to the shared /checkout page.
  */
 @Component({
   selector: 'app-base-cart-drawer',
@@ -101,10 +101,9 @@ import { MoneyPipe } from '../../shared/pipes/money.pipe';
                 <span>{{ 'storefront.cart.total' | translate }}</span>
                 <span class="tabular-nums">{{ cart.totals().total | money }}</span>
               </div>
-              <button type="button" disabled aria-describedby="checkout-soon" class="h-12 w-full cursor-not-allowed rounded-btn bg-primary text-sm font-semibold text-primary-contrast opacity-60">
+              <a routerLink="/checkout" class="inline-flex h-12 w-full items-center justify-center rounded-btn bg-primary text-sm font-semibold text-primary-contrast transition-opacity hover:opacity-90" (click)="cart.closeDrawer()">
                 {{ 'storefront.cart.checkout' | translate }}
-              </button>
-              <p id="checkout-soon" class="text-center text-xs text-muted">{{ 'storefront.cart.checkoutSoon' | translate }}</p>
+              </a>
             </div>
           }
         </aside>

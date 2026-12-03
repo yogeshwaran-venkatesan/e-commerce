@@ -4,7 +4,6 @@ import { RouterOutlet } from '@angular/router';
 import { provideLucideConfig } from '@lucide/angular';
 import { RUNTIME_CONFIG } from '../../core/config/runtime-config';
 import { DemoSwitcherComponent } from '../demo-switcher/demo-switcher.component';
-import { AccountPromptComponent } from '../shared/account-prompt.component';
 import { LayoutService } from '../layout.service';
 
 /**
@@ -13,7 +12,7 @@ import { LayoutService } from '../layout.service';
  */
 @Component({
   selector: 'app-storefront-shell',
-  imports: [NgComponentOutlet, RouterOutlet, DemoSwitcherComponent, AccountPromptComponent],
+  imports: [NgComponentOutlet, RouterOutlet, DemoSwitcherComponent],
   // One icon style across every layout (Lucide only). Provided here, not in app.config,
   // so the icon library stays out of the initial bundle (it ships with the lazy shell/skins).
   providers: [provideLucideConfig({ strokeWidth: 1.75 })],
@@ -27,7 +26,6 @@ import { LayoutService } from '../layout.service';
       </main>
       <ng-container *ngComponentOutlet="skin.footer" />
     }
-    <app-account-prompt />
     @if (runtime.demoSwitcher) {
       <app-demo-switcher />
     }

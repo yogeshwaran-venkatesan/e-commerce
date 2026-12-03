@@ -92,6 +92,8 @@ export interface OrderRow {
   shipping_address: Record<string, unknown>;
   tracking: Record<string, unknown> | null;
   created_at: string;
+  payment_method?: 'cod' | 'razorpay';
+  delivery_slot?: { date: string; start: string; end: string } | null;
   order_items?: Array<{
     product_id: string | null;
     variant_id: string | null;
@@ -251,6 +253,8 @@ export function toOrder(row: OrderRow): Order {
   }));
   return {
     ...toOrderSummary(row),
+    paymentMethod: row.payment_method ?? 'razorpay',
+    deliverySlot: row.delivery_slot ?? null,
     subtotal: row.subtotal,
     discount: row.discount,
     shippingFee: row.shipping_fee,
