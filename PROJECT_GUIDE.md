@@ -752,8 +752,12 @@ and is git-ignored.
   domains. One project per shop (separate mode) or one project with many domains (shared mode).
 - **Vercel step by step (owner chose "connect GitHub", 2026-12-03):**
   1. vercel.com → *Add New → Project* → import the GitHub repo, branch `main`.
-  2. Framework preset **Angular** (auto-detected). Build command `npm run build`, install `npm ci`,
-     output directory: leave the default. Node.js version **22.x** or newer (Project Settings → General).
+  2. Build settings come from **`vercel.json`** in the repo (they override the dashboard): install `npm ci`,
+     build `npm run build`, static files from `dist/angadi/browser`, and every other request rewritten to the
+     serverless function **`api/ssr.mjs`**, which runs the Angular SSR Express app (`reqHandler`). Without this,
+     Vercel publishes only the static files and every page shows "Shop not found" (no server → no shop).
+     The function runs in **`hnd1` (Tokyo)**, next to the Supabase project (`ap-northeast-1`), because each page
+     makes several DB queries. Set Node.js **22.x** or newer in Project Settings → Build and Deployment.
   3. Environment variables (Project Settings → Environment Variables), for the **demo showcase** project:
      `SUPABASE_URL`, `SUPABASE_ANON_KEY` (anon/publishable key only), `ANGADI_CONFIG_SOURCE=database`,
      `ANGADI_TENANCY_MODE=shared`, `ANGADI_DEFAULT_SHOP_ID=meridian-mart`, `ANGADI_ALLOW_SHOP_OVERRIDE=true`,
@@ -762,7 +766,10 @@ and is git-ignored.
      `ANGADI_ALLOW_SHOP_OVERRIDE=false`, `ANGADI_DEMO_SWITCHER=false`, `ANGADI_ALLOWED_HOSTS=<their domain>,<project>.vercel.app`.
      **Never** add the service_role / secret key or Razorpay secrets to Vercel env for the Angular app.
   4. Deploy. Then Supabase → Authentication → URL Configuration: add `https://<project>.vercel.app/**`
-     (and the client's domain) to the redirect URLs.
+     (and the client's domain) to the redirect URLs. **Do not** add Vercel's "Supabase" integration: it creates a
+     new empty database and puts the service_role key into Vercel env.
+  - **Demo showcase (2026-12-03):** Vercel project `e-commerce` → `https://e-commerce-bice-five-46.vercel.app`
+    (shared mode, demo switcher on). Supabase Site URL set to that address; redirect URLs = it + `http://localhost:4200/**`.
   5. Every push to `main` redeploys; pull requests get preview URLs (add `*.vercel.app` to the allowed hosts
      only for the demo project if previews must render).
 - **Render / VPS / Docker:** build `npm ci && npm run build` and start `npm run serve:ssr` (honours `PORT`).

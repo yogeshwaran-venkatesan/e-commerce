@@ -1,0 +1,16 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "framework": null,
+  "installCommand": "npm ci",
+  "buildCommand": "npm run build",
+  "outputDirectory": "dist/angadi/browser",
+  "regions": ["hnd1"],
+  "functions": {
+    "api/ssr.mjs": {
+      "includeFiles": "dist/angadi/**",
+      "memory": 1024,
+      "maxDuration": 15
+    }
+  },
+  "rewrites": [{ "source": "/(.*)", "destination": "/api/ssr" }]
+}
