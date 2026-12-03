@@ -8,35 +8,46 @@ import { ProductImageComponent } from '../../shared/components/product-image.com
 import { QuantityStepperComponent } from '../../shared/components/quantity-stepper.component';
 import { LocalizePipe } from '../../shared/pipes/localize.pipe';
 import { MoneyPipe } from '../../shared/pipes/money.pipe';
+import { WishlistButtonComponent } from '../shared/wishlist-button.component';
 
 /**
  * Layout C compact card (prototype C, "Product List"): small square photo, 2-line
- * title, red/amber "Stock alert" when stock is low or gone, bold price, and an
+ * title, wishlist heart on the photo, red/amber "Stock alert" when stock is low or gone, bold price, and an
  * inline "Qty [ − ] n [ + ]" stepper bound straight to the cart quantity of the
  * product's default variant (0 = not in cart). Multi-variant products show an
  * "Options" link to the detail page instead.
  */
 @Component({
   selector: 'app-c-product-card',
-  imports: [RouterLink, TranslatePipe, LocalizePipe, MoneyPipe, ProductImageComponent, QuantityStepperComponent, LucideSlidersHorizontal],
+  imports: [RouterLink, TranslatePipe, LocalizePipe, MoneyPipe, ProductImageComponent, QuantityStepperComponent, WishlistButtonComponent, LucideSlidersHorizontal],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { class: 'block h-full' },
   template: `
     @let p = product();
     <article class="group flex h-full flex-col rounded-card border border-line bg-surface p-2.5 transition-[border-color,box-shadow] duration-200 hover:border-primary/40 hover:shadow-md">
-      <a [routerLink]="['/products', p.slug]" class="relative block overflow-hidden rounded-card bg-canvas" tabindex="-1" aria-hidden="true">
-        <app-product-image
-          [src]="p.image?.url"
-          [alt]="p.name | localize"
-          [priority]="priority()"
-          sizes="(min-width: 1024px) 220px, (min-width: 768px) 30vw, 45vw"
-          imgClass="transition-transform duration-500 ease-out group-hover:scale-105"
-          boxClass="bg-transparent"
-        />
-        @if (p.discountPercent) {
-          <span class="absolute left-1.5 top-1.5 rounded-btn bg-accent px-1.5 py-0.5 text-[10px] font-bold text-accent-contrast">-{{ p.discountPercent }}%</span>
-        }
-      </a>
+      <div class="relative">
+        <a [routerLink]="['/products', p.slug]" class="relative block overflow-hidden rounded-card bg-canvas" tabindex="-1" aria-hidden="true">
+          <app-product-image
+            [src]="p.image?.url"
+            [alt]="p.name | localize"
+            [priority]="priority()"
+            sizes="(min-width: 1024px) 220px, (min-width: 768px) 30vw, 45vw"
+            imgClass="transition-transform duration-500 ease-out group-hover:scale-105"
+            boxClass="bg-transparent"
+          />
+          @if (p.discountPercent) {
+            <span class="absolute left-1.5 top-1.5 rounded-btn bg-accent px-1.5 py-0.5 text-[10px] font-bold text-accent-contrast">-{{ p.discountPercent }}%</span>
+          }
+        </a>
+        <div class="absolute right-1.5 top-1.5">
+          <app-wishlist-button
+            [slug]="p.slug"
+            [name]="p.name | localize"
+            [size]="15"
+            buttonClass="grid size-8 place-items-center rounded-full bg-surface/90 text-ink shadow-sm transition-colors hover:bg-surface hover:text-primary"
+          />
+        </div>
+      </div>
       <a [routerLink]="['/products', p.slug]" class="mt-2 line-clamp-2 min-h-9 text-[13px] font-medium leading-[18px] text-ink hover:text-primary">{{ p.name | localize }}</a>
       <p class="mt-1 min-h-[18px] text-xs font-semibold" [class]="alert()?.tone ?? ''">
         @if (alert(); as a) {

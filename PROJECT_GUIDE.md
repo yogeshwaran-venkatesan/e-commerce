@@ -116,6 +116,13 @@ until Batch 3; `?lang=` does not switch language (the cookie does).
   badge, full width to line up with the panel; cards have a heart and the in-cart stepper; detail has a heart and
   "n in cart · View cart". `BProductCard.quickViewEnabled` (default false) — without a quick-view host (wishlist
   page) "Quick view" opens the product page, so no dead buttons.
+- **C (GreenBasket / Thottam Fresh) ✅:** the left nav rail **expands and collapses** — toggle at the top
+  (`aria-expanded`), w-14 icons + tooltips ⇄ w-56 icons + labels, choice remembered per shop in localStorage
+  (`angadi-c-rail:<shopId>`, read after first render so SSR/hydration start collapsed); the rail also links to the
+  wishlist (badge). Header search has live suggestions and a wishlist badge; cards have a heart (the inline cart
+  stepper was already there); the list has a compact **Price ₹ min – max · Go** row with removable search/price
+  chips; detail has a heart beside Add to cart and "n in your cart · View cart". C's card is registered as
+  `LayoutSkin.card`, so the wishlist page uses it.
 - **Price range (all skins can use it):** `CatalogQuery.min/max` in whole rupees (`parseRupees`, swapped if
   reversed, max ₹1 crore), `CatalogStore.setPriceRange()`, passed to `listProducts` as paise.
 - Note for Batch 3: client-only routes (`RenderMode.Client`) get **no** per-request RuntimeConfig, so they show

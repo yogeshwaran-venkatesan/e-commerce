@@ -1,23 +1,25 @@
 import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
 import { RouterLink, RouterLinkActive } from '@angular/router';
 import { TranslatePipe } from '@ngx-translate/core';
-import { LucideSearch, LucideShoppingCart, LucideUserRound } from '@lucide/angular';
+import { LucideHeart, LucideSearch, LucideShoppingCart, LucideUserRound } from '@lucide/angular';
 import { CartStore } from '../../core/stores/cart.store';
 import { CatalogStore } from '../../core/stores/catalog.store';
+import { WishlistStore } from '../../core/stores/wishlist.store';
 import { TenantConfigService } from '../../core/tenant/tenant-config.service';
 import { LanguageSwitcher } from '../../shared/components/language-switcher/language-switcher';
 import { LocalizePipe } from '../../shared/pipes/localize.pipe';
 import { BaseCartDrawerComponent } from '../base/base-cart-drawer.component';
 import { AccountPromptStore } from '../shared/account-prompt.component';
+import { SearchSuggestComponent } from '../shared/search-suggest.component';
 
 /**
  * Layout C header (prototype C): Row 1 (h-14, forest green) logo badge · "Home page"
- * label · wide white item/SKU search · profile + cart badge. Row 2 (white) a
+ * label · wide white item/SKU search with live suggestions · profile, wishlist + cart badges. Row 2 (white) a
  * horizontally scrollable strip of underlined category tabs. Sticky; dense.
  */
 @Component({
   selector: 'app-c-header',
-  imports: [RouterLink, RouterLinkActive, TranslatePipe, LocalizePipe, LanguageSwitcher, BaseCartDrawerComponent, LucideSearch, LucideShoppingCart, LucideUserRound],
+  imports: [RouterLink, RouterLinkActive, TranslatePipe, LocalizePipe, LanguageSwitcher, BaseCartDrawerComponent, SearchSuggestComponent, LucideHeart, LucideSearch, LucideShoppingCart, LucideUserRound],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <header class="sticky top-0 z-40 shadow-sm print:hidden">
@@ -46,6 +48,7 @@ import { AccountPromptStore } from '../shared/account-prompt.component';
               [placeholder]="'skinC.searchPlaceholder' | translate"
               class="h-9 w-full rounded-btn border-0 bg-surface pl-9 pr-3 text-sm text-ink placeholder:text-muted focus:outline-none focus-visible:ring-2 focus-visible:ring-accent"
             />
+            <app-search-suggest [input]="q" />
           </form>
 
           <div class="ml-auto flex shrink-0 items-center gap-0.5">
@@ -53,6 +56,14 @@ import { AccountPromptStore } from '../shared/account-prompt.component';
             <button type="button" class="grid size-9 place-items-center rounded-btn transition-colors hover:bg-primary-contrast/10" [attr.aria-label]="'storefront.account.open' | translate" (click)="account.open('account')">
               <svg lucideUserRound [size]="20"></svg>
             </button>
+            <a routerLink="/wishlist" class="relative grid size-9 place-items-center rounded-btn transition-colors hover:bg-primary-contrast/10" [attr.aria-label]="'storefront.wishlist.open' | translate: { count: wishlist.count() }">
+              <svg lucideHeart [size]="20"></svg>
+              @if (wishlist.count() > 0) {
+                <span class="absolute -right-0.5 -top-0.5 grid min-w-[18px] place-items-center rounded-full bg-accent px-1 text-[10px] font-bold leading-[18px] text-accent-contrast tabular-nums">
+                  {{ wishlist.count() > 99 ? '99+' : wishlist.count() }}
+                </span>
+              }
+            </a>
             <button type="button" class="relative grid size-9 place-items-center rounded-btn transition-colors hover:bg-primary-contrast/10" [attr.aria-label]="'storefront.cart.open' | translate: { count: cart.count() }" (click)="cart.openDrawer()">
               <svg lucideShoppingCart [size]="20"></svg>
               @if (cart.count() > 0) {
@@ -109,6 +120,7 @@ export class CHeaderComponent {
   protected readonly tenant = inject(TenantConfigService);
   protected readonly catalog = inject(CatalogStore);
   protected readonly cart = inject(CartStore);
+  protected readonly wishlist = inject(WishlistStore);
   protected readonly account = inject(AccountPromptStore);
   /** "All products" is active on the list page only (not on a product page). */
   protected readonly listOnly = { paths: 'exact', queryParams: 'ignored', matrixParams: 'ignored', fragment: 'ignored' } as const;

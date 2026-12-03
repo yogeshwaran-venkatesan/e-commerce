@@ -5,6 +5,7 @@ import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { LucideBadgeCheck, LucideCheck, LucideChevronRight, LucideDownload, LucideLoaderCircle, LucideSend, LucideShoppingCart, LucideStar, LucideTruck } from '@lucide/angular';
 import { ShopConfigService } from '../../core/config/shop-config.service';
 import { LanguageService } from '../../core/i18n/language.service';
+import { CartStore } from '../../core/stores/cart.store';
 import { CatalogStore } from '../../core/stores/catalog.store';
 import { toFeatureList } from '../../core/stores/product-facts';
 import { createProductPurchase } from '../../core/stores/product-purchase';
@@ -15,6 +16,7 @@ import { LocalizePipe } from '../../shared/pipes/localize.pipe';
 import { MoneyPipe, formatMoney } from '../../shared/pipes/money.pipe';
 import { BaseErrorComponent } from '../base/base-states.component';
 import { ProductNotFoundComponent } from '../shared/product-not-found.component';
+import { WishlistButtonComponent } from '../shared/wishlist-button.component';
 import { CPincodeCheckComponent } from './c-pincode-check.component';
 import { CProductCardComponent } from './c-product-card.component';
 
@@ -42,6 +44,7 @@ const PHONE = /^(?:\+?91)?[6-9]\d{9}$/;
     QuantityStepperComponent,
     BaseErrorComponent,
     ProductNotFoundComponent,
+    WishlistButtonComponent,
     CPincodeCheckComponent,
     CProductCardComponent,
     LucideChevronRight,
@@ -156,9 +159,18 @@ const PHONE = /^(?:\+?91)?[6-9]\d{9}$/;
                             <svg lucideShoppingCart [size]="17"></svg>{{ 'storefront.product.addToCart' | translate }}
                           }
                         </button>
+                        <app-wishlist-button
+                          [slug]="p.slug"
+                          [name]="p.name | localize"
+                          [size]="18"
+                          buttonClass="grid size-10 shrink-0 place-items-center rounded-btn border border-primary-contrast/30 text-primary-contrast transition-colors hover:border-primary-contrast hover:bg-primary-contrast/10"
+                        />
                       </div>
                       @if (buy.inCart() > 0) {
-                        <p class="mt-2 text-xs text-primary-contrast/70 print:hidden">{{ 'skinC.inCart' | translate: { count: buy.inCart() } }}</p>
+                        <p class="mt-2 text-xs text-primary-contrast/70 print:hidden">
+                          {{ 'skinC.inCart' | translate: { count: buy.inCart() } }} ·
+                          <button type="button" class="font-semibold text-primary-contrast underline-offset-2 hover:underline" (click)="cart.openDrawer()">{{ 'storefront.product.viewCart' | translate }}</button>
+                        </p>
                       }
                     </div>
                   </div>
@@ -264,6 +276,7 @@ const PHONE = /^(?:\+?91)?[6-9]\d{9}$/;
 })
 export class CDetailComponent {
   protected readonly catalog = inject(CatalogStore);
+  protected readonly cart = inject(CartStore);
   protected readonly buy = createProductPurchase(this.catalog.product);
   private readonly shop = inject(ShopConfigService);
   private readonly tenant = inject(TenantConfigService);

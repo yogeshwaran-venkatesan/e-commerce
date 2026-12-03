@@ -44,5 +44,21 @@
     "invalid": "Enter a valid 6-digit pincode.",
     "yes": "Great — we deliver to this pincode.",
     "no": "Sorry, we don’t deliver to this pincode yet."
+  },
+  "rail": {
+    "expand": "Expand menu",
+    "collapse": "Collapse menu"
+  },
+  "price": {
+    "label": "Price",
+    "min": "Minimum price in rupees",
+    "max": "Maximum price in rupees",
+    "minShort": "Min",
+    "maxShort": "Max",
+    "apply": "Go",
+    "clear": "Clear price",
+    "between": "₹{{min}} – ₹{{max}}",
+    "from": "From ₹{{min}}",
+    "upTo": "Up to ₹{{max}}"
   }
 }

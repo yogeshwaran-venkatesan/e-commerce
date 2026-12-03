@@ -10,6 +10,7 @@ import { CFooterComponent } from './c-footer.component';
 import { CHeaderComponent } from './c-header.component';
 import { CHomeComponent } from './c-home.component';
 import { CListComponent } from './c-list.component';
+import { CProductCardComponent } from './c-product-card.component';
 
 export const cSkin: LayoutSkin = {
   id: 'compact-catalog',
@@ -18,5 +19,6 @@ export const cSkin: LayoutSkin = {
   home: CHomeComponent,
   list: CListComponent,
   detail: CDetailComponent,
+  card: CProductCardComponent,
   listPageSize: 25,
 };

@@ -1,6 +1,7 @@
 import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
 import { TranslatePipe } from '@ngx-translate/core';
 import { LucideX } from '@lucide/angular';
+import { parseRupees } from '../../core/stores/catalog-query';
 import { CatalogStore } from '../../core/stores/catalog.store';
 import { LocalizePipe } from '../../shared/pipes/localize.pipe';
 import { BaseErrorComponent } from '../base/base-states.component';
@@ -9,7 +10,8 @@ import { CProductCardComponent } from './c-product-card.component';
 
 /**
  * Layout C product list (prototype C): "Product list" title with a sticky bar of
- * rounded category pills (active = forest green), sort on the right, then a dense
+ * rounded category pills (active = forest green), sort on the right, a price row
+ * (₹ min – max, applied to the URL) with removable search / price chips, then a dense
  * `grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-3` grid of compact cards.
  */
 @Component({
@@ -38,11 +40,41 @@ import { CProductCardComponent } from './c-product-card.component';
           </div>
           <div class="order-2 ml-auto lg:order-3"><app-skin-sort selectClass="h-9 border-line bg-surface text-ink" /></div>
         </div>
-        @if (catalog.query().search) {
-          <button type="button" class="mt-3 inline-flex h-7 items-center gap-1.5 rounded-full bg-ink px-3 text-xs font-medium text-surface" (click)="catalog.search('')">
-            “{{ catalog.query().search }}”<svg lucideX [size]="12"></svg><span class="sr-only">{{ 'storefront.list.clearFilters' | translate }}</span>
-          </button>
-        }
+        @let query = catalog.query();
+        <div class="mt-3 flex flex-wrap items-center gap-2">
+          <form class="flex items-center gap-1.5" [attr.aria-label]="'skinC.price.label' | translate" (submit)="applyPrice($event, minInput.value, maxInput.value)">
+            <span class="text-xs font-semibold text-ink" aria-hidden="true">{{ 'skinC.price.label' | translate }}</span>
+            <label class="flex h-8 items-center gap-1 rounded-btn border border-line bg-surface px-2 focus-within:border-primary">
+              <span class="text-xs text-muted" aria-hidden="true">₹</span>
+              <span class="sr-only">{{ 'skinC.price.min' | translate }}</span>
+              <input #minInput type="number" inputmode="numeric" min="0" step="1" [value]="query.min ?? ''" [placeholder]="'skinC.price.minShort' | translate" class="w-16 bg-transparent text-xs text-ink tabular-nums placeholder:text-muted focus:outline-none" />
+            </label>
+            <span class="text-xs text-muted" aria-hidden="true">–</span>
+            <label class="flex h-8 items-center gap-1 rounded-btn border border-line bg-surface px-2 focus-within:border-primary">
+              <span class="text-xs text-muted" aria-hidden="true">₹</span>
+              <span class="sr-only">{{ 'skinC.price.max' | translate }}</span>
+              <input #maxInput type="number" inputmode="numeric" min="0" step="1" [value]="query.max ?? ''" [placeholder]="'skinC.price.maxShort' | translate" class="w-16 bg-transparent text-xs text-ink tabular-nums placeholder:text-muted focus:outline-none" />
+            </label>
+            <button type="submit" class="h-8 rounded-btn bg-primary px-3 text-xs font-semibold text-primary-contrast transition-opacity hover:opacity-90">{{ 'skinC.price.apply' | translate }}</button>
+          </form>
+          @if (query.search) {
+            <button type="button" class="inline-flex h-7 items-center gap-1.5 rounded-full bg-ink px-3 text-xs font-medium text-surface" (click)="catalog.search('')">
+              “{{ query.search }}”<svg lucideX [size]="12"></svg><span class="sr-only">{{ 'storefront.list.clearFilters' | translate }}</span>
+            </button>
+          }
+          @if (query.min !== null || query.max !== null) {
+            <button type="button" class="inline-flex h-7 items-center gap-1.5 rounded-full bg-ink px-3 text-xs font-medium text-surface tabular-nums" (click)="catalog.setPriceRange(null, null)">
+              @if (query.min !== null && query.max !== null) {
+                {{ 'skinC.price.between' | translate: { min: query.min, max: query.max } }}
+              } @else if (query.min !== null) {
+                {{ 'skinC.price.from' | translate: { min: query.min } }}
+              } @else {
+                {{ 'skinC.price.upTo' | translate: { max: query.max } }}
+              }
+              <svg lucideX [size]="12"></svg><span class="sr-only">{{ 'skinC.price.clear' | translate }}</span>
+            </button>
+          }
+        </div>
       </div>
 
       <div class="mt-4">
@@ -84,7 +116,15 @@ export class CListComponent {
   protected readonly rootId = activeRootId(this.catalog);
   protected readonly skeleton = Array.from({ length: 10 }, (_, i) => i);
 
-  protected pill(active: boolean): string {
+  protected applyPrice(event: Event, min: string, max: string): void {
+    event.preventDefault();
+    let lo = parseRupees(min);
+    let hi = parseRupees(max);
+    if (lo !== null && hi !== null && lo > hi) [lo, hi] = [hi, lo];
+    void this.catalog.setPriceRange(lo, hi);
+  }
+
+    protected pill(active: boolean): string {
     return active ? 'border-primary bg-primary text-primary-contrast' : 'border-line bg-surface text-ink hover:border-primary';
   }
 }
