@@ -13,14 +13,15 @@ const ORDER_SELECT =
 
 /**
  * The signed-in customer's orders (read-only — orders are created by the checkout
- * Edge Function in Batch 3, never by the browser). RLS returns only the caller's own.
+ * Edge Function, never by the browser). Always filtered by the customer id too: RLS also lets
+ * a shop's owner/staff read every order of the shop, and "My orders" must show only their own.
  */
 @Injectable({ providedIn: 'root' })
 export class OrderService {
   private readonly supabase = inject(SupabaseService);
   private readonly shop = inject(ShopConfigService);
 
-  async listMyOrders(page = 1, pageSize = 10): Promise<Page<OrderSummary>> {
+  async listMyOrders(customerId: string, page = 1, pageSize = 10): Promise<Page<OrderSummary>> {
     const size = Math.min(Math.max(pageSize, 1), 50);
     const p = Math.max(page, 1);
     const from = (p - 1) * size;
@@ -30,6 +31,7 @@ export class OrderService {
         count: 'exact',
       })
       .eq('shop_id', this.shop.requireShopId())
+      .eq('customer_id', customerId)
       .order('created_at', { ascending: false })
       .range(from, from + size - 1);
     if (error) throw error;
@@ -43,12 +45,13 @@ export class OrderService {
     };
   }
 
-  async getMyOrder(id: string): Promise<Order | null> {
+  async getMyOrder(customerId: string, id: string): Promise<Order | null> {
     if (!/^[0-9a-f-]{36}$/i.test(id)) return null;
     const { data, error } = await (await this.supabase.db())
       .from('orders')
       .select(ORDER_SELECT)
       .eq('shop_id', this.shop.requireShopId())
+      .eq('customer_id', customerId)
       .eq('id', id)
       .maybeSingle();
     if (error) throw error;

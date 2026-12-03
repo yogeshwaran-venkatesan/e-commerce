@@ -260,7 +260,8 @@ export class OrderPage {
     try {
       await this.auth.ready;
       let found: Order | null = null;
-      if (this.auth.customer()) found = await this.orders.getMyOrder(id);
+      const customer = this.auth.customer();
+      if (customer) found = await this.orders.getMyOrder(customer.id, id);
       if (!found) {
         const token = this.checkout.guestToken(id);
         if (token) {
