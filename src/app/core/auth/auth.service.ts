@@ -107,11 +107,11 @@ export class AuthService {
       this.readyResolve();
       return;
     }
-    const { data } = await this.supabase.client.auth.getSession();
+    const { data } = await (await this.supabase.db()).auth.getSession();
     await this.applySession(data.session);
     this.readyResolve();
 
-    this.supabase.client.auth.onAuthStateChange((event, session) => {
+    (await this.supabase.db()).auth.onAuthStateChange((event, session) => {
       // Defer: supabase-js forbids awaiting other auth calls inside this callback.
       setTimeout(() => void this.applySession(session, event === 'SIGNED_IN'), 0);
     });
@@ -123,7 +123,7 @@ export class AuthService {
     const email = input.email.trim().toLowerCase();
     if (!EMAIL.test(email)) return fail('INVALID_EMAIL');
     if (input.password.length < 8) return fail('WEAK_PASSWORD');
-    const { data, error } = await this.supabase.client.auth.signUp({
+    const { data, error } = await (await this.supabase.db()).auth.signUp({
       email,
       password: input.password,
       options: {
@@ -142,7 +142,7 @@ export class AuthService {
     if (!opts.asAdmin && !this.methods().emailPassword) return fail('METHOD_DISABLED');
     const email = emailRaw.trim().toLowerCase();
     if (!EMAIL.test(email)) return fail('INVALID_EMAIL');
-    const { data, error } = await this.supabase.client.auth.signInWithPassword({ email, password });
+    const { data, error } = await (await this.supabase.db()).auth.signInWithPassword({ email, password });
     if (error) return fail(mapAuthError(error));
     await this.applySession(data.session, true);
     return ok(undefined);
@@ -151,7 +151,7 @@ export class AuthService {
   async sendPasswordReset(emailRaw: string): Promise<AuthResult> {
     const email = emailRaw.trim().toLowerCase();
     if (!EMAIL.test(email)) return fail('INVALID_EMAIL');
-    const { error } = await this.supabase.client.auth.resetPasswordForEmail(email, {
+    const { error } = await (await this.supabase.db()).auth.resetPasswordForEmail(email, {
       redirectTo: `${this.origin()}/account/reset-password`,
     });
     // Don't reveal whether the email exists: only surface rate limits / outages.
@@ -161,7 +161,7 @@ export class AuthService {
 
   async updatePassword(newPassword: string): Promise<AuthResult> {
     if (newPassword.length < 8) return fail('WEAK_PASSWORD');
-    const { error } = await this.supabase.client.auth.updateUser({ password: newPassword });
+    const { error } = await (await this.supabase.db()).auth.updateUser({ password: newPassword });
     return error ? fail(mapAuthError(error)) : ok(undefined);
   }
 
@@ -175,7 +175,7 @@ export class AuthService {
     if (!slug) return fail('NOT_AVAILABLE');
 
     // 1a. Register the request with the shop (rate limits + which shop's WhatsApp sender to use).
-    const { data, error } = await this.supabase.client.functions.invoke('whatsapp-otp-request', { body: { shop: slug, phone } });
+    const { data, error } = await (await this.supabase.db()).functions.invoke('whatsapp-otp-request', { body: { shop: slug, phone } });
     if (error) {
       const body = await readFunctionError(error);
       const code = body?.error;
@@ -187,7 +187,7 @@ export class AuthService {
     const confirmed = (data as { phone?: string })?.phone ?? phone;
 
     // 1b. Ask Supabase Auth for the code; it calls our hook, which delivers it on WhatsApp.
-    const { error: otpError } = await this.supabase.client.auth.signInWithOtp({ phone: confirmed, options: { channel: 'sms' } });
+    const { error: otpError } = await (await this.supabase.db()).auth.signInWithOtp({ phone: confirmed, options: { channel: 'sms' } });
     if (otpError) return fail(mapAuthError(otpError));
     return ok({ phone: confirmed });
   }
@@ -198,7 +198,7 @@ export class AuthService {
     const normalized = normalizePhone(phone);
     if (!normalized) return fail('INVALID_PHONE');
     if (!/^[0-9]{4,10}$/.test(code.trim())) return fail('INVALID_CODE');
-    const { data, error } = await this.supabase.client.auth.verifyOtp({ phone: normalized, token: code.trim(), type: 'sms' });
+    const { data, error } = await (await this.supabase.db()).auth.verifyOtp({ phone: normalized, token: code.trim(), type: 'sms' });
     if (error) return fail(error.status === 403 || error.status === 400 ? 'INVALID_CODE' : mapAuthError(error));
     await this.applySession(data.session, true);
     return ok(undefined);
@@ -206,7 +206,7 @@ export class AuthService {
 
   // ── Session ────────────────────────────────────────────────────────────────
   async signOut(): Promise<void> {
-    await this.supabase.client.auth.signOut();
+    await (await this.supabase.db()).auth.signOut();
     await this.applySession(null);
   }
 
@@ -221,7 +221,7 @@ export class AuthService {
       if (patch.phone && !p) return fail('INVALID_PHONE');
       update['phone'] = p;
     }
-    const { data, error } = await this.supabase.client
+    const { data, error } = await (await this.supabase.db())
       .from('customers')
       .update(update)
       .eq('id', customer.id)
@@ -246,8 +246,8 @@ export class AuthService {
     const shopId = this.shop.shopId();
     if (!slug || !shopId) return;
     const [customerRes, adminRes] = await Promise.all([
-      this.supabase.client.rpc('ensure_customer', { p_shop_slug: slug }),
-      this.supabase.client.rpc('is_shop_admin', { p_shop_id: shopId }),
+      (await this.supabase.db()).rpc('ensure_customer', { p_shop_slug: slug }),
+      (await this.supabase.db()).rpc('is_shop_admin', { p_shop_id: shopId }),
     ]);
     this._customer.set(customerRes.error || !customerRes.data ? null : toCustomer(customerRes.data as CustomerRow));
     this._isAdmin.set(adminRes.data === true);

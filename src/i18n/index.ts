@@ -62,10 +62,29 @@ export const I18N_NAMESPACES: Record<string, Record<Lang, Loader>> = {
   },
 };
 
-/** Loads every namespace for `lang` into one object: { common: {...}, storefront: {...}, … }. */
-export async function loadTranslations(lang: Lang): Promise<Dict> {
-  const entries = await Promise.all(
-    Object.entries(I18N_NAMESPACES).map(async ([ns, loaders]) => [ns, (await loaders[lang]()).default] as const),
+/**
+ * Each layout preset's own namespace. Only the active shop's skin namespace is loaded,
+ * so a shop never downloads the other five layouts' text.
+ */
+export const SKIN_NAMESPACE_BY_PRESET: Record<string, string> = {
+  'classic-retail': 'skinA',
+  'modern-editorial': 'skinB',
+  'compact-catalog': 'skinC',
+  'single-product-d2c': 'skinD',
+  'subscription-service': 'skinE',
+  'hyperlocal-quick-commerce': 'skinF',
+};
+const SKIN_NAMESPACES = new Set(Object.values(SKIN_NAMESPACE_BY_PRESET));
+
+/**
+ * Loads the namespaces for `lang` into one object: { common: {...}, storefront: {...}, … }.
+ * Skin namespaces are loaded only for `preset` (all of them when no preset is given).
+ */
+export async function loadTranslations(lang: Lang, preset?: string | null): Promise<Dict> {
+  const skinNs = preset ? SKIN_NAMESPACE_BY_PRESET[preset] : undefined;
+  const wanted = Object.entries(I18N_NAMESPACES).filter(
+    ([ns]) => !SKIN_NAMESPACES.has(ns) || !preset || ns === skinNs,
   );
+  const entries = await Promise.all(wanted.map(async ([ns, loaders]) => [ns, (await loaders[lang]()).default] as const));
   return Object.fromEntries(entries);
 }

@@ -39,14 +39,14 @@ export class CatalogService {
   private readonly shop = inject(ShopConfigService);
   private categoriesCache: Promise<Category[]> | null = null;
 
-  private get db() {
-    return this.supabase.client;
+  private db() {
+    return this.supabase.db();
   }
 
   /** All active categories, sorted. Cached for the lifetime of the app/request. */
   getCategories(): Promise<Category[]> {
     this.categoriesCache ??= (async () => {
-      const { data, error } = await this.db
+      const { data, error } = await (await this.db())
         .from('categories')
         .select('id, slug, parent_id, name, description, image_url, sort_order')
         .eq('shop_id', this.shop.requireShopId())
@@ -65,7 +65,7 @@ export class CatalogService {
     const page = Math.max(Math.trunc(query.page ?? 1), 1);
     const from = (page - 1) * pageSize;
 
-    let q = this.db
+    let q = (await this.db())
       .from('products')
       .select(SUMMARY_SELECT, { count: 'exact' })
       .eq('shop_id', this.shop.requireShopId())
@@ -117,7 +117,7 @@ export class CatalogService {
   /** Full product with variants, stock and images, or null if not found/inactive. */
   async getProductBySlug(slug: string): Promise<Product | null> {
     if (!/^[a-z0-9-]{1,120}$/.test(slug)) return null;
-    const { data, error } = await this.db
+    const { data, error } = await (await this.db())
       .from('products')
       .select(DETAIL_SELECT)
       .eq('shop_id', this.shop.requireShopId())
@@ -132,7 +132,7 @@ export class CatalogService {
   async getProductsForVariants(variantIds: string[]): Promise<Product[]> {
     const ids = [...new Set(variantIds)].filter((id) => /^[0-9a-f-]{36}$/i.test(id));
     if (!ids.length) return [];
-    const { data: variantRows, error: vErr } = await this.db
+    const { data: variantRows, error: vErr } = await (await this.db())
       .from('product_variants')
       .select('product_id')
       .eq('shop_id', this.shop.requireShopId())
@@ -140,7 +140,7 @@ export class CatalogService {
     if (vErr) throw vErr;
     const productIds = [...new Set((variantRows as Array<{ product_id: string }>).map((r) => r.product_id))];
     if (!productIds.length) return [];
-    const { data, error } = await this.db
+    const { data, error } = await (await this.db())
       .from('products')
       .select(DETAIL_SELECT)
       .eq('shop_id', this.shop.requireShopId())
@@ -150,7 +150,7 @@ export class CatalogService {
   }
 
   async getBanners(placement: Banner['placement'] = 'hero'): Promise<Banner[]> {
-    const { data, error } = await this.db
+    const { data, error } = await (await this.db())
       .from('banners')
       .select('id, placement, title, subtitle, image_url, link_url')
       .eq('shop_id', this.shop.requireShopId())
@@ -162,7 +162,7 @@ export class CatalogService {
 
   /** Coupons the shop chose to advertise (offers page). Private codes are never listed. */
   async getPublicCoupons(): Promise<PublicCoupon[]> {
-    const { data, error } = await this.db
+    const { data, error } = await (await this.db())
       .from('coupons')
       .select('code, description, discount_type, discount_value, min_order, max_discount, ends_at')
       .eq('shop_id', this.shop.requireShopId())
@@ -173,7 +173,7 @@ export class CatalogService {
   }
 
   async getReviews(productId: string, limit = 20): Promise<Review[]> {
-    const { data, error } = await this.db
+    const { data, error } = await (await this.db())
       .from('reviews')
       .select('id, rating, title, body, created_at')
       .eq('shop_id', this.shop.requireShopId())

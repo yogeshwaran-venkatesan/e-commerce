@@ -158,7 +158,7 @@ export class CartService {
 
   private async loadServerCart(customerId: string): Promise<CartLine[]> {
     const shopId = this.shop.requireShopId();
-    const db = this.supabase.client;
+    const db = (await this.supabase.db());
     const found = await db.from('carts').select('id').eq('shop_id', shopId).eq('customer_id', customerId).maybeSingle();
     if (found.error) throw found.error;
     if (found.data) {
@@ -175,7 +175,7 @@ export class CartService {
 
   private async pushToServer(prev: CartLine[], next: CartLine[]): Promise<void> {
     if (!this.cartId) return;
-    const db = this.supabase.client;
+    const db = (await this.supabase.db());
     const shopId = this.shop.requireShopId();
     const removed = prev.filter((p) => !next.some((n) => n.variantId === p.variantId)).map((p) => p.variantId);
     const changed = next.filter((n) => prev.find((p) => p.variantId === n.variantId)?.quantity !== n.quantity);

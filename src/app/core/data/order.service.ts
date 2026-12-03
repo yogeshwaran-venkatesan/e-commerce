@@ -24,7 +24,7 @@ export class OrderService {
     const size = Math.min(Math.max(pageSize, 1), 50);
     const p = Math.max(page, 1);
     const from = (p - 1) * size;
-    const { data, error, count } = await this.supabase.client
+    const { data, error, count } = await (await this.supabase.db())
       .from('orders')
       .select('id, order_number, status, payment_status, subtotal, discount, shipping_fee, total, coupon_code, shipping_option_id, shipping_address, tracking, created_at, order_items(quantity)', {
         count: 'exact',
@@ -45,7 +45,7 @@ export class OrderService {
 
   async getMyOrder(id: string): Promise<Order | null> {
     if (!/^[0-9a-f-]{36}$/i.test(id)) return null;
-    const { data, error } = await this.supabase.client
+    const { data, error } = await (await this.supabase.db())
       .from('orders')
       .select(ORDER_SELECT)
       .eq('shop_id', this.shop.requireShopId())

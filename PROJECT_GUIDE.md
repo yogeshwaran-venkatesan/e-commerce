@@ -64,19 +64,28 @@ headless-Chrome screenshots checked (hero photo, equal-height cards, ₹ prices,
 every skin compared with its prototype ✅. The registry test checks each preset in its own test (120 s each:
 the first dynamic import compiles the skin in the test runner).
 
-**Bundle budget:** the initial-bundle warning budget is 750 kB (≈ 708 kB ≈ 165 kB gzipped with all six
-layouts). `main.js` (~607 kB raw) holds Angular, the router and `supabase-js` (needed at boot to restore
-the session and the server cart) and **no layout code** — every skin is a lazy chunk, so a shop downloads
-only its own layout. The rest is the one global stylesheet (~100 kB raw / 15 kB gzipped), which carries the
-Tailwind utilities used by all six skins. Revisit in Batch 5 (e.g. per-skin CSS).
+**Loading performance (2026-12-03):** the browser's first download is **≈ 480 kB raw / 116 kB gzipped**
+(`main.js` 379 kB / 105 kB + stylesheet 101 kB / 11.5 kB), down from 708 kB / 165 kB. What keeps it small:
+- **Every page and every layout is lazy.** Routes use `loadComponent`; each skin is its own chunk picked by
+  `layout.preset`, so a shop downloads only its own layout (10–25 kB) and never the other five.
+- **`supabase-js` is loaded on demand.** `SupabaseService.db()` returns `Promise<SupabaseClient>` and
+  imports the library on first use (≈ 50 kB gzipped chunk). The first page renders from SSR data
+  (TransferState), and the library downloads in parallel for the session/cart restore — never blocking render.
+  Always use `await this.supabase.db()`; there is no synchronous client.
+- **Translations:** only the visitor's language is loaded, and of the per-layout namespaces only the shop's
+  own (`SKIN_NAMESPACE_BY_PRESET` in `src/i18n/index.ts`; `BundledTranslateLoader` passes the preset).
+- **Images:** `NgOptimizedImage` everywhere (`app-product-image`): lazy below the fold, `srcset` + `sizes`,
+  `priority` (preload) for the hero/LCP image only; Unsplash URLs are resized and served as AVIF/WebP by the
+  image loader. Owner-uploaded photos (Supabase Storage) are served as-is → resize/compress on upload in the
+  Batch 4 admin editor (Supabase image transforms need a paid plan).
+- **Not in the browser bundle at all:** zod (config is validated on the server only), GSAP (inside the skin
+  chunks that animate), Lucide icons (per component).
+- **Budget:** the initial-bundle warning budget is 550 kB, so regressions show up in `ng build`.
 
-**Per-client loading (answer to "one client uses one layout — do the other five slow it down?"):** no. A shop
-downloads `main.js` (~154 kB gzipped) + the stylesheet (~11.5 kB) + **only its own layout chunk** (10–25 kB);
-the other five chunks are never requested. Dropping them from a per-client build would save only ~3–5 kB of CSS
-and would cost the one-config layout switch (a rebuild per change), so we keep one build. Real wins, planned
-for Batch 5: (1) load `supabase-js` after first paint instead of at boot (≈ ⅓ of `main.js`); (2) image CDN
-resizing + AVIF/WebP (photos outweigh all code); (3) load only the active language's translations;
-(4) optional build flag that limits the registry + Tailwind `@source` to one preset, if ever needed.
+**Per-client loading ("one client uses one layout — do the other five slow it down?"):** no — see above.
+Dropping the other five from a per-client build would save only ~3–5 kB of CSS and would cost the one-config
+layout switch (a rebuild per change), so we keep one build. Possible later (Batch 5): per-skin CSS, incremental
+hydration (`@defer (hydrate on viewport)`) for below-the-fold sections, CDN caching of SSR HTML.
 
 **Known gaps:** Kaveri Silks and Thottam Fresh still use placeholder product images, and the GreenBasket
 "Full Cream Milk" photo shows a real brand logo — the owner replaces these through the app (admin product
@@ -469,7 +478,7 @@ allowed). Other hosts get HTTP 400. In shared mode, add every shop domain.
    Use token utilities (`bg-primary`, `text-ink`, …), never raw colours.
 4. **Data access only through services** in `core/` (later `core/data/`), never
    from components, so the future Ionic app can reuse the services. Only `SupabaseService`
-   creates a Supabase client.
+   creates a Supabase client (`await this.supabase.db()` — loaded on demand, see "Loading performance").
 5. **Every shop-scoped query filters by `shop_id`**, and RLS enforces it anyway.
 6. **No secrets in the browser.** Only the Supabase anon key and the Razorpay
    *key id* may reach the client. Prices, totals and payment verification are

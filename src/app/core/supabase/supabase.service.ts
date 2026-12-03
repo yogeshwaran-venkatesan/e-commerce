@@ -1,6 +1,6 @@
 import { Injectable, PLATFORM_ID, inject } from '@angular/core';
 import { isPlatformBrowser } from '@angular/common';
-import { createClient, type SupabaseClient } from '@supabase/supabase-js';
+import type { SupabaseClient } from '@supabase/supabase-js';
 import { RUNTIME_CONFIG } from '../config/runtime-config';
 
 /**
@@ -18,18 +18,23 @@ import { RUNTIME_CONFIG } from '../config/runtime-config';
 export class SupabaseService {
   private readonly runtime = inject(RUNTIME_CONFIG);
   private readonly isBrowser = isPlatformBrowser(inject(PLATFORM_ID));
-  private instance: SupabaseClient | null = null;
+  private loading: Promise<SupabaseClient> | null = null;
 
   get isConfigured(): boolean {
     return Boolean(this.runtime.supabaseUrl && this.runtime.supabaseAnonKey);
   }
 
-  get client(): SupabaseClient {
-    if (!this.instance) {
-      if (!this.isConfigured) {
-        throw new Error('Supabase is not configured: set SUPABASE_URL and SUPABASE_ANON_KEY (see .env.example)');
-      }
-      this.instance = createClient(this.runtime.supabaseUrl, this.runtime.supabaseAnonKey, {
+  /**
+   * The Supabase client, created on first use. `@supabase/supabase-js` is loaded with a
+   * dynamic import so it is NOT part of the initial bundle: the first page renders from
+   * SSR data (TransferState) and the library downloads in parallel, off the critical path.
+   */
+  db(): Promise<SupabaseClient> {
+    if (!this.isConfigured) {
+      return Promise.reject(new Error('Supabase is not configured: set SUPABASE_URL and SUPABASE_ANON_KEY (see .env.example)'));
+    }
+    this.loading ??= import('@supabase/supabase-js').then(({ createClient }) =>
+      createClient(this.runtime.supabaseUrl, this.runtime.supabaseAnonKey, {
         auth: {
           persistSession: this.isBrowser,
           autoRefreshToken: this.isBrowser,
@@ -37,9 +42,9 @@ export class SupabaseService {
           // Separate session per shop, so shared-mode demos on one domain never mix logins.
           storageKey: `angadi-auth-${this.runtime.shopSlug ?? 'none'}`,
         },
-      });
-    }
-    return this.instance;
+      }),
+    );
+    return this.loading;
   }
 
   /** The current shop slug; every shop-scoped query must filter by the shop (see PROJECT_GUIDE.md §7). */

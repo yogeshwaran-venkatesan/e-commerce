@@ -30,7 +30,7 @@ export class ShopDirectoryService {
   list(): Promise<DirectoryShop[]> {
     if (!this.supabase.isConfigured) return Promise.resolve([]);
     this.cache ??= (async () => {
-      const { data, error } = await this.supabase.client
+      const { data, error } = await (await this.supabase.db())
         .from('shops')
         .select('slug, name:config->name, preset:config->layout->>preset, logo:config->branding->>logoUrl')
         .eq('status', 'active')
