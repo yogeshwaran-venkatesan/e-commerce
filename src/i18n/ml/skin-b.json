@@ -26,7 +26,15 @@
     "search": "തിരയൽ",
     "searchPlaceholder": "കടയിൽ തിരയുക",
     "filter": "ഫിൽട്ടർ",
-    "sort": "ക്രമീകരിക്കുക"
+    "sort": "ക്രമീകരിക്കുക",
+    "price": "വില",
+    "min": "കുറഞ്ഞത്",
+    "max": "കൂടിയത്",
+    "apply": "പ്രയോഗിക്കുക",
+    "clearPrice": "വില മായ്ക്കുക",
+    "priceBetween": "₹{{min}} – ₹{{max}}",
+    "priceFrom": "₹{{min}} മുതൽ",
+    "priceUpTo": "₹{{max}} വരെ"
   },
   "sections": "ഉൽപ്പന്ന വിഭാഗങ്ങൾ",
   "section": {
@@ -45,5 +53,8 @@
   "collage": "സ്റ്റൈൽ ചെയ്ത ചിത്രങ്ങൾ",
   "reference": "റഫ.",
   "optionsHint": "വെട്ടിയ ഓപ്ഷനുകൾ വിറ്റുതീർന്നവയാണ്.",
-  "eta": "{{min}}–{{max}} ദിവസം"
+  "eta": "{{min}}–{{max}} ദിവസം",
+  "nav": {
+    "primary": "പ്രധാന നാവിഗേഷൻ"
+  }
 }

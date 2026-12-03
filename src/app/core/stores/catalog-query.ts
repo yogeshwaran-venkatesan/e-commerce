@@ -13,9 +13,22 @@ export interface CatalogQuery {
   sort: ProductSort;
   /** 1-based */
   page: number;
+  /** Price range in whole rupees (URL `min` / `max`); null = no bound. */
+  min: number | null;
+  max: number | null;
 }
 
-export const DEFAULT_CATALOG_QUERY: CatalogQuery = { search: '', category: null, sort: 'newest', page: 1 };
+export const DEFAULT_CATALOG_QUERY: CatalogQuery = { search: '', category: null, sort: 'newest', page: 1, min: null, max: null };
+
+/** Largest price bound accepted from the URL (₹1 crore). */
+const MAX_RUPEES = 10_000_000;
+
+/** A whole-rupee bound from untrusted input, or null. */
+export function parseRupees(value: string | number | null | undefined): number | null {
+  if (value === null || value === undefined || value === '') return null;
+  const n = typeof value === 'number' ? value : Number(String(value).trim());
+  return Number.isInteger(n) && n >= 0 && n <= MAX_RUPEES ? n : null;
+}
 
 type Params = Record<string, string | string[] | null | undefined>;
 
@@ -27,11 +40,16 @@ export function parseCatalogQuery(params: Params): CatalogQuery {
   const category = first(params['category']).trim();
   const sort = first(params['sort']) as ProductSort;
   const page = Number.parseInt(first(params['page']), 10);
+  let min = parseRupees(first(params['min']));
+  let max = parseRupees(first(params['max']));
+  if (min !== null && max !== null && min > max) [min, max] = [max, min];
   return {
     search,
     category: /^[a-z0-9][a-z0-9-]{0,78}[a-z0-9]$/.test(category) ? category : null,
     sort: PRODUCT_SORTS.includes(sort) ? sort : DEFAULT_CATALOG_QUERY.sort,
     page: Number.isInteger(page) && page >= 1 && page <= 10_000 ? page : 1,
+    min,
+    max,
   };
 }
 
@@ -42,11 +60,13 @@ export function toCatalogParams(q: CatalogQuery): Record<string, string | null> 
     category: q.category,
     sort: q.sort === DEFAULT_CATALOG_QUERY.sort ? null : q.sort,
     page: q.page > 1 ? String(q.page) : null,
+    min: q.min !== null ? String(q.min) : null,
+    max: q.max !== null ? String(q.max) : null,
   };
 }
 
 export function catalogQueryKey(q: CatalogQuery, pageSize: number): string {
-  return `list:${q.category ?? '*'}:${q.sort}:${q.page}:${pageSize}:${q.search}`;
+  return `list:${q.category ?? '*'}:${q.sort}:${q.page}:${pageSize}:${q.min ?? ''}-${q.max ?? ''}:${q.search}`;
 }
 
 export interface CategoryNode extends Category {

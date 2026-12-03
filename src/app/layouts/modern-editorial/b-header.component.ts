@@ -1,16 +1,18 @@
 import { ChangeDetectionStrategy, Component, ElementRef, computed, effect, inject, viewChild } from '@angular/core';
-import { NavigationEnd, Router, RouterLink } from '@angular/router';
+import { NavigationEnd, Router, RouterLink, RouterLinkActive } from '@angular/router';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { filter } from 'rxjs';
 import { TranslatePipe } from '@ngx-translate/core';
-import { LucideArrowRight, LucideMenu, LucideSearch, LucideShoppingBag, LucideUserRound, LucideX } from '@lucide/angular';
+import { LucideArrowRight, LucideHeart, LucideMenu, LucideSearch, LucideShoppingBag, LucideUserRound, LucideX } from '@lucide/angular';
 import { CartStore } from '../../core/stores/cart.store';
 import { CatalogStore } from '../../core/stores/catalog.store';
+import { WishlistStore } from '../../core/stores/wishlist.store';
 import { TenantConfigService } from '../../core/tenant/tenant-config.service';
 import { LanguageSwitcher } from '../../shared/components/language-switcher/language-switcher';
 import { LocalizePipe } from '../../shared/pipes/localize.pipe';
 import { BaseCartDrawerComponent } from '../base/base-cart-drawer.component';
 import { AccountPromptStore } from '../shared/account-prompt.component';
+import { SearchSuggestComponent } from '../shared/search-suggest.component';
 import { BUiStore } from './b-ui.store';
 
 /**
@@ -22,12 +24,12 @@ import { BUiStore } from './b-ui.store';
  */
 @Component({
   selector: 'app-b-header',
-  imports: [RouterLink, TranslatePipe, LocalizePipe, LanguageSwitcher, BaseCartDrawerComponent, LucideSearch, LucideShoppingBag, LucideMenu, LucideX, LucideUserRound, LucideArrowRight],
+  imports: [RouterLink, RouterLinkActive, SearchSuggestComponent, LucideHeart, TranslatePipe, LocalizePipe, LanguageSwitcher, BaseCartDrawerComponent, LucideSearch, LucideShoppingBag, LucideMenu, LucideX, LucideUserRound, LucideArrowRight],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { '(document:keydown.escape)': 'ui.closeAll()' },
   template: `
     <header class="sticky top-0 z-40 transition-colors duration-500" [class]="dark() ? 'bg-primary text-primary-contrast' : 'border-b border-line bg-canvas/95 text-ink backdrop-blur'">
-      <div class="mx-auto flex h-16 max-w-7xl items-center justify-between px-5 sm:px-8">
+      <div class="flex h-16 items-center justify-between gap-6 px-5 sm:px-6">
         <a routerLink="/" class="flex min-w-0 items-center gap-3" [attr.aria-label]="tenant.config()?.brand_name">
           @if (tenant.config(); as t) {
             <img [src]="t.logo_url" alt="" width="32" height="32" class="size-8 shrink-0 rounded-shop" />
@@ -35,10 +37,25 @@ import { BUiStore } from './b-ui.store';
           }
         </a>
 
+        <!-- Primary navigation (desktop); the menu panel carries it on small screens -->
+        <nav class="hidden flex-1 items-center justify-center gap-8 text-sm md:flex" [attr.aria-label]="'skinB.nav.primary' | translate">
+          <a routerLink="/" routerLinkActive="opacity-100! underline" [routerLinkActiveOptions]="{ exact: true }" class="underline-offset-8 opacity-70 transition-opacity hover:opacity-100">{{ 'storefront.nav.home' | translate }}</a>
+          <a routerLink="/products" routerLinkActive="opacity-100! underline" [routerLinkActiveOptions]="{ exact: true }" class="underline-offset-8 opacity-70 transition-opacity hover:opacity-100">{{ 'storefront.nav.allProducts' | translate }}</a>
+          @for (c of catalog.topCategories().slice(0, 3); track c.id) {
+            <a routerLink="/products" [queryParams]="{ category: c.slug }" class="underline-offset-8 transition-opacity hover:opacity-100" [class]="catalog.query().category === c.slug ? 'opacity-100 underline' : 'opacity-70'">{{ c.name | localize }}</a>
+          }
+        </nav>
+
         <div class="flex items-center gap-1">
           <button type="button" class="grid size-10 place-items-center transition-opacity hover:opacity-60" [attr.aria-label]="'skinB.search.open' | translate" [attr.aria-expanded]="ui.searchOpen()" aria-controls="b-search" (click)="ui.searchOpen() ? ui.closeAll() : ui.openSearch()">
             <svg lucideSearch [size]="21" [strokeWidth]="1.5"></svg>
           </button>
+          <a routerLink="/wishlist" class="relative grid size-10 place-items-center transition-opacity hover:opacity-60" [attr.aria-label]="'storefront.wishlist.open' | translate: { count: wishlist.count() }">
+            <svg lucideHeart [size]="21" [strokeWidth]="1.5"></svg>
+            @if (wishlist.count() > 0) {
+              <span class="absolute right-1 top-1 grid min-w-4 place-items-center bg-accent px-1 text-[10px] font-bold leading-4 text-accent-contrast tabular-nums">{{ wishlist.count() > 99 ? '99+' : wishlist.count() }}</span>
+            }
+          </a>
           <button type="button" class="relative grid size-10 place-items-center transition-opacity hover:opacity-60" [attr.aria-label]="'storefront.cart.open' | translate: { count: cart.count() }" (click)="cart.openDrawer()">
             <svg lucideShoppingBag [size]="21" [strokeWidth]="1.5"></svg>
             @if (cart.count() > 0) {
@@ -54,7 +71,7 @@ import { BUiStore } from './b-ui.store';
       <!-- Search overlay -->
       @if (ui.searchOpen()) {
         <div id="b-search" class="absolute inset-x-0 top-full border-b border-line bg-canvas text-ink shadow-xl motion-safe:animate-[angadi-slide-down_.25s_ease-out]">
-          <form role="search" class="mx-auto flex max-w-4xl items-center gap-4 px-5 py-8 sm:px-8 sm:py-12" (submit)="submitSearch($event, q.value)">
+          <form role="search" class="relative mx-auto flex max-w-4xl items-center gap-4 px-5 py-8 sm:px-8 sm:py-12" (submit)="submitSearch($event, q.value)">
             <label for="b-search-input" class="sr-only">{{ 'storefront.search.label' | translate }}</label>
             <svg lucideSearch [size]="26" [strokeWidth]="1.25" class="shrink-0 text-muted"></svg>
             <input
@@ -73,6 +90,7 @@ import { BUiStore } from './b-ui.store';
             <button type="button" class="grid size-10 shrink-0 place-items-center text-muted hover:text-ink" [attr.aria-label]="'skinB.search.close' | translate" (click)="ui.closeAll()">
               <svg lucideX [size]="22" [strokeWidth]="1.5"></svg>
             </button>
+            <app-search-suggest [input]="q" panelClass="inset-x-5 -mt-4 sm:inset-x-8" />
           </form>
         </div>
       }
@@ -127,6 +145,7 @@ export class BHeaderComponent {
   protected readonly tenant = inject(TenantConfigService);
   protected readonly catalog = inject(CatalogStore);
   protected readonly cart = inject(CartStore);
+  protected readonly wishlist = inject(WishlistStore);
   protected readonly ui = inject(BUiStore);
   private readonly account = inject(AccountPromptStore);
   private readonly searchInput = viewChild<ElementRef<HTMLInputElement>>('q');

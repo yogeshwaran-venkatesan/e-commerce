@@ -19,20 +19,31 @@ describe('catalog query (URL ⇄ store)', () => {
       category: 'audio',
       sort: 'price_asc',
       page: 3,
+      min: null,
+      max: null,
     });
     expect(parseCatalogQuery({ category: '../etc', sort: 'drop table', page: '-4' })).toEqual({
       search: '',
       category: null,
       sort: 'newest',
       page: 1,
+      min: null,
+      max: null,
     });
     expect(parseCatalogQuery({ q: 'x'.repeat(200) }).search).toHaveLength(80);
     expect(parseCatalogQuery({ q: ['a', 'b'] }).search).toBe('a');
   });
 
   it('omits defaults when writing the URL', () => {
-    expect(toCatalogParams({ search: '', category: null, sort: 'newest', page: 1 })).toEqual({ q: null, category: null, sort: null, page: null });
-    expect(toCatalogParams({ search: 'tea', category: 'tea', sort: 'popular', page: 2 })).toEqual({ q: 'tea', category: 'tea', sort: 'popular', page: '2' });
+    expect(toCatalogParams({ search: '', category: null, sort: 'newest', page: 1, min: null, max: null })).toEqual({ q: null, category: null, sort: null, page: null, min: null, max: null });
+    expect(toCatalogParams({ search: 'tea', category: 'tea', sort: 'popular', page: 2, min: 0, max: 500 })).toEqual({ q: 'tea', category: 'tea', sort: 'popular', page: '2', min: '0', max: '500' });
+  });
+
+  it('parses a safe price range (whole rupees, swapped when reversed)', () => {
+    expect(parseCatalogQuery({ min: '500', max: '2000' })).toMatchObject({ min: 500, max: 2000 });
+    expect(parseCatalogQuery({ min: '3000', max: '100' })).toMatchObject({ min: 100, max: 3000 });
+    expect(parseCatalogQuery({ min: '-5', max: '1.5' })).toMatchObject({ min: null, max: null });
+    expect(parseCatalogQuery({ min: 'abc', max: '99999999999' })).toMatchObject({ min: null, max: null });
   });
 
   it('builds a sorted category tree; orphans become roots', () => {

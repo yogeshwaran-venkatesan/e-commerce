@@ -109,6 +109,15 @@ until Batch 3; `?lang=` does not switch language (the cookie does).
   fill, card photos fill the frame (cover), heart on every card + detail, card button becomes **− n in cart +**
   (capped at stock, max 99) once added, detail shows "n in cart · View cart", header wishlist badge + live search
   suggestions (desktop + mobile).
+- **B (Maison Noir) ✅:** the home filter panel is now also on the product list (left column, sticky; "Browse"
+  toggle on phones) and reflects the active filters (ticked category, radio-style sort, current search, "Clear
+  filters"); new **price range** (₹ min/max → URL `?min=&max=`, removable chip above the grid); panel + header search
+  have live suggestions; header shows Home · All products · top 3 categories (active one underlined) and a wishlist
+  badge, full width to line up with the panel; cards have a heart and the in-cart stepper; detail has a heart and
+  "n in cart · View cart". `BProductCard.quickViewEnabled` (default false) — without a quick-view host (wishlist
+  page) "Quick view" opens the product page, so no dead buttons.
+- **Price range (all skins can use it):** `CatalogQuery.min/max` in whole rupees (`parseRupees`, swapped if
+  reversed, max ₹1 crore), `CatalogStore.setPriceRange()`, passed to `listProducts` as paise.
 - Note for Batch 3: client-only routes (`RenderMode.Client`) get **no** per-request RuntimeConfig, so they show
   "Shop not found" — account/checkout must be server-rendered too (or receive the config another way).
 

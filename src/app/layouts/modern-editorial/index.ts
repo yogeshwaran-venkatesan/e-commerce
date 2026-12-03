@@ -11,6 +11,7 @@ import { BFooterComponent } from './b-footer.component';
 import { BHeaderComponent } from './b-header.component';
 import { BHomeComponent } from './b-home.component';
 import { BListComponent } from './b-list.component';
+import { BProductCardComponent } from './b-product-card.component';
 
 export const bSkin: LayoutSkin = {
   id: 'modern-editorial',
@@ -20,4 +21,5 @@ export const bSkin: LayoutSkin = {
   list: BListComponent,
   detail: BDetailComponent,
   listPageSize: 24,
+  card: BProductCardComponent,
 };

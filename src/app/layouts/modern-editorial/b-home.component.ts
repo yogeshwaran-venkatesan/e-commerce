@@ -130,7 +130,7 @@ import { BQuickViewComponent } from './b-quick-view.component';
           </div>
           <ul class="mt-10 grid grid-cols-1 gap-6 md:grid-cols-3">
             @for (p of catalog.newArrivals().slice(0, 6); track p.id) {
-              <li data-reveal><app-b-product-card [product]="p" (quickView)="quickSlug.set($event.slug)" /></li>
+              <li data-reveal><app-b-product-card [product]="p" [quickViewEnabled]="true" (quickView)="quickSlug.set($event.slug)" /></li>
             }
           </ul>
         </section>

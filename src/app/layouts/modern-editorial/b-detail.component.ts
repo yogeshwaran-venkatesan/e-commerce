@@ -5,6 +5,7 @@ import { TranslatePipe } from '@ngx-translate/core';
 import { LucideCheck, LucideChevronDown, LucideLoaderCircle } from '@lucide/angular';
 import { ShopConfigService } from '../../core/config/shop-config.service';
 import { LanguageService } from '../../core/i18n/language.service';
+import { CartStore } from '../../core/stores/cart.store';
 import { CatalogStore } from '../../core/stores/catalog.store';
 import { createProductPurchase } from '../../core/stores/product-purchase';
 import { firstSentence, restAfterFirstSentence, toFeatureList } from '../../core/stores/product-facts';
@@ -15,6 +16,7 @@ import { LocalizePipe } from '../../shared/pipes/localize.pipe';
 import { MoneyPipe } from '../../shared/pipes/money.pipe';
 import { BaseErrorComponent } from '../base/base-states.component';
 import { ProductNotFoundComponent } from '../shared/product-not-found.component';
+import { WishlistButtonComponent } from '../shared/wishlist-button.component';
 import { BProductCardComponent } from './b-product-card.component';
 import { BQuickViewComponent } from './b-quick-view.component';
 import { BUiStore } from './b-ui.store';
@@ -42,6 +44,7 @@ type BAccordion = 'details' | 'options' | 'reviews' | 'delivery';
     RatingStarsComponent,
     BaseErrorComponent,
     ProductNotFoundComponent,
+    WishlistButtonComponent,
     BProductCardComponent,
     BQuickViewComponent,
     LucideChevronDown,
@@ -148,7 +151,19 @@ type BAccordion = 'details' | 'options' | 'reviews' | 'delivery';
                       {{ 'storefront.product.addToCart' | translate }}
                     }
                   </button>
+                  <app-wishlist-button
+                    [slug]="p.slug"
+                    [name]="p.name | localize"
+                    [size]="20"
+                    buttonClass="grid size-12 place-items-center rounded-btn border border-primary-contrast/30 text-primary-contrast transition-colors hover:border-primary-contrast"
+                  />
                 </div>
+                @if (buy.inCart() > 0) {
+                  <p class="mt-3 text-xs text-primary-contrast/70" aria-live="polite">
+                    {{ 'storefront.product.inCartCount' | translate: { count: buy.inCart() } }} ·
+                    <button type="button" class="font-semibold text-primary-contrast underline-offset-4 hover:underline" (click)="cart.openDrawer()">{{ 'storefront.product.viewCart' | translate }}</button>
+                  </p>
+                }
                 @if (buy.shippingNote(); as note) {
                   <p class="mt-5 text-xs text-primary-contrast/55">{{ note }}</p>
                 }
@@ -284,7 +299,7 @@ type BAccordion = 'details' | 'options' | 'reviews' | 'delivery';
             <h2 class="font-heading text-3xl text-ink">{{ 'storefront.product.related' | translate }}</h2>
             <ul class="mt-8 grid grid-cols-1 gap-6 md:grid-cols-3">
               @for (r of catalog.related().slice(0, 3); track r.id) {
-                <li><app-b-product-card [product]="r" (quickView)="quickSlug.set($event.slug)" /></li>
+                <li><app-b-product-card [product]="r" [quickViewEnabled]="true" (quickView)="quickSlug.set($event.slug)" /></li>
               }
             </ul>
           </section>
@@ -295,6 +310,7 @@ type BAccordion = 'details' | 'options' | 'reviews' | 'delivery';
   `,
 })
 export class BDetailComponent {
+  protected readonly cart = inject(CartStore);
   protected readonly catalog = inject(CatalogStore);
   protected readonly buy = createProductPurchase(this.catalog.product);
   private readonly ui = inject(BUiStore);

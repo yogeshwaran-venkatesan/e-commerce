@@ -1,13 +1,14 @@
 import { ChangeDetectionStrategy, Component, computed, inject, input, output } from '@angular/core';
-import { RouterLink } from '@angular/router';
+import { Router, RouterLink } from '@angular/router';
 import { TranslatePipe } from '@ngx-translate/core';
-import { LucideCheck, LucideEye, LucideLoaderCircle } from '@lucide/angular';
+import { LucideCheck, LucideEye, LucideLoaderCircle, LucideMinus, LucidePlus } from '@lucide/angular';
 import type { ProductSummary } from '../../core/models/catalog';
 import { CartStore } from '../../core/stores/cart.store';
 import { CatalogStore } from '../../core/stores/catalog.store';
 import { ProductImageComponent } from '../../shared/components/product-image.component';
 import { LocalizePipe } from '../../shared/pipes/localize.pipe';
 import { MoneyPipe } from '../../shared/pipes/money.pipe';
+import { WishlistButtonComponent } from '../shared/wishlist-button.component';
 
 /**
  * Layout B product card (prototype B, "Product List"): a tall 3:4 photo with the
@@ -18,7 +19,7 @@ import { MoneyPipe } from '../../shared/pipes/money.pipe';
  */
 @Component({
   selector: 'app-b-product-card',
-  imports: [RouterLink, TranslatePipe, LocalizePipe, MoneyPipe, ProductImageComponent, LucideEye, LucideCheck, LucideLoaderCircle],
+  imports: [RouterLink, TranslatePipe, LocalizePipe, MoneyPipe, ProductImageComponent, WishlistButtonComponent, LucideEye, LucideCheck, LucideLoaderCircle, LucideMinus, LucidePlus],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { class: 'block' },
   template: `
@@ -50,11 +51,20 @@ import { MoneyPipe } from '../../shared/pipes/money.pipe';
         <span class="absolute left-3 top-3 rounded-btn bg-canvas px-2 py-0.5 text-[11px] font-semibold uppercase tracking-wider text-ink">{{ 'storefront.product.new' | translate }}</span>
       }
 
+      <div class="absolute right-3 top-3 z-10">
+        <app-wishlist-button
+          [slug]="p.slug"
+          [name]="p.name | localize"
+          [size]="17"
+          buttonClass="grid size-9 place-items-center rounded-btn border border-primary-contrast/25 bg-primary/60 text-primary-contrast backdrop-blur-sm transition-colors hover:bg-primary"
+        />
+      </div>
+
       <!-- Centred hover trigger -->
       <button
         type="button"
         class="absolute left-1/2 top-[46%] -translate-x-1/2 -translate-y-1/2 scale-95 rounded-btn border border-primary-contrast/25 bg-primary/75 px-4 py-2 text-xs font-semibold tracking-wide text-primary-contrast opacity-0 backdrop-blur-sm transition-all duration-300 hover:bg-primary focus-visible:scale-100 focus-visible:opacity-100 group-hover:scale-100 group-hover:opacity-100"
-        (click)="quickView.emit(p)"
+        (click)="openQuick()"
       >
         <span class="inline-flex items-center gap-1.5"><svg lucideEye [size]="14"></svg>{{ 'skinB.quickView' | translate }}</span>
       </button>
@@ -73,9 +83,21 @@ import { MoneyPipe } from '../../shared/pipes/money.pipe';
           </p>
         </div>
         @if (p.variantCount > 1 || soldOut()) {
-          <button type="button" class="pointer-events-auto shrink-0 rounded-btn border border-primary-contrast/25 bg-primary/60 px-3 py-1.5 text-xs font-semibold backdrop-blur-sm transition-colors hover:bg-primary" (click)="quickView.emit(p)">
+          <button type="button" class="pointer-events-auto shrink-0 rounded-btn border border-primary-contrast/25 bg-primary/60 px-3 py-1.5 text-xs font-semibold backdrop-blur-sm transition-colors hover:bg-primary" (click)="openQuick()">
             {{ 'skinB.quickView' | translate }}
           </button>
+        } @else if (inCart() > 0) {
+          <div class="pointer-events-auto inline-flex shrink-0 items-stretch overflow-hidden rounded-btn border border-primary-contrast/25 bg-primary/60 text-xs font-semibold backdrop-blur-sm" role="group" [attr.aria-label]="'storefront.product.quantityFor' | translate: { name: (p.name | localize) }">
+            <button type="button" class="grid w-8 place-items-center hover:bg-primary disabled:opacity-40" [disabled]="busy()" [attr.aria-label]="'storefront.product.decrease' | translate" (click)="step(-1)"><svg lucideMinus [size]="13"></svg></button>
+            <span class="grid min-w-16 place-items-center px-1 tabular-nums" aria-live="polite">
+              @if (busy()) {
+                <svg lucideLoaderCircle [size]="13" class="animate-spin"></svg>
+              } @else {
+                {{ 'storefront.product.inCartCount' | translate: { count: inCart() } }}
+              }
+            </span>
+            <button type="button" class="grid w-8 place-items-center hover:bg-primary disabled:opacity-40" [disabled]="busy() || inCart() >= maxQty()" [attr.aria-label]="'storefront.product.increase' | translate" (click)="step(1)"><svg lucidePlus [size]="13"></svg></button>
+          </div>
         } @else {
           <button
             type="button"
@@ -102,17 +124,34 @@ export class BProductCardComponent {
   readonly priority = input(false);
   readonly sizes = input('(min-width: 1024px) 400px, (min-width: 768px) 33vw, 100vw');
   readonly quickView = output<ProductSummary>();
+  /** The host page shows the quick-view overlay; otherwise "Quick view" opens the product page. */
+  readonly quickViewEnabled = input(false);
 
   private readonly cart = inject(CartStore);
   private readonly catalog = inject(CatalogStore);
+  private readonly router = inject(Router);
 
   protected readonly subtitle = computed(() => this.catalog.categories().find((c) => c.id === this.product().categoryId)?.name ?? null);
   protected readonly soldOut = computed(() => !this.product().defaultVariant || this.product().defaultVariant!.stock.status === 'out_of_stock');
   protected readonly busy = computed(() => this.cart.busyVariantId() === this.product().defaultVariant?.id);
   protected readonly justAdded = computed(() => !!this.product().defaultVariant && this.cart.lastAdded()?.variantId === this.product().defaultVariant!.id);
 
+  protected readonly inCart = computed(() => (this.product().variantCount > 1 ? 0 : this.cart.quantityOf(this.product().defaultVariant?.id)));
+  protected readonly maxQty = computed(() => Math.min(Math.max(this.product().defaultVariant?.stock.quantity ?? 0, 0), 99));
+
+  protected openQuick(): void {
+    if (this.quickViewEnabled()) this.quickView.emit(this.product());
+    else void this.router.navigate(['/products', this.product().slug]);
+  }
+
+  protected step(delta: number): void {
+    const id = this.product().defaultVariant?.id;
+    if (!id) return;
+    void this.cart.setQuantity(id, Math.min(Math.max(this.inCart() + delta, 0), this.maxQty()));
+  }
+
   protected async add(): Promise<void> {
     const result = await this.cart.quickAdd(this.product());
-    if (result === 'needs_options') this.quickView.emit(this.product());
+    if (result === 'needs_options') this.openQuick();
   }
 }

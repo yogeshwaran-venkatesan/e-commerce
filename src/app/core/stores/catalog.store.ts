@@ -132,6 +132,8 @@ export class CatalogStore {
             sort: query.sort,
             page: query.page,
             pageSize,
+            minPrice: query.min !== null ? query.min * 100 : undefined,
+            maxPrice: query.max !== null ? query.max * 100 : undefined,
           }),
         ),
       ]);
@@ -262,6 +264,11 @@ export class CatalogStore {
   // ── intents (called by skins) — they change the URL; the page reloads data ──
   search(term: string): Promise<boolean> {
     return this.navigate({ ...this.query(), search: term.trim().slice(0, 80), page: 1 });
+  }
+
+  /** Price range in whole rupees; null clears a bound. */
+  setPriceRange(min: number | null, max: number | null): Promise<boolean> {
+    return this.navigate({ ...this.query(), min, max, page: 1 });
   }
 
   selectCategory(slug: string | null): Promise<boolean> {

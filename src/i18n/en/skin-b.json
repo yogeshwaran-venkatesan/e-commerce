@@ -26,7 +26,15 @@
     "search": "Search",
     "searchPlaceholder": "Search the shop",
     "filter": "Filter",
-    "sort": "Sort"
+    "sort": "Sort",
+    "price": "Price",
+    "min": "Min",
+    "max": "Max",
+    "apply": "Apply",
+    "clearPrice": "Clear price",
+    "priceBetween": "₹{{min}} – ₹{{max}}",
+    "priceFrom": "From ₹{{min}}",
+    "priceUpTo": "Up to ₹{{max}}"
   },
   "sections": "Product sections",
   "section": {
@@ -45,5 +53,8 @@
   "collage": "Styled photos",
   "reference": "Ref.",
   "optionsHint": "Crossed-out choices are sold out.",
-  "eta": "{{min}}–{{max}} days"
+  "eta": "{{min}}–{{max}} days",
+  "nav": {
+    "primary": "Main navigation"
+  }
 }
