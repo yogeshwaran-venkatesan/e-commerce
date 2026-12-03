@@ -3,6 +3,479 @@
 -- Sample data for the demo shops. Safe to re-run (upserts).
 -- ════════════════════════════════════════════════════════════════════════
 
+-- ── brewhaus ────────────────────────────────────────────────────
+insert into public.shops (id, slug, status, config) values ('32dd608d-bab9-5f23-9061-018858e240dc', 'brewhaus', 'active', '{"schemaVersion":1,"slug":"brewhaus","name":{"en":"Brewhaus"},"tagline":{"en":"One brewer. Café-quality coffee at home."},"branding":{"logoUrl":"/shops/brewhaus/logo.svg","faviconUrl":"/shops/brewhaus/favicon.svg"},"theme":{"colors":{"primary":"#1c1917","primaryContrast":"#f5f5f0","accent":"#e7d5b8","accentContrast":"#1c1917","background":"#f5f5f0","surface":"#ffffff","text":"#1c1917","textMuted":"#57534e","border":"#e7e0d4","success":"#15803d","warning":"#b45309","danger":"#dc2626"},"radius":"0.75rem","buttonRadius":"9999px","fonts":{"heading":"Fraunces","body":"Inter","googleFontsHref":"https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600;9..144,700&family=Inter:wght@400;500;600&display=swap"}},"i18n":{"defaultLanguage":"en","enabledLanguages":["en","ta","ml"]},"contact":{"phone":"+91 90000 00015","email":"brew@brewhaus.example","whatsapp":"919000000015","address":{"en":"9 Race Course Road, Coimbatore, Tamil Nadu 641018"},"hours":{"en":"Mon–Sat, 9 am – 7 pm"},"geo":{"lat":11.0005,"lng":76.9661}},"social":{"instagram":"https://instagram.com/brewhaus.example","youtube":"https://youtube.com/@brewhaus.example"},"payments":{"razorpay":{"keyId":"","mode":"test"}},"shipping":{"currency":"INR","freeShippingThreshold":149900,"options":[{"id":"standard","label":{"en":"Standard delivery"},"fee":9900,"freeAboveThreshold":true,"etaDays":{"min":2,"max":5}}],"serviceablePincodes":null},"layout":{"preset":"single-product-d2c"},"features":{"reviews":true,"wishlist":false,"bulkQuote":false,"deliveryZoneCheck":false},"auth":{"methods":{"emailPassword":true,"whatsappOtp":true},"guestCheckout":true},"storefront":{"showFooterCredit":true},"seo":{"title":{"en":"Brewhaus — the ultimate home coffee brewer"},"description":{"en":"Brew café-quality pour-over at home with the Brewhaus One, plus fresh South Indian estate coffee."}}}'::jsonb)
+on conflict (slug) do update set config = excluded.config, status = excluded.status;
+
+insert into public.shop_secrets (shop_id, whatsapp) values ('32dd608d-bab9-5f23-9061-018858e240dc', '{"provider":"log"}'::jsonb)
+on conflict (shop_id) do nothing;
+
+insert into public.categories (id, shop_id, parent_id, slug, name, image_url, sort_order) values ('af00947d-2d30-58ca-be84-ab45dfea20b1', '32dd608d-bab9-5f23-9061-018858e240dc', null, 'brewers', '{"en":"Brewers"}'::jsonb, 'https://images.unsplash.com/photo-1442512595331-e89e73853f31?auto=format&fit=crop', 0)
+on conflict (shop_id, slug) do update set name = excluded.name, parent_id = excluded.parent_id, image_url = excluded.image_url, sort_order = excluded.sort_order;
+insert into public.categories (id, shop_id, parent_id, slug, name, image_url, sort_order) values ('32c2698a-2094-5a15-9081-4891bf0be387', '32dd608d-bab9-5f23-9061-018858e240dc', null, 'coffee', '{"en":"Coffee"}'::jsonb, 'https://images.unsplash.com/photo-1447933601403-0c6688de566e?auto=format&fit=crop', 1)
+on conflict (shop_id, slug) do update set name = excluded.name, parent_id = excluded.parent_id, image_url = excluded.image_url, sort_order = excluded.sort_order;
+insert into public.categories (id, shop_id, parent_id, slug, name, image_url, sort_order) values ('c577086b-d5be-523e-9c83-5d88668184f0', '32dd608d-bab9-5f23-9061-018858e240dc', null, 'accessories', '{"en":"Accessories"}'::jsonb, 'https://images.unsplash.com/photo-1485808191679-5f86510681a2?auto=format&fit=crop', 2)
+on conflict (shop_id, slug) do update set name = excluded.name, parent_id = excluded.parent_id, image_url = excluded.image_url, sort_order = excluded.sort_order;
+
+insert into public.products (id, shop_id, category_id, slug, name, description, price, compare_at_price, is_featured, is_new, is_on_sale)
+values ('0980037f-7633-5200-9fa0-4fb32d6812f5', '32dd608d-bab9-5f23-9061-018858e240dc', 'af00947d-2d30-58ca-be84-ab45dfea20b1', 'brewhaus-one-standard', '{"en":"Brewhaus One — Standard Bundle"}'::jsonb, '{"en":"The Brewhaus One brewer with a borosilicate carafe, 100 paper filters and a 250 g bag of house blend."}'::jsonb, 649900, null, true, false, false)
+on conflict (shop_id, slug) do update set name = excluded.name, description = excluded.description, price = excluded.price,
+  compare_at_price = excluded.compare_at_price, is_featured = excluded.is_featured, is_new = excluded.is_new, is_on_sale = excluded.is_on_sale;
+insert into public.product_images (id, shop_id, product_id, url, alt, sort_order) values ('6833e768-d4ba-5440-b8d2-91a5044c69e8', '32dd608d-bab9-5f23-9061-018858e240dc', '0980037f-7633-5200-9fa0-4fb32d6812f5', 'https://images.unsplash.com/photo-1442512595331-e89e73853f31?auto=format&fit=crop', '{"en":"Brewhaus One — Standard Bundle"}'::jsonb, 0)
+on conflict (id) do update set url = excluded.url, alt = excluded.alt, sort_order = excluded.sort_order;
+insert into public.product_images (id, shop_id, product_id, url, alt, sort_order) values ('f5c80475-2bbd-53b4-aa39-7e03f305a0d2', '32dd608d-bab9-5f23-9061-018858e240dc', '0980037f-7633-5200-9fa0-4fb32d6812f5', 'https://images.unsplash.com/photo-1495474472287-4d71bcdd2085?auto=format&fit=crop', '{"en":"Brewhaus One — Standard Bundle"}'::jsonb, 1)
+on conflict (id) do update set url = excluded.url, alt = excluded.alt, sort_order = excluded.sort_order;
+insert into public.product_variants (id, shop_id, product_id, sku, options, price, sort_order) values ('ac23a010-2e03-5f43-964a-a3696b38aa64', '32dd608d-bab9-5f23-9061-018858e240dc', '0980037f-7633-5200-9fa0-4fb32d6812f5', 'BH-ONE-STD', '{"bundle":"Standard"}'::jsonb, null, 0)
+on conflict (shop_id, sku) do update set options = excluded.options, price = excluded.price, sort_order = excluded.sort_order;
+insert into public.inventory (variant_id, shop_id, quantity) values ('ac23a010-2e03-5f43-964a-a3696b38aa64', '32dd608d-bab9-5f23-9061-018858e240dc', 40)
+on conflict (variant_id) do update set quantity = excluded.quantity;
+
+insert into public.products (id, shop_id, category_id, slug, name, description, price, compare_at_price, is_featured, is_new, is_on_sale)
+values ('6ebd4ff5-d301-5104-91f5-86dd4a71cbfc', '32dd608d-bab9-5f23-9061-018858e240dc', 'af00947d-2d30-58ca-be84-ab45dfea20b1', 'brewhaus-one-deluxe', '{"en":"Brewhaus One — Deluxe Bundle"}'::jsonb, '{"en":"Everything in Standard plus a precision gooseneck kettle, burr grinder and a 3-month coffee subscription."}'::jsonb, 999900, 1199900, true, false, true)
+on conflict (shop_id, slug) do update set name = excluded.name, description = excluded.description, price = excluded.price,
+  compare_at_price = excluded.compare_at_price, is_featured = excluded.is_featured, is_new = excluded.is_new, is_on_sale = excluded.is_on_sale;
+insert into public.product_images (id, shop_id, product_id, url, alt, sort_order) values ('01396bc1-557f-5c23-ab84-b207c150d9a4', '32dd608d-bab9-5f23-9061-018858e240dc', '6ebd4ff5-d301-5104-91f5-86dd4a71cbfc', 'https://images.unsplash.com/photo-1497935586351-b67a49e012bf?auto=format&fit=crop', '{"en":"Brewhaus One — Deluxe Bundle"}'::jsonb, 0)
+on conflict (id) do update set url = excluded.url, alt = excluded.alt, sort_order = excluded.sort_order;
+insert into public.product_images (id, shop_id, product_id, url, alt, sort_order) values ('9960f07b-a727-5d21-b94c-dee6c1fa0120', '32dd608d-bab9-5f23-9061-018858e240dc', '6ebd4ff5-d301-5104-91f5-86dd4a71cbfc', 'https://images.unsplash.com/photo-1511920170033-f8396924c348?auto=format&fit=crop', '{"en":"Brewhaus One — Deluxe Bundle"}'::jsonb, 1)
+on conflict (id) do update set url = excluded.url, alt = excluded.alt, sort_order = excluded.sort_order;
+insert into public.product_variants (id, shop_id, product_id, sku, options, price, sort_order) values ('29230a12-a75a-5a8d-ba30-f87ede007875', '32dd608d-bab9-5f23-9061-018858e240dc', '6ebd4ff5-d301-5104-91f5-86dd4a71cbfc', 'BH-ONE-DLX', '{"bundle":"Deluxe"}'::jsonb, null, 0)
+on conflict (shop_id, sku) do update set options = excluded.options, price = excluded.price, sort_order = excluded.sort_order;
+insert into public.inventory (variant_id, shop_id, quantity) values ('29230a12-a75a-5a8d-ba30-f87ede007875', '32dd608d-bab9-5f23-9061-018858e240dc', 18)
+on conflict (variant_id) do update set quantity = excluded.quantity;
+
+insert into public.products (id, shop_id, category_id, slug, name, description, price, compare_at_price, is_featured, is_new, is_on_sale)
+values ('78d65693-6478-5ea9-a36c-2140661d66ea', '32dd608d-bab9-5f23-9061-018858e240dc', '32c2698a-2094-5a15-9081-4891bf0be387', 'chikmagalur-single-origin', '{"en":"Chikmagalur Single-Origin"}'::jsonb, '{"en":"Medium roast with notes of cocoa, orange peel and jaggery. Roasted to order."}'::jsonb, 54900, null, false, true, false)
+on conflict (shop_id, slug) do update set name = excluded.name, description = excluded.description, price = excluded.price,
+  compare_at_price = excluded.compare_at_price, is_featured = excluded.is_featured, is_new = excluded.is_new, is_on_sale = excluded.is_on_sale;
+insert into public.product_images (id, shop_id, product_id, url, alt, sort_order) values ('ad5909e1-ace0-5440-8f91-1c3ee7435ac0', '32dd608d-bab9-5f23-9061-018858e240dc', '78d65693-6478-5ea9-a36c-2140661d66ea', 'https://images.unsplash.com/photo-1559056199-641a0ac8b55e?auto=format&fit=crop', '{"en":"Chikmagalur Single-Origin"}'::jsonb, 0)
+on conflict (id) do update set url = excluded.url, alt = excluded.alt, sort_order = excluded.sort_order;
+insert into public.product_images (id, shop_id, product_id, url, alt, sort_order) values ('a0c59327-719c-5c4b-aaa1-00c6ee4a0320', '32dd608d-bab9-5f23-9061-018858e240dc', '78d65693-6478-5ea9-a36c-2140661d66ea', 'https://images.unsplash.com/photo-1442550528053-c431ecb55509?auto=format&fit=crop', '{"en":"Chikmagalur Single-Origin"}'::jsonb, 1)
+on conflict (id) do update set url = excluded.url, alt = excluded.alt, sort_order = excluded.sort_order;
+insert into public.product_variants (id, shop_id, product_id, sku, options, price, sort_order) values ('901fe002-8b18-5703-a40e-49d30b294598', '32dd608d-bab9-5f23-9061-018858e240dc', '78d65693-6478-5ea9-a36c-2140661d66ea', 'BH-CSO-0', '{"grind":"Whole bean"}'::jsonb, null, 0)
+on conflict (shop_id, sku) do update set options = excluded.options, price = excluded.price, sort_order = excluded.sort_order;
+insert into public.inventory (variant_id, shop_id, quantity) values ('901fe002-8b18-5703-a40e-49d30b294598', '32dd608d-bab9-5f23-9061-018858e240dc', 50)
+on conflict (variant_id) do update set quantity = excluded.quantity;
+insert into public.product_variants (id, shop_id, product_id, sku, options, price, sort_order) values ('6325cb42-1a79-5810-b56b-9c465c6ef854', '32dd608d-bab9-5f23-9061-018858e240dc', '78d65693-6478-5ea9-a36c-2140661d66ea', 'BH-CSO-1', '{"grind":"Filter grind"}'::jsonb, null, 1)
+on conflict (shop_id, sku) do update set options = excluded.options, price = excluded.price, sort_order = excluded.sort_order;
+insert into public.inventory (variant_id, shop_id, quantity) values ('6325cb42-1a79-5810-b56b-9c465c6ef854', '32dd608d-bab9-5f23-9061-018858e240dc', 50)
+on conflict (variant_id) do update set quantity = excluded.quantity;
+insert into public.product_variants (id, shop_id, product_id, sku, options, price, sort_order) values ('75fb70eb-bcb4-54e6-9095-2cf9f635e635', '32dd608d-bab9-5f23-9061-018858e240dc', '78d65693-6478-5ea9-a36c-2140661d66ea', 'BH-CSO-2', '{"grind":"Espresso grind"}'::jsonb, null, 2)
+on conflict (shop_id, sku) do update set options = excluded.options, price = excluded.price, sort_order = excluded.sort_order;
+insert into public.inventory (variant_id, shop_id, quantity) values ('75fb70eb-bcb4-54e6-9095-2cf9f635e635', '32dd608d-bab9-5f23-9061-018858e240dc', 50)
+on conflict (variant_id) do update set quantity = excluded.quantity;
+
+insert into public.products (id, shop_id, category_id, slug, name, description, price, compare_at_price, is_featured, is_new, is_on_sale)
+values ('b62a31fe-abea-5cd0-835b-a1287148deb5', '32dd608d-bab9-5f23-9061-018858e240dc', '32c2698a-2094-5a15-9081-4891bf0be387', 'coorg-estate-dark-roast', '{"en":"Coorg Estate Dark Roast"}'::jsonb, '{"en":"A bold, syrupy dark roast for filter coffee and milk drinks."}'::jsonb, 49900, null, false, false, false)
+on conflict (shop_id, slug) do update set name = excluded.name, description = excluded.description, price = excluded.price,
+  compare_at_price = excluded.compare_at_price, is_featured = excluded.is_featured, is_new = excluded.is_new, is_on_sale = excluded.is_on_sale;
+insert into public.product_images (id, shop_id, product_id, url, alt, sort_order) values ('0307dec4-528e-507d-99a4-3bc1b3b49f7c', '32dd608d-bab9-5f23-9061-018858e240dc', 'b62a31fe-abea-5cd0-835b-a1287148deb5', 'https://images.unsplash.com/photo-1447933601403-0c6688de566e?auto=format&fit=crop', '{"en":"Coorg Estate Dark Roast"}'::jsonb, 0)
+on conflict (id) do update set url = excluded.url, alt = excluded.alt, sort_order = excluded.sort_order;
+insert into public.product_variants (id, shop_id, product_id, sku, options, price, sort_order) values ('734de65c-f8c2-54f2-a262-e7af8cc2b561', '32dd608d-bab9-5f23-9061-018858e240dc', 'b62a31fe-abea-5cd0-835b-a1287148deb5', 'BH-CED-0', '{"grind":"Whole bean"}'::jsonb, null, 0)
+on conflict (shop_id, sku) do update set options = excluded.options, price = excluded.price, sort_order = excluded.sort_order;
+insert into public.inventory (variant_id, shop_id, quantity) values ('734de65c-f8c2-54f2-a262-e7af8cc2b561', '32dd608d-bab9-5f23-9061-018858e240dc', 45)
+on conflict (variant_id) do update set quantity = excluded.quantity;
+insert into public.product_variants (id, shop_id, product_id, sku, options, price, sort_order) values ('ca7e1fae-547f-510b-8b91-1ecfd0489b5e', '32dd608d-bab9-5f23-9061-018858e240dc', 'b62a31fe-abea-5cd0-835b-a1287148deb5', 'BH-CED-1', '{"grind":"Filter grind"}'::jsonb, null, 1)
+on conflict (shop_id, sku) do update set options = excluded.options, price = excluded.price, sort_order = excluded.sort_order;
+insert into public.inventory (variant_id, shop_id, quantity) values ('ca7e1fae-547f-510b-8b91-1ecfd0489b5e', '32dd608d-bab9-5f23-9061-018858e240dc', 45)
+on conflict (variant_id) do update set quantity = excluded.quantity;
+
+insert into public.products (id, shop_id, category_id, slug, name, description, price, compare_at_price, is_featured, is_new, is_on_sale)
+values ('e286159e-b3f0-5f07-84b8-c6a394804d30', '32dd608d-bab9-5f23-9061-018858e240dc', '32c2698a-2094-5a15-9081-4891bf0be387', 'house-espresso-blend', '{"en":"House Espresso Blend"}'::jsonb, '{"en":"Arabica-robusta blend with thick crema and a caramel finish."}'::jsonb, 89900, null, false, false, false)
+on conflict (shop_id, slug) do update set name = excluded.name, description = excluded.description, price = excluded.price,
+  compare_at_price = excluded.compare_at_price, is_featured = excluded.is_featured, is_new = excluded.is_new, is_on_sale = excluded.is_on_sale;
+insert into public.product_images (id, shop_id, product_id, url, alt, sort_order) values ('74d356f8-dc1f-521f-86ed-2112fd66f155', '32dd608d-bab9-5f23-9061-018858e240dc', 'e286159e-b3f0-5f07-84b8-c6a394804d30', 'https://images.unsplash.com/photo-1512568400610-62da28bc8a13?auto=format&fit=crop', '{"en":"House Espresso Blend"}'::jsonb, 0)
+on conflict (id) do update set url = excluded.url, alt = excluded.alt, sort_order = excluded.sort_order;
+insert into public.product_variants (id, shop_id, product_id, sku, options, price, sort_order) values ('be580367-c747-5d73-a773-2014d360a814', '32dd608d-bab9-5f23-9061-018858e240dc', 'e286159e-b3f0-5f07-84b8-c6a394804d30', 'BH-HEB-500', '{"grind":"Whole bean"}'::jsonb, null, 0)
+on conflict (shop_id, sku) do update set options = excluded.options, price = excluded.price, sort_order = excluded.sort_order;
+insert into public.inventory (variant_id, shop_id, quantity) values ('be580367-c747-5d73-a773-2014d360a814', '32dd608d-bab9-5f23-9061-018858e240dc', 30)
+on conflict (variant_id) do update set quantity = excluded.quantity;
+
+insert into public.products (id, shop_id, category_id, slug, name, description, price, compare_at_price, is_featured, is_new, is_on_sale)
+values ('928db2b5-bc7d-59b2-858e-a7d288e6def5', '32dd608d-bab9-5f23-9061-018858e240dc', '32c2698a-2094-5a15-9081-4891bf0be387', 'cold-brew-concentrate', '{"en":"Cold Brew Concentrate"}'::jsonb, '{"en":"Steeped for 18 hours. Mix 1:2 with milk or water over ice."}'::jsonb, 44900, null, false, false, false)
+on conflict (shop_id, slug) do update set name = excluded.name, description = excluded.description, price = excluded.price,
+  compare_at_price = excluded.compare_at_price, is_featured = excluded.is_featured, is_new = excluded.is_new, is_on_sale = excluded.is_on_sale;
+insert into public.product_images (id, shop_id, product_id, url, alt, sort_order) values ('48437212-2cb7-54fc-8bc1-af09731c56d8', '32dd608d-bab9-5f23-9061-018858e240dc', '928db2b5-bc7d-59b2-858e-a7d288e6def5', 'https://images.unsplash.com/photo-1461023058943-07fcbe16d735?auto=format&fit=crop', '{"en":"Cold Brew Concentrate"}'::jsonb, 0)
+on conflict (id) do update set url = excluded.url, alt = excluded.alt, sort_order = excluded.sort_order;
+insert into public.product_images (id, shop_id, product_id, url, alt, sort_order) values ('e8ab1445-53a8-5782-96f9-934c4f94bb9f', '32dd608d-bab9-5f23-9061-018858e240dc', '928db2b5-bc7d-59b2-858e-a7d288e6def5', 'https://images.unsplash.com/photo-1517701604599-bb29b565090c?auto=format&fit=crop', '{"en":"Cold Brew Concentrate"}'::jsonb, 1)
+on conflict (id) do update set url = excluded.url, alt = excluded.alt, sort_order = excluded.sort_order;
+insert into public.product_variants (id, shop_id, product_id, sku, options, price, sort_order) values ('ad56e5d3-8124-5831-90ee-7e9cf52759f6', '32dd608d-bab9-5f23-9061-018858e240dc', '928db2b5-bc7d-59b2-858e-a7d288e6def5', 'BH-CBC-500', '{"size":"500 ml"}'::jsonb, null, 0)
+on conflict (shop_id, sku) do update set options = excluded.options, price = excluded.price, sort_order = excluded.sort_order;
+insert into public.inventory (variant_id, shop_id, quantity) values ('ad56e5d3-8124-5831-90ee-7e9cf52759f6', '32dd608d-bab9-5f23-9061-018858e240dc', 24)
+on conflict (variant_id) do update set quantity = excluded.quantity;
+
+insert into public.products (id, shop_id, category_id, slug, name, description, price, compare_at_price, is_featured, is_new, is_on_sale)
+values ('d8b191cf-9f33-5a20-bccc-c53e04afedfc', '32dd608d-bab9-5f23-9061-018858e240dc', 'c577086b-d5be-523e-9c83-5d88668184f0', 'ceramic-cup-set', '{"en":"Ceramic Cup & Saucer Set"}'::jsonb, '{"en":"Hand-glazed stoneware in a soft sky blue. Set of two."}'::jsonb, 119900, null, false, false, false)
+on conflict (shop_id, slug) do update set name = excluded.name, description = excluded.description, price = excluded.price,
+  compare_at_price = excluded.compare_at_price, is_featured = excluded.is_featured, is_new = excluded.is_new, is_on_sale = excluded.is_on_sale;
+insert into public.product_images (id, shop_id, product_id, url, alt, sort_order) values ('fd1d5c2e-d525-54d2-aa6c-32186a3e8c2a', '32dd608d-bab9-5f23-9061-018858e240dc', 'd8b191cf-9f33-5a20-bccc-c53e04afedfc', 'https://images.unsplash.com/photo-1485808191679-5f86510681a2?auto=format&fit=crop', '{"en":"Ceramic Cup & Saucer Set"}'::jsonb, 0)
+on conflict (id) do update set url = excluded.url, alt = excluded.alt, sort_order = excluded.sort_order;
+insert into public.product_variants (id, shop_id, product_id, sku, options, price, sort_order) values ('0d66ae25-2c15-521b-8bd0-43f895c2fe62', '32dd608d-bab9-5f23-9061-018858e240dc', 'd8b191cf-9f33-5a20-bccc-c53e04afedfc', 'BH-CCS-2', '{"size":"Set of 2"}'::jsonb, null, 0)
+on conflict (shop_id, sku) do update set options = excluded.options, price = excluded.price, sort_order = excluded.sort_order;
+insert into public.inventory (variant_id, shop_id, quantity) values ('0d66ae25-2c15-521b-8bd0-43f895c2fe62', '32dd608d-bab9-5f23-9061-018858e240dc', 15)
+on conflict (variant_id) do update set quantity = excluded.quantity;
+
+insert into public.products (id, shop_id, category_id, slug, name, description, price, compare_at_price, is_featured, is_new, is_on_sale)
+values ('1ee9affa-7a79-5455-aaec-9adb60fce414', '32dd608d-bab9-5f23-9061-018858e240dc', 'c577086b-d5be-523e-9c83-5d88668184f0', 'glass-espresso-tumblers', '{"en":"Double-Wall Espresso Glasses"}'::jsonb, '{"en":"Double-wall glass keeps espresso hot and your fingers cool. Set of two."}'::jsonb, 79900, null, false, false, false)
+on conflict (shop_id, slug) do update set name = excluded.name, description = excluded.description, price = excluded.price,
+  compare_at_price = excluded.compare_at_price, is_featured = excluded.is_featured, is_new = excluded.is_new, is_on_sale = excluded.is_on_sale;
+insert into public.product_images (id, shop_id, product_id, url, alt, sort_order) values ('b876d038-7459-5054-9d10-c5ae22c08dd7', '32dd608d-bab9-5f23-9061-018858e240dc', '1ee9affa-7a79-5455-aaec-9adb60fce414', 'https://images.unsplash.com/photo-1610889556528-9a770e32642f?auto=format&fit=crop', '{"en":"Double-Wall Espresso Glasses"}'::jsonb, 0)
+on conflict (id) do update set url = excluded.url, alt = excluded.alt, sort_order = excluded.sort_order;
+insert into public.product_variants (id, shop_id, product_id, sku, options, price, sort_order) values ('3141ca32-180c-579e-9178-3068cf985add', '32dd608d-bab9-5f23-9061-018858e240dc', '1ee9affa-7a79-5455-aaec-9adb60fce414', 'BH-GET-2', '{"size":"Set of 2"}'::jsonb, null, 0)
+on conflict (shop_id, sku) do update set options = excluded.options, price = excluded.price, sort_order = excluded.sort_order;
+insert into public.inventory (variant_id, shop_id, quantity) values ('3141ca32-180c-579e-9178-3068cf985add', '32dd608d-bab9-5f23-9061-018858e240dc', 22)
+on conflict (variant_id) do update set quantity = excluded.quantity;
+
+insert into public.coupons (id, shop_id, code, description, discount_type, discount_value, min_order, max_discount, is_public)
+values ('f83cb30e-ef18-5e95-bf8c-ef3cd3861da8', '32dd608d-bab9-5f23-9061-018858e240dc', 'FIRSTBREW', '{"en":"₹750 off the Deluxe bundle"}'::jsonb, 'flat', 75000, 999900, null, true)
+on conflict (shop_id, code) do update set description = excluded.description, discount_value = excluded.discount_value,
+  min_order = excluded.min_order, max_discount = excluded.max_discount, is_public = excluded.is_public;
+insert into public.banners (id, shop_id, placement, title, subtitle, image_url, link_url, sort_order)
+values ('a8a473f5-254f-59d8-9721-02d35415d07d', '32dd608d-bab9-5f23-9061-018858e240dc', 'hero', '{"en":"The Ultimate Brewer"}'::jsonb, '{"en":"Café-quality pour-over at home, in under four minutes"}'::jsonb, 'https://images.unsplash.com/photo-1442512595331-e89e73853f31?auto=format&fit=crop', '/products', 0)
+on conflict (id) do update set title = excluded.title, subtitle = excluded.subtitle, image_url = excluded.image_url, link_url = excluded.link_url;
+insert into public.banners (id, shop_id, placement, title, subtitle, image_url, link_url, sort_order)
+values ('8b143150-2d53-5bca-a044-1ece56e128ee', '32dd608d-bab9-5f23-9061-018858e240dc', 'hero', '{"en":"Taste the estate"}'::jsonb, '{"en":"Single-origin beans from Chikmagalur and Coorg"}'::jsonb, 'https://images.unsplash.com/photo-1511920170033-f8396924c348?auto=format&fit=crop', '/products?category=coffee', 1)
+on conflict (id) do update set title = excluded.title, subtitle = excluded.subtitle, image_url = excluded.image_url, link_url = excluded.link_url;
+
+-- ── cratecraft ──────────────────────────────────────────────────
+insert into public.shops (id, slug, status, config) values ('80bea7fb-0d8f-52fd-bc2b-9e48b20501b4', 'cratecraft', 'active', '{"schemaVersion":1,"slug":"cratecraft","name":{"en":"CrateCraft"},"tagline":{"en":"A curated crate of small-batch treats, delivered on your schedule"},"branding":{"logoUrl":"/shops/cratecraft/logo.svg","faviconUrl":"/shops/cratecraft/favicon.svg"},"theme":{"colors":{"primary":"#2e2a85","primaryContrast":"#ffffff","accent":"#f97316","accentContrast":"#ffffff","background":"#f8fafc","surface":"#ffffff","text":"#1e1b4b","textMuted":"#64748b","border":"#e2e8f0","success":"#15803d","warning":"#b45309","danger":"#dc2626"},"radius":"0.75rem","fonts":{"heading":"Space Grotesk","body":"Inter","googleFontsHref":"https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Inter:wght@400;500;600&display=swap"}},"i18n":{"defaultLanguage":"en","enabledLanguages":["en","ta","ml"]},"contact":{"phone":"+91 90000 00016","email":"hello@cratecraft.example","whatsapp":"919000000016","address":{"en":"14 Statue Junction, Thiruvananthapuram, Kerala 695001"},"hours":{"en":"Mon–Fri, 10 am – 6 pm"},"geo":{"lat":8.4977,"lng":76.9475}},"social":{"instagram":"https://instagram.com/cratecraft.example"},"payments":{"razorpay":{"keyId":"","mode":"test"}},"shipping":{"currency":"INR","freeShippingThreshold":0,"options":[{"id":"subscription","label":{"en":"Subscription delivery"},"fee":0,"freeAboveThreshold":true,"etaDays":{"min":2,"max":4}}],"serviceablePincodes":null},"layout":{"preset":"subscription-service"},"features":{"reviews":true,"wishlist":false,"bulkQuote":false,"deliveryZoneCheck":false},"auth":{"methods":{"emailPassword":true,"whatsappOtp":true},"guestCheckout":false},"storefront":{"showFooterCredit":true},"seo":{"title":{"en":"CrateCraft — curated subscription crates"},"description":{"en":"Chocolates, teas, candles and self-care picks from small Indian makers, in a crate delivered weekly or monthly."}}}'::jsonb)
+on conflict (slug) do update set config = excluded.config, status = excluded.status;
+
+insert into public.shop_secrets (shop_id, whatsapp) values ('80bea7fb-0d8f-52fd-bc2b-9e48b20501b4', '{"provider":"log"}'::jsonb)
+on conflict (shop_id) do nothing;
+
+insert into public.categories (id, shop_id, parent_id, slug, name, image_url, sort_order) values ('bb60858f-5bae-593c-a86f-bbc3134d8ddc', '80bea7fb-0d8f-52fd-bc2b-9e48b20501b4', null, 'crates', '{"en":"Subscription Crates"}'::jsonb, 'https://images.unsplash.com/photo-1513885535751-8b9238bd345a?auto=format&fit=crop', 0)
+on conflict (shop_id, slug) do update set name = excluded.name, parent_id = excluded.parent_id, image_url = excluded.image_url, sort_order = excluded.sort_order;
+insert into public.categories (id, shop_id, parent_id, slug, name, image_url, sort_order) values ('52ebf176-1cf4-54f4-bc9d-58e186e03a3a', '80bea7fb-0d8f-52fd-bc2b-9e48b20501b4', null, 'treats', '{"en":"Treats"}'::jsonb, 'https://images.unsplash.com/photo-1481391319762-47dff72954d9?auto=format&fit=crop', 1)
+on conflict (shop_id, slug) do update set name = excluded.name, parent_id = excluded.parent_id, image_url = excluded.image_url, sort_order = excluded.sort_order;
+insert into public.categories (id, shop_id, parent_id, slug, name, image_url, sort_order) values ('079d6083-82c3-5b9f-b24f-75ab2cff2046', '80bea7fb-0d8f-52fd-bc2b-9e48b20501b4', null, 'tea', '{"en":"Tea"}'::jsonb, 'https://images.unsplash.com/photo-1544787219-7f47ccb76574?auto=format&fit=crop', 2)
+on conflict (shop_id, slug) do update set name = excluded.name, parent_id = excluded.parent_id, image_url = excluded.image_url, sort_order = excluded.sort_order;
+insert into public.categories (id, shop_id, parent_id, slug, name, image_url, sort_order) values ('9b38b45f-46d2-579b-a374-dec2a5dd8a9f', '80bea7fb-0d8f-52fd-bc2b-9e48b20501b4', null, 'home', '{"en":"Home"}'::jsonb, 'https://images.unsplash.com/photo-1603006905003-be475563bc59?auto=format&fit=crop', 3)
+on conflict (shop_id, slug) do update set name = excluded.name, parent_id = excluded.parent_id, image_url = excluded.image_url, sort_order = excluded.sort_order;
+insert into public.categories (id, shop_id, parent_id, slug, name, image_url, sort_order) values ('224aac84-7cd5-5d9c-9b1b-e3fa01329c15', '80bea7fb-0d8f-52fd-bc2b-9e48b20501b4', null, 'self-care', '{"en":"Self-care"}'::jsonb, 'https://images.unsplash.com/photo-1608571423902-eed4a5ad8108?auto=format&fit=crop', 4)
+on conflict (shop_id, slug) do update set name = excluded.name, parent_id = excluded.parent_id, image_url = excluded.image_url, sort_order = excluded.sort_order;
+
+insert into public.products (id, shop_id, category_id, slug, name, description, price, compare_at_price, is_featured, is_new, is_on_sale)
+values ('d5872a02-9d2b-567b-8933-1fc54411dd55', '80bea7fb-0d8f-52fd-bc2b-9e48b20501b4', 'bb60858f-5bae-593c-a86f-bbc3134d8ddc', 'starter-crate', '{"en":"Starter Crate"}'::jsonb, '{"en":"Four hand-picked treats from small Indian makers. A gentle introduction to CrateCraft."}'::jsonb, 149900, null, true, false, false)
+on conflict (shop_id, slug) do update set name = excluded.name, description = excluded.description, price = excluded.price,
+  compare_at_price = excluded.compare_at_price, is_featured = excluded.is_featured, is_new = excluded.is_new, is_on_sale = excluded.is_on_sale;
+insert into public.product_images (id, shop_id, product_id, url, alt, sort_order) values ('75344fae-70d2-5a92-8e38-537303b341d4', '80bea7fb-0d8f-52fd-bc2b-9e48b20501b4', 'd5872a02-9d2b-567b-8933-1fc54411dd55', 'https://images.unsplash.com/photo-1513885535751-8b9238bd345a?auto=format&fit=crop', '{"en":"Starter Crate"}'::jsonb, 0)
+on conflict (id) do update set url = excluded.url, alt = excluded.alt, sort_order = excluded.sort_order;
+insert into public.product_variants (id, shop_id, product_id, sku, options, price, sort_order) values ('25693b23-107b-5b7c-b208-1994ee4ea508', '80bea7fb-0d8f-52fd-bc2b-9e48b20501b4', 'd5872a02-9d2b-567b-8933-1fc54411dd55', 'CC-STR-MON', '{"frequency":"Monthly"}'::jsonb, null, 0)
+on conflict (shop_id, sku) do update set options = excluded.options, price = excluded.price, sort_order = excluded.sort_order;
+insert into public.inventory (variant_id, shop_id, quantity) values ('25693b23-107b-5b7c-b208-1994ee4ea508', '80bea7fb-0d8f-52fd-bc2b-9e48b20501b4', 500)
+on conflict (variant_id) do update set quantity = excluded.quantity;
+insert into public.product_variants (id, shop_id, product_id, sku, options, price, sort_order) values ('730616d9-0355-5f62-a7b6-963f771bb3e0', '80bea7fb-0d8f-52fd-bc2b-9e48b20501b4', 'd5872a02-9d2b-567b-8933-1fc54411dd55', 'CC-STR-WK', '{"frequency":"Weekly"}'::jsonb, 129900, 1)
+on conflict (shop_id, sku) do update set options = excluded.options, price = excluded.price, sort_order = excluded.sort_order;
+insert into public.inventory (variant_id, shop_id, quantity) values ('730616d9-0355-5f62-a7b6-963f771bb3e0', '80bea7fb-0d8f-52fd-bc2b-9e48b20501b4', 500)
+on conflict (variant_id) do update set quantity = excluded.quantity;
+
+insert into public.products (id, shop_id, category_id, slug, name, description, price, compare_at_price, is_featured, is_new, is_on_sale)
+values ('f4678450-78df-52b4-a019-edb16068432f', '80bea7fb-0d8f-52fd-bc2b-9e48b20501b4', 'bb60858f-5bae-593c-a86f-bbc3134d8ddc', 'enthusiast-crate', '{"en":"Enthusiast Crate"}'::jsonb, '{"en":"Seven full-size picks across treats, tea, home and self-care. Our most popular crate."}'::jsonb, 299900, null, true, false, false)
+on conflict (shop_id, slug) do update set name = excluded.name, description = excluded.description, price = excluded.price,
+  compare_at_price = excluded.compare_at_price, is_featured = excluded.is_featured, is_new = excluded.is_new, is_on_sale = excluded.is_on_sale;
+insert into public.product_images (id, shop_id, product_id, url, alt, sort_order) values ('e314bb17-abeb-5e33-a070-be764e332b5d', '80bea7fb-0d8f-52fd-bc2b-9e48b20501b4', 'f4678450-78df-52b4-a019-edb16068432f', 'https://images.unsplash.com/photo-1549465220-1a8b9238cd48?auto=format&fit=crop', '{"en":"Enthusiast Crate"}'::jsonb, 0)
+on conflict (id) do update set url = excluded.url, alt = excluded.alt, sort_order = excluded.sort_order;
+insert into public.product_variants (id, shop_id, product_id, sku, options, price, sort_order) values ('c6827471-bc5d-559c-a364-b820d5af5760', '80bea7fb-0d8f-52fd-bc2b-9e48b20501b4', 'f4678450-78df-52b4-a019-edb16068432f', 'CC-ENT-MON', '{"frequency":"Monthly"}'::jsonb, null, 0)
+on conflict (shop_id, sku) do update set options = excluded.options, price = excluded.price, sort_order = excluded.sort_order;
+insert into public.inventory (variant_id, shop_id, quantity) values ('c6827471-bc5d-559c-a364-b820d5af5760', '80bea7fb-0d8f-52fd-bc2b-9e48b20501b4', 500)
+on conflict (variant_id) do update set quantity = excluded.quantity;
+insert into public.product_variants (id, shop_id, product_id, sku, options, price, sort_order) values ('edabecca-f73c-55cb-b8a1-19f1e682b3ec', '80bea7fb-0d8f-52fd-bc2b-9e48b20501b4', 'f4678450-78df-52b4-a019-edb16068432f', 'CC-ENT-WK', '{"frequency":"Weekly"}'::jsonb, 269900, 1)
+on conflict (shop_id, sku) do update set options = excluded.options, price = excluded.price, sort_order = excluded.sort_order;
+insert into public.inventory (variant_id, shop_id, quantity) values ('edabecca-f73c-55cb-b8a1-19f1e682b3ec', '80bea7fb-0d8f-52fd-bc2b-9e48b20501b4', 500)
+on conflict (variant_id) do update set quantity = excluded.quantity;
+
+insert into public.products (id, shop_id, category_id, slug, name, description, price, compare_at_price, is_featured, is_new, is_on_sale)
+values ('94849088-f968-559d-b72e-68caca62d233', '80bea7fb-0d8f-52fd-bc2b-9e48b20501b4', 'bb60858f-5bae-593c-a86f-bbc3134d8ddc', 'connoisseur-crate', '{"en":"Connoisseur Crate"}'::jsonb, '{"en":"Ten premium, limited-batch finds plus a members-only bonus each month."}'::jsonb, 499900, null, true, false, false)
+on conflict (shop_id, slug) do update set name = excluded.name, description = excluded.description, price = excluded.price,
+  compare_at_price = excluded.compare_at_price, is_featured = excluded.is_featured, is_new = excluded.is_new, is_on_sale = excluded.is_on_sale;
+insert into public.product_images (id, shop_id, product_id, url, alt, sort_order) values ('776fb287-3043-5012-87cc-3c377486599e', '80bea7fb-0d8f-52fd-bc2b-9e48b20501b4', '94849088-f968-559d-b72e-68caca62d233', 'https://images.unsplash.com/photo-1481391319762-47dff72954d9?auto=format&fit=crop', '{"en":"Connoisseur Crate"}'::jsonb, 0)
+on conflict (id) do update set url = excluded.url, alt = excluded.alt, sort_order = excluded.sort_order;
+insert into public.product_variants (id, shop_id, product_id, sku, options, price, sort_order) values ('5c0e7c8c-1c15-563f-a498-d3b7a40386ca', '80bea7fb-0d8f-52fd-bc2b-9e48b20501b4', '94849088-f968-559d-b72e-68caca62d233', 'CC-CON-MON', '{"frequency":"Monthly"}'::jsonb, null, 0)
+on conflict (shop_id, sku) do update set options = excluded.options, price = excluded.price, sort_order = excluded.sort_order;
+insert into public.inventory (variant_id, shop_id, quantity) values ('5c0e7c8c-1c15-563f-a498-d3b7a40386ca', '80bea7fb-0d8f-52fd-bc2b-9e48b20501b4', 500)
+on conflict (variant_id) do update set quantity = excluded.quantity;
+insert into public.product_variants (id, shop_id, product_id, sku, options, price, sort_order) values ('14a0039d-d1a7-5fd3-99ca-c3126a89d175', '80bea7fb-0d8f-52fd-bc2b-9e48b20501b4', '94849088-f968-559d-b72e-68caca62d233', 'CC-CON-WK', '{"frequency":"Weekly"}'::jsonb, 449900, 1)
+on conflict (shop_id, sku) do update set options = excluded.options, price = excluded.price, sort_order = excluded.sort_order;
+insert into public.inventory (variant_id, shop_id, quantity) values ('14a0039d-d1a7-5fd3-99ca-c3126a89d175', '80bea7fb-0d8f-52fd-bc2b-9e48b20501b4', 500)
+on conflict (variant_id) do update set quantity = excluded.quantity;
+
+insert into public.products (id, shop_id, category_id, slug, name, description, price, compare_at_price, is_featured, is_new, is_on_sale)
+values ('73a469ff-dead-5cb1-8365-38242c247355', '80bea7fb-0d8f-52fd-bc2b-9e48b20501b4', '52ebf176-1cf4-54f4-bc9d-58e186e03a3a', 'artisan-chocolate-assortment', '{"en":"Artisan Chocolate Assortment"}'::jsonb, '{"en":"Sixteen bean-to-bar truffles and pralines from a Kerala chocolatier."}'::jsonb, 89900, null, false, false, false)
+on conflict (shop_id, slug) do update set name = excluded.name, description = excluded.description, price = excluded.price,
+  compare_at_price = excluded.compare_at_price, is_featured = excluded.is_featured, is_new = excluded.is_new, is_on_sale = excluded.is_on_sale;
+insert into public.product_images (id, shop_id, product_id, url, alt, sort_order) values ('b41f752a-acae-5724-b532-a15286426c53', '80bea7fb-0d8f-52fd-bc2b-9e48b20501b4', '73a469ff-dead-5cb1-8365-38242c247355', 'https://images.unsplash.com/photo-1599599810769-bcde5a160d32?auto=format&fit=crop', '{"en":"Artisan Chocolate Assortment"}'::jsonb, 0)
+on conflict (id) do update set url = excluded.url, alt = excluded.alt, sort_order = excluded.sort_order;
+insert into public.product_variants (id, shop_id, product_id, sku, options, price, sort_order) values ('1e0e3a3a-2136-5523-8ce4-21ee436bfd8e', '80bea7fb-0d8f-52fd-bc2b-9e48b20501b4', '73a469ff-dead-5cb1-8365-38242c247355', 'CC-ACA-16', '{"pack":"16 pcs"}'::jsonb, null, 0)
+on conflict (shop_id, sku) do update set options = excluded.options, price = excluded.price, sort_order = excluded.sort_order;
+insert into public.inventory (variant_id, shop_id, quantity) values ('1e0e3a3a-2136-5523-8ce4-21ee436bfd8e', '80bea7fb-0d8f-52fd-bc2b-9e48b20501b4', 40)
+on conflict (variant_id) do update set quantity = excluded.quantity;
+
+insert into public.products (id, shop_id, category_id, slug, name, description, price, compare_at_price, is_featured, is_new, is_on_sale)
+values ('0ef630f8-3d70-5437-92d5-fc96c02e9b65', '80bea7fb-0d8f-52fd-bc2b-9e48b20501b4', '52ebf176-1cf4-54f4-bc9d-58e186e03a3a', 'dark-chocolate-bark', '{"en":"70% Dark Chocolate Bark"}'::jsonb, '{"en":"Idukki cacao with roasted almonds and a pinch of sea salt."}'::jsonb, 34900, null, false, false, false)
+on conflict (shop_id, slug) do update set name = excluded.name, description = excluded.description, price = excluded.price,
+  compare_at_price = excluded.compare_at_price, is_featured = excluded.is_featured, is_new = excluded.is_new, is_on_sale = excluded.is_on_sale;
+insert into public.product_images (id, shop_id, product_id, url, alt, sort_order) values ('9d966186-59ef-5ad0-a474-511bebb3961c', '80bea7fb-0d8f-52fd-bc2b-9e48b20501b4', '0ef630f8-3d70-5437-92d5-fc96c02e9b65', 'https://images.unsplash.com/photo-1606312619070-d48b4c652a52?auto=format&fit=crop', '{"en":"70% Dark Chocolate Bark"}'::jsonb, 0)
+on conflict (id) do update set url = excluded.url, alt = excluded.alt, sort_order = excluded.sort_order;
+insert into public.product_variants (id, shop_id, product_id, sku, options, price, sort_order) values ('87b0a9c3-8754-5b88-83b4-6b9ef43fc188', '80bea7fb-0d8f-52fd-bc2b-9e48b20501b4', '0ef630f8-3d70-5437-92d5-fc96c02e9b65', 'CC-DCB-100', '{"pack":"100 g"}'::jsonb, null, 0)
+on conflict (shop_id, sku) do update set options = excluded.options, price = excluded.price, sort_order = excluded.sort_order;
+insert into public.inventory (variant_id, shop_id, quantity) values ('87b0a9c3-8754-5b88-83b4-6b9ef43fc188', '80bea7fb-0d8f-52fd-bc2b-9e48b20501b4', 60)
+on conflict (variant_id) do update set quantity = excluded.quantity;
+
+insert into public.products (id, shop_id, category_id, slug, name, description, price, compare_at_price, is_featured, is_new, is_on_sale)
+values ('b1ce3453-7c7f-5136-b375-f687d57fe473', '80bea7fb-0d8f-52fd-bc2b-9e48b20501b4', '079d6083-82c3-5b9f-b24f-75ab2cff2046', 'masala-chai-kit', '{"en":"Masala Chai Kit"}'::jsonb, '{"en":"Assam CTC with whole spices and a recipe card for the perfect cutting chai."}'::jsonb, 44900, null, false, false, false)
+on conflict (shop_id, slug) do update set name = excluded.name, description = excluded.description, price = excluded.price,
+  compare_at_price = excluded.compare_at_price, is_featured = excluded.is_featured, is_new = excluded.is_new, is_on_sale = excluded.is_on_sale;
+insert into public.product_images (id, shop_id, product_id, url, alt, sort_order) values ('90adbd00-4e84-5959-8bcb-080144186e38', '80bea7fb-0d8f-52fd-bc2b-9e48b20501b4', 'b1ce3453-7c7f-5136-b375-f687d57fe473', 'https://images.unsplash.com/photo-1544787219-7f47ccb76574?auto=format&fit=crop', '{"en":"Masala Chai Kit"}'::jsonb, 0)
+on conflict (id) do update set url = excluded.url, alt = excluded.alt, sort_order = excluded.sort_order;
+insert into public.product_variants (id, shop_id, product_id, sku, options, price, sort_order) values ('10ce25d7-8307-5055-9070-29f319e76b00', '80bea7fb-0d8f-52fd-bc2b-9e48b20501b4', 'b1ce3453-7c7f-5136-b375-f687d57fe473', 'CC-MCK-1', '{"pack":"250 g"}'::jsonb, null, 0)
+on conflict (shop_id, sku) do update set options = excluded.options, price = excluded.price, sort_order = excluded.sort_order;
+insert into public.inventory (variant_id, shop_id, quantity) values ('10ce25d7-8307-5055-9070-29f319e76b00', '80bea7fb-0d8f-52fd-bc2b-9e48b20501b4', 55)
+on conflict (variant_id) do update set quantity = excluded.quantity;
+
+insert into public.products (id, shop_id, category_id, slug, name, description, price, compare_at_price, is_featured, is_new, is_on_sale)
+values ('9cc0f1f9-6a88-5043-b7a1-1a900cc7fe8f', '80bea7fb-0d8f-52fd-bc2b-9e48b20501b4', '079d6083-82c3-5b9f-b24f-75ab2cff2046', 'lemon-iced-tea-blend', '{"en":"Lemon Iced Tea Blend"}'::jsonb, '{"en":"Nilgiri black tea with lemon peel and mint. Cold-brew it overnight."}'::jsonb, 39900, null, false, false, false)
+on conflict (shop_id, slug) do update set name = excluded.name, description = excluded.description, price = excluded.price,
+  compare_at_price = excluded.compare_at_price, is_featured = excluded.is_featured, is_new = excluded.is_new, is_on_sale = excluded.is_on_sale;
+insert into public.product_images (id, shop_id, product_id, url, alt, sort_order) values ('de156404-34e1-5303-bef9-6fbb436a2cf8', '80bea7fb-0d8f-52fd-bc2b-9e48b20501b4', '9cc0f1f9-6a88-5043-b7a1-1a900cc7fe8f', 'https://images.unsplash.com/photo-1556679343-c7306c1976bc?auto=format&fit=crop', '{"en":"Lemon Iced Tea Blend"}'::jsonb, 0)
+on conflict (id) do update set url = excluded.url, alt = excluded.alt, sort_order = excluded.sort_order;
+insert into public.product_variants (id, shop_id, product_id, sku, options, price, sort_order) values ('c06089d0-707a-5afe-a0ec-82d595b5e32c', '80bea7fb-0d8f-52fd-bc2b-9e48b20501b4', '9cc0f1f9-6a88-5043-b7a1-1a900cc7fe8f', 'CC-LIT-1', '{"pack":"150 g"}'::jsonb, null, 0)
+on conflict (shop_id, sku) do update set options = excluded.options, price = excluded.price, sort_order = excluded.sort_order;
+insert into public.inventory (variant_id, shop_id, quantity) values ('c06089d0-707a-5afe-a0ec-82d595b5e32c', '80bea7fb-0d8f-52fd-bc2b-9e48b20501b4', 45)
+on conflict (variant_id) do update set quantity = excluded.quantity;
+
+insert into public.products (id, shop_id, category_id, slug, name, description, price, compare_at_price, is_featured, is_new, is_on_sale)
+values ('f7b7cda4-b1ae-5098-8140-8f6d1bf61f54', '80bea7fb-0d8f-52fd-bc2b-9e48b20501b4', '9b38b45f-46d2-579b-a374-dec2a5dd8a9f', 'soy-wax-candle', '{"en":"Vetiver Soy Wax Candle"}'::jsonb, '{"en":"Hand-poured soy wax with vetiver and sandalwood. About 40 hours of burn time."}'::jsonb, 79900, null, false, false, false)
+on conflict (shop_id, slug) do update set name = excluded.name, description = excluded.description, price = excluded.price,
+  compare_at_price = excluded.compare_at_price, is_featured = excluded.is_featured, is_new = excluded.is_new, is_on_sale = excluded.is_on_sale;
+insert into public.product_images (id, shop_id, product_id, url, alt, sort_order) values ('991b74c4-4acb-57df-be8c-2a4198aa11ce', '80bea7fb-0d8f-52fd-bc2b-9e48b20501b4', 'f7b7cda4-b1ae-5098-8140-8f6d1bf61f54', 'https://images.unsplash.com/photo-1603006905003-be475563bc59?auto=format&fit=crop', '{"en":"Vetiver Soy Wax Candle"}'::jsonb, 0)
+on conflict (id) do update set url = excluded.url, alt = excluded.alt, sort_order = excluded.sort_order;
+insert into public.product_variants (id, shop_id, product_id, sku, options, price, sort_order) values ('56c8fd59-9d57-5cee-a26b-5b17361c2c8b', '80bea7fb-0d8f-52fd-bc2b-9e48b20501b4', 'f7b7cda4-b1ae-5098-8140-8f6d1bf61f54', 'CC-SWC-200', '{"size":"200 g"}'::jsonb, null, 0)
+on conflict (shop_id, sku) do update set options = excluded.options, price = excluded.price, sort_order = excluded.sort_order;
+insert into public.inventory (variant_id, shop_id, quantity) values ('56c8fd59-9d57-5cee-a26b-5b17361c2c8b', '80bea7fb-0d8f-52fd-bc2b-9e48b20501b4', 30)
+on conflict (variant_id) do update set quantity = excluded.quantity;
+
+insert into public.products (id, shop_id, category_id, slug, name, description, price, compare_at_price, is_featured, is_new, is_on_sale)
+values ('c43df9bf-2afc-518d-bae4-3142ad574228', '80bea7fb-0d8f-52fd-bc2b-9e48b20501b4', '224aac84-7cd5-5d9c-9b1b-e3fa01329c15', 'botanical-face-serum', '{"en":"Botanical Face Serum"}'::jsonb, '{"en":"Kumkumadi oil blend with saffron and sandalwood for a natural glow."}'::jsonb, 119900, null, false, false, false)
+on conflict (shop_id, slug) do update set name = excluded.name, description = excluded.description, price = excluded.price,
+  compare_at_price = excluded.compare_at_price, is_featured = excluded.is_featured, is_new = excluded.is_new, is_on_sale = excluded.is_on_sale;
+insert into public.product_images (id, shop_id, product_id, url, alt, sort_order) values ('82a22899-7623-5603-bc61-847352e71e6b', '80bea7fb-0d8f-52fd-bc2b-9e48b20501b4', 'c43df9bf-2afc-518d-bae4-3142ad574228', 'https://images.unsplash.com/photo-1608571423902-eed4a5ad8108?auto=format&fit=crop', '{"en":"Botanical Face Serum"}'::jsonb, 0)
+on conflict (id) do update set url = excluded.url, alt = excluded.alt, sort_order = excluded.sort_order;
+insert into public.product_variants (id, shop_id, product_id, sku, options, price, sort_order) values ('d9808953-2813-5b25-8de0-25567a0e2006', '80bea7fb-0d8f-52fd-bc2b-9e48b20501b4', 'c43df9bf-2afc-518d-bae4-3142ad574228', 'CC-BFS-30', '{"size":"30 ml"}'::jsonb, null, 0)
+on conflict (shop_id, sku) do update set options = excluded.options, price = excluded.price, sort_order = excluded.sort_order;
+insert into public.inventory (variant_id, shop_id, quantity) values ('d9808953-2813-5b25-8de0-25567a0e2006', '80bea7fb-0d8f-52fd-bc2b-9e48b20501b4', 25)
+on conflict (variant_id) do update set quantity = excluded.quantity;
+
+insert into public.coupons (id, shop_id, code, description, discount_type, discount_value, min_order, max_discount, is_public)
+values ('d64062ff-35a4-58a4-8345-f6866c959a54', '80bea7fb-0d8f-52fd-bc2b-9e48b20501b4', 'FIRSTCRATE', '{"en":"15% off your first crate"}'::jsonb, 'percent', 15, 0, 75000, true)
+on conflict (shop_id, code) do update set description = excluded.description, discount_value = excluded.discount_value,
+  min_order = excluded.min_order, max_discount = excluded.max_discount, is_public = excluded.is_public;
+insert into public.banners (id, shop_id, placement, title, subtitle, image_url, link_url, sort_order)
+values ('da8900f4-1f10-53c2-9b6d-1e0792b6f64c', '80bea7fb-0d8f-52fd-bc2b-9e48b20501b4', 'hero', '{"en":"A crate of good things"}'::jsonb, '{"en":"Small-batch treats, tea and self-care, delivered weekly or monthly"}'::jsonb, 'https://images.unsplash.com/photo-1549465220-1a8b9238cd48?auto=format&fit=crop', '/products', 0)
+on conflict (id) do update set title = excluded.title, subtitle = excluded.subtitle, image_url = excluded.image_url, link_url = excluded.link_url;
+
+-- ── greenbasket ─────────────────────────────────────────────────
+insert into public.shops (id, slug, status, config) values ('88545780-6307-5711-a34f-ff076e600e43', 'greenbasket', 'active', '{"schemaVersion":1,"slug":"greenbasket","name":{"en":"GreenBasket"},"tagline":{"en":"Fresh produce and daily essentials, priced by the kilo"},"branding":{"logoUrl":"/shops/greenbasket/logo.svg","faviconUrl":"/shops/greenbasket/favicon.svg"},"theme":{"colors":{"primary":"#14532d","primaryContrast":"#ffffff","accent":"#ea580c","accentContrast":"#ffffff","background":"#f6f8f5","surface":"#ffffff","text":"#132a1c","textMuted":"#4b5e52","border":"#dfe7e1","success":"#15803d","warning":"#b45309","danger":"#dc2626"},"radius":"0.375rem","fonts":{"heading":"Plus Jakarta Sans","body":"Inter","googleFontsHref":"https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@500;600;700;800&family=Inter:wght@400;500;600&display=swap"}},"i18n":{"defaultLanguage":"en","enabledLanguages":["en","ta","ml"]},"contact":{"phone":"+91 90000 00012","email":"orders@greenbasket.example","whatsapp":"919000000012","address":{"en":"7 Market Street, T. Nagar, Chennai, Tamil Nadu 600017"},"hours":{"en":"Every day, 6 am – 10 pm"},"geo":{"lat":13.0418,"lng":80.2341}},"social":{"instagram":"https://instagram.com/greenbasket.example"},"payments":{"razorpay":{"keyId":"","mode":"test"}},"shipping":{"currency":"INR","freeShippingThreshold":59900,"options":[{"id":"slot","label":{"en":"Scheduled slot"},"description":{"en":"Pick a 3-hour window"},"fee":3000,"freeAboveThreshold":true,"etaDays":{"min":0,"max":1}},{"id":"express","label":{"en":"90-minute express"},"fee":6000,"freeAboveThreshold":false,"etaDays":{"min":0,"max":0}}],"serviceablePincodes":["600","603"]},"layout":{"preset":"compact-catalog"},"features":{"reviews":false,"wishlist":true,"bulkQuote":true,"deliveryZoneCheck":true},"auth":{"methods":{"emailPassword":true,"whatsappOtp":true},"guestCheckout":true},"storefront":{"showFooterCredit":true},"seo":{"title":{"en":"GreenBasket — groceries delivered in Chennai"},"description":{"en":"Order fruits, vegetables, dairy and staples online with scheduled delivery slots across Chennai."}}}'::jsonb)
+on conflict (slug) do update set config = excluded.config, status = excluded.status;
+
+insert into public.shop_secrets (shop_id, whatsapp) values ('88545780-6307-5711-a34f-ff076e600e43', '{"provider":"log"}'::jsonb)
+on conflict (shop_id) do nothing;
+
+insert into public.categories (id, shop_id, parent_id, slug, name, image_url, sort_order) values ('a29612d3-aa21-5905-9588-bf636243ed74', '88545780-6307-5711-a34f-ff076e600e43', null, 'fruits', '{"en":"Fruits"}'::jsonb, 'https://images.unsplash.com/photo-1610832958506-aa56368176cf?auto=format&fit=crop', 0)
+on conflict (shop_id, slug) do update set name = excluded.name, parent_id = excluded.parent_id, image_url = excluded.image_url, sort_order = excluded.sort_order;
+insert into public.categories (id, shop_id, parent_id, slug, name, image_url, sort_order) values ('3568a3a6-599a-566b-aac4-60c9412e511f', '88545780-6307-5711-a34f-ff076e600e43', null, 'vegetables', '{"en":"Vegetables"}'::jsonb, 'https://images.unsplash.com/photo-1488459716781-31db52582fe9?auto=format&fit=crop', 1)
+on conflict (shop_id, slug) do update set name = excluded.name, parent_id = excluded.parent_id, image_url = excluded.image_url, sort_order = excluded.sort_order;
+insert into public.categories (id, shop_id, parent_id, slug, name, image_url, sort_order) values ('e9b35a3f-7571-5ad4-bc56-ac193a23f2ef', '88545780-6307-5711-a34f-ff076e600e43', null, 'dairy-eggs', '{"en":"Dairy & Eggs"}'::jsonb, 'https://images.unsplash.com/photo-1550583724-b2692b85b150?auto=format&fit=crop', 2)
+on conflict (shop_id, slug) do update set name = excluded.name, parent_id = excluded.parent_id, image_url = excluded.image_url, sort_order = excluded.sort_order;
+insert into public.categories (id, shop_id, parent_id, slug, name, image_url, sort_order) values ('540a7e83-790d-5ca9-af17-0b8d4b181511', '88545780-6307-5711-a34f-ff076e600e43', null, 'bakery', '{"en":"Bakery"}'::jsonb, 'https://images.unsplash.com/photo-1509440159596-0249088772ff?auto=format&fit=crop', 3)
+on conflict (shop_id, slug) do update set name = excluded.name, parent_id = excluded.parent_id, image_url = excluded.image_url, sort_order = excluded.sort_order;
+insert into public.categories (id, shop_id, parent_id, slug, name, image_url, sort_order) values ('8044408a-b5d3-53cf-8f37-33aa45119a03', '88545780-6307-5711-a34f-ff076e600e43', null, 'staples', '{"en":"Rice & Staples"}'::jsonb, 'https://images.unsplash.com/photo-1586201375761-83865001e31c?auto=format&fit=crop', 4)
+on conflict (shop_id, slug) do update set name = excluded.name, parent_id = excluded.parent_id, image_url = excluded.image_url, sort_order = excluded.sort_order;
+insert into public.categories (id, shop_id, parent_id, slug, name, image_url, sort_order) values ('f2074419-b2fb-5e9b-8665-35233b7a3737', '88545780-6307-5711-a34f-ff076e600e43', null, 'oils-spices', '{"en":"Oils & Spices"}'::jsonb, 'https://images.unsplash.com/photo-1596040033229-a9821ebd058d?auto=format&fit=crop', 5)
+on conflict (shop_id, slug) do update set name = excluded.name, parent_id = excluded.parent_id, image_url = excluded.image_url, sort_order = excluded.sort_order;
+
+insert into public.products (id, shop_id, category_id, slug, name, description, price, compare_at_price, is_featured, is_new, is_on_sale)
+values ('0d3b78de-612f-5444-8d4d-564f909aa3db', '88545780-6307-5711-a34f-ff076e600e43', 'a29612d3-aa21-5905-9588-bf636243ed74', 'shimla-apples', '{"en":"Shimla Apples"}'::jsonb, '{"en":"Crisp, sweet Himalayan apples, hand-sorted for size and shine."}'::jsonb, 18900, null, true, false, false)
+on conflict (shop_id, slug) do update set name = excluded.name, description = excluded.description, price = excluded.price,
+  compare_at_price = excluded.compare_at_price, is_featured = excluded.is_featured, is_new = excluded.is_new, is_on_sale = excluded.is_on_sale;
+insert into public.product_images (id, shop_id, product_id, url, alt, sort_order) values ('37520557-f48e-5019-bdea-35d5779a041f', '88545780-6307-5711-a34f-ff076e600e43', '0d3b78de-612f-5444-8d4d-564f909aa3db', 'https://images.unsplash.com/photo-1560806887-1e4cd0b6cbd6?auto=format&fit=crop', '{"en":"Shimla Apples"}'::jsonb, 0)
+on conflict (id) do update set url = excluded.url, alt = excluded.alt, sort_order = excluded.sort_order;
+insert into public.product_images (id, shop_id, product_id, url, alt, sort_order) values ('5398e1ea-8846-5e67-9910-c0f2ba287e0c', '88545780-6307-5711-a34f-ff076e600e43', '0d3b78de-612f-5444-8d4d-564f909aa3db', 'https://images.unsplash.com/photo-1568702846914-96b305d2aaeb?auto=format&fit=crop', '{"en":"Shimla Apples"}'::jsonb, 1)
+on conflict (id) do update set url = excluded.url, alt = excluded.alt, sort_order = excluded.sort_order;
+insert into public.product_variants (id, shop_id, product_id, sku, options, price, sort_order) values ('cfa4dce0-6c75-5cc9-95d3-6b70e8722f9c', '88545780-6307-5711-a34f-ff076e600e43', '0d3b78de-612f-5444-8d4d-564f909aa3db', 'GB-APL-1KG', '{"weight":"1 kg"}'::jsonb, null, 0)
+on conflict (shop_id, sku) do update set options = excluded.options, price = excluded.price, sort_order = excluded.sort_order;
+insert into public.inventory (variant_id, shop_id, quantity) values ('cfa4dce0-6c75-5cc9-95d3-6b70e8722f9c', '88545780-6307-5711-a34f-ff076e600e43', 80)
+on conflict (variant_id) do update set quantity = excluded.quantity;
+insert into public.product_variants (id, shop_id, product_id, sku, options, price, sort_order) values ('4aaaf623-a8f0-52f6-af01-810891ab2bd8', '88545780-6307-5711-a34f-ff076e600e43', '0d3b78de-612f-5444-8d4d-564f909aa3db', 'GB-APL-2KG', '{"weight":"2 kg"}'::jsonb, 36500, 1)
+on conflict (shop_id, sku) do update set options = excluded.options, price = excluded.price, sort_order = excluded.sort_order;
+insert into public.inventory (variant_id, shop_id, quantity) values ('4aaaf623-a8f0-52f6-af01-810891ab2bd8', '88545780-6307-5711-a34f-ff076e600e43', 30)
+on conflict (variant_id) do update set quantity = excluded.quantity;
+
+insert into public.products (id, shop_id, category_id, slug, name, description, price, compare_at_price, is_featured, is_new, is_on_sale)
+values ('4f3b03ab-586e-531b-9e84-ba0927766b17', '88545780-6307-5711-a34f-ff076e600e43', 'a29612d3-aa21-5905-9588-bf636243ed74', 'robusta-bananas', '{"en":"Robusta Bananas"}'::jsonb, '{"en":"Ripe and ready to eat, sold by the dozen."}'::jsonb, 6900, null, false, false, false)
+on conflict (shop_id, slug) do update set name = excluded.name, description = excluded.description, price = excluded.price,
+  compare_at_price = excluded.compare_at_price, is_featured = excluded.is_featured, is_new = excluded.is_new, is_on_sale = excluded.is_on_sale;
+insert into public.product_images (id, shop_id, product_id, url, alt, sort_order) values ('d273604f-4d7c-53d9-a0d2-504de942ca9b', '88545780-6307-5711-a34f-ff076e600e43', '4f3b03ab-586e-531b-9e84-ba0927766b17', 'https://images.unsplash.com/photo-1571771894821-ce9b6c11b08e?auto=format&fit=crop', '{"en":"Robusta Bananas"}'::jsonb, 0)
+on conflict (id) do update set url = excluded.url, alt = excluded.alt, sort_order = excluded.sort_order;
+insert into public.product_variants (id, shop_id, product_id, sku, options, price, sort_order) values ('44f1694b-d5af-506c-8b3f-e2c5c1a479e0', '88545780-6307-5711-a34f-ff076e600e43', '4f3b03ab-586e-531b-9e84-ba0927766b17', 'GB-BAN-12', '{"pack":"12 pcs"}'::jsonb, null, 0)
+on conflict (shop_id, sku) do update set options = excluded.options, price = excluded.price, sort_order = excluded.sort_order;
+insert into public.inventory (variant_id, shop_id, quantity) values ('44f1694b-d5af-506c-8b3f-e2c5c1a479e0', '88545780-6307-5711-a34f-ff076e600e43', 120)
+on conflict (variant_id) do update set quantity = excluded.quantity;
+
+insert into public.products (id, shop_id, category_id, slug, name, description, price, compare_at_price, is_featured, is_new, is_on_sale)
+values ('3846e244-2def-536c-8c92-819486836ebf', '88545780-6307-5711-a34f-ff076e600e43', 'a29612d3-aa21-5905-9588-bf636243ed74', 'alphonso-mangoes', '{"en":"Alphonso Mangoes"}'::jsonb, '{"en":"Fragrant Ratnagiri Alphonso, naturally ripened without carbide."}'::jsonb, 54900, 64900, true, false, true)
+on conflict (shop_id, slug) do update set name = excluded.name, description = excluded.description, price = excluded.price,
+  compare_at_price = excluded.compare_at_price, is_featured = excluded.is_featured, is_new = excluded.is_new, is_on_sale = excluded.is_on_sale;
+insert into public.product_images (id, shop_id, product_id, url, alt, sort_order) values ('7c801580-fcf9-5b02-9543-49bc78945500', '88545780-6307-5711-a34f-ff076e600e43', '3846e244-2def-536c-8c92-819486836ebf', 'https://images.unsplash.com/photo-1553279768-865429fa0078?auto=format&fit=crop', '{"en":"Alphonso Mangoes"}'::jsonb, 0)
+on conflict (id) do update set url = excluded.url, alt = excluded.alt, sort_order = excluded.sort_order;
+insert into public.product_variants (id, shop_id, product_id, sku, options, price, sort_order) values ('fb1b5c08-04b0-5fbf-b2e5-04f19e70c22f', '88545780-6307-5711-a34f-ff076e600e43', '3846e244-2def-536c-8c92-819486836ebf', 'GB-MNG-6', '{"pack":"6 pcs"}'::jsonb, null, 0)
+on conflict (shop_id, sku) do update set options = excluded.options, price = excluded.price, sort_order = excluded.sort_order;
+insert into public.inventory (variant_id, shop_id, quantity) values ('fb1b5c08-04b0-5fbf-b2e5-04f19e70c22f', '88545780-6307-5711-a34f-ff076e600e43', 4)
+on conflict (variant_id) do update set quantity = excluded.quantity;
+
+insert into public.products (id, shop_id, category_id, slug, name, description, price, compare_at_price, is_featured, is_new, is_on_sale)
+values ('c89157ad-4c58-51d1-b0d7-8ca282d57aa5', '88545780-6307-5711-a34f-ff076e600e43', 'a29612d3-aa21-5905-9588-bf636243ed74', 'kiran-watermelon', '{"en":"Kiran Watermelon"}'::jsonb, '{"en":"Seedless, deep-red and juicy. About 2.5 kg each."}'::jsonb, 8900, null, false, false, false)
+on conflict (shop_id, slug) do update set name = excluded.name, description = excluded.description, price = excluded.price,
+  compare_at_price = excluded.compare_at_price, is_featured = excluded.is_featured, is_new = excluded.is_new, is_on_sale = excluded.is_on_sale;
+insert into public.product_images (id, shop_id, product_id, url, alt, sort_order) values ('f19c47c8-6842-513d-bfd3-8ebde438c553', '88545780-6307-5711-a34f-ff076e600e43', 'c89157ad-4c58-51d1-b0d7-8ca282d57aa5', 'https://images.unsplash.com/photo-1587049352846-4a222e784d38?auto=format&fit=crop', '{"en":"Kiran Watermelon"}'::jsonb, 0)
+on conflict (id) do update set url = excluded.url, alt = excluded.alt, sort_order = excluded.sort_order;
+insert into public.product_variants (id, shop_id, product_id, sku, options, price, sort_order) values ('b6a8c15d-b383-5de1-add1-56de5dcbafd0', '88545780-6307-5711-a34f-ff076e600e43', 'c89157ad-4c58-51d1-b0d7-8ca282d57aa5', 'GB-WML-1', '{"pack":"1 pc"}'::jsonb, null, 0)
+on conflict (shop_id, sku) do update set options = excluded.options, price = excluded.price, sort_order = excluded.sort_order;
+insert into public.inventory (variant_id, shop_id, quantity) values ('b6a8c15d-b383-5de1-add1-56de5dcbafd0', '88545780-6307-5711-a34f-ff076e600e43', 25)
+on conflict (variant_id) do update set quantity = excluded.quantity;
+
+insert into public.products (id, shop_id, category_id, slug, name, description, price, compare_at_price, is_featured, is_new, is_on_sale)
+values ('855d34bd-6e34-5957-905e-2d4e01ccec39', '88545780-6307-5711-a34f-ff076e600e43', 'a29612d3-aa21-5905-9588-bf636243ed74', 'mahabaleshwar-strawberries', '{"en":"Mahabaleshwar Strawberries"}'::jsonb, '{"en":"Sweet, bright berries picked at peak ripeness."}'::jsonb, 14900, null, false, true, false)
+on conflict (shop_id, slug) do update set name = excluded.name, description = excluded.description, price = excluded.price,
+  compare_at_price = excluded.compare_at_price, is_featured = excluded.is_featured, is_new = excluded.is_new, is_on_sale = excluded.is_on_sale;
+insert into public.product_images (id, shop_id, product_id, url, alt, sort_order) values ('cf59a4ae-6117-511f-b967-94372de74f50', '88545780-6307-5711-a34f-ff076e600e43', '855d34bd-6e34-5957-905e-2d4e01ccec39', 'https://images.unsplash.com/photo-1601004890684-d8cbf643f5f2?auto=format&fit=crop', '{"en":"Mahabaleshwar Strawberries"}'::jsonb, 0)
+on conflict (id) do update set url = excluded.url, alt = excluded.alt, sort_order = excluded.sort_order;
+insert into public.product_variants (id, shop_id, product_id, sku, options, price, sort_order) values ('23f9aff0-dd15-5968-8e96-d0cd977b6ac7', '88545780-6307-5711-a34f-ff076e600e43', '855d34bd-6e34-5957-905e-2d4e01ccec39', 'GB-STB-200', '{"weight":"200 g"}'::jsonb, null, 0)
+on conflict (shop_id, sku) do update set options = excluded.options, price = excluded.price, sort_order = excluded.sort_order;
+insert into public.inventory (variant_id, shop_id, quantity) values ('23f9aff0-dd15-5968-8e96-d0cd977b6ac7', '88545780-6307-5711-a34f-ff076e600e43', 3)
+on conflict (variant_id) do update set quantity = excluded.quantity;
+
+insert into public.products (id, shop_id, category_id, slug, name, description, price, compare_at_price, is_featured, is_new, is_on_sale)
+values ('313fca50-809f-56a5-bb05-71c01fcf042d', '88545780-6307-5711-a34f-ff076e600e43', '3568a3a6-599a-566b-aac4-60c9412e511f', 'ooty-carrots', '{"en":"Ooty Carrots"}'::jsonb, '{"en":"Crunchy hill-grown carrots, washed and ready to cook."}'::jsonb, 4500, null, false, false, false)
+on conflict (shop_id, slug) do update set name = excluded.name, description = excluded.description, price = excluded.price,
+  compare_at_price = excluded.compare_at_price, is_featured = excluded.is_featured, is_new = excluded.is_new, is_on_sale = excluded.is_on_sale;
+insert into public.product_images (id, shop_id, product_id, url, alt, sort_order) values ('48ef1bce-f918-5533-a960-952555d8b706', '88545780-6307-5711-a34f-ff076e600e43', '313fca50-809f-56a5-bb05-71c01fcf042d', 'https://images.unsplash.com/photo-1598170845058-32b9d6a5da37?auto=format&fit=crop', '{"en":"Ooty Carrots"}'::jsonb, 0)
+on conflict (id) do update set url = excluded.url, alt = excluded.alt, sort_order = excluded.sort_order;
+insert into public.product_variants (id, shop_id, product_id, sku, options, price, sort_order) values ('2c4c15af-7d3a-5e7b-b5f1-cad322dd55b5', '88545780-6307-5711-a34f-ff076e600e43', '313fca50-809f-56a5-bb05-71c01fcf042d', 'GB-CRT-500', '{"weight":"500 g"}'::jsonb, null, 0)
+on conflict (shop_id, sku) do update set options = excluded.options, price = excluded.price, sort_order = excluded.sort_order;
+insert into public.inventory (variant_id, shop_id, quantity) values ('2c4c15af-7d3a-5e7b-b5f1-cad322dd55b5', '88545780-6307-5711-a34f-ff076e600e43', 70)
+on conflict (variant_id) do update set quantity = excluded.quantity;
+
+insert into public.products (id, shop_id, category_id, slug, name, description, price, compare_at_price, is_featured, is_new, is_on_sale)
+values ('7f321fd3-6d9f-5b3d-ae23-1cc522cc1292', '88545780-6307-5711-a34f-ff076e600e43', '3568a3a6-599a-566b-aac4-60c9412e511f', 'potatoes', '{"en":"Potatoes"}'::jsonb, '{"en":"All-purpose potatoes for curries, fries and roasts."}'::jsonb, 3800, null, false, false, false)
+on conflict (shop_id, slug) do update set name = excluded.name, description = excluded.description, price = excluded.price,
+  compare_at_price = excluded.compare_at_price, is_featured = excluded.is_featured, is_new = excluded.is_new, is_on_sale = excluded.is_on_sale;
+insert into public.product_images (id, shop_id, product_id, url, alt, sort_order) values ('3b6967b1-937d-54f4-b2e3-8cf86af13186', '88545780-6307-5711-a34f-ff076e600e43', '7f321fd3-6d9f-5b3d-ae23-1cc522cc1292', 'https://images.unsplash.com/photo-1518977676601-b53f82aba655?auto=format&fit=crop', '{"en":"Potatoes"}'::jsonb, 0)
+on conflict (id) do update set url = excluded.url, alt = excluded.alt, sort_order = excluded.sort_order;
+insert into public.product_variants (id, shop_id, product_id, sku, options, price, sort_order) values ('11d3c273-2135-5977-9f16-ce9e03118ac6', '88545780-6307-5711-a34f-ff076e600e43', '7f321fd3-6d9f-5b3d-ae23-1cc522cc1292', 'GB-POT-1KG', '{"weight":"1 kg"}'::jsonb, null, 0)
+on conflict (shop_id, sku) do update set options = excluded.options, price = excluded.price, sort_order = excluded.sort_order;
+insert into public.inventory (variant_id, shop_id, quantity) values ('11d3c273-2135-5977-9f16-ce9e03118ac6', '88545780-6307-5711-a34f-ff076e600e43', 150)
+on conflict (variant_id) do update set quantity = excluded.quantity;
+
+insert into public.products (id, shop_id, category_id, slug, name, description, price, compare_at_price, is_featured, is_new, is_on_sale)
+values ('4e4252cb-f571-5b45-92ef-89dff6c95216', '88545780-6307-5711-a34f-ff076e600e43', '3568a3a6-599a-566b-aac4-60c9412e511f', 'baby-spinach', '{"en":"Baby Spinach"}'::jsonb, '{"en":"Tender leaves, triple-washed. Great for palak paneer or salads."}'::jsonb, 4000, null, false, false, false)
+on conflict (shop_id, slug) do update set name = excluded.name, description = excluded.description, price = excluded.price,
+  compare_at_price = excluded.compare_at_price, is_featured = excluded.is_featured, is_new = excluded.is_new, is_on_sale = excluded.is_on_sale;
+insert into public.product_images (id, shop_id, product_id, url, alt, sort_order) values ('49ae94c1-ad13-5d34-b514-02dfead79351', '88545780-6307-5711-a34f-ff076e600e43', '4e4252cb-f571-5b45-92ef-89dff6c95216', 'https://images.unsplash.com/photo-1576045057995-568f588f82fb?auto=format&fit=crop', '{"en":"Baby Spinach"}'::jsonb, 0)
+on conflict (id) do update set url = excluded.url, alt = excluded.alt, sort_order = excluded.sort_order;
+insert into public.product_variants (id, shop_id, product_id, sku, options, price, sort_order) values ('ae1a091a-2fb4-5168-8522-c70cccf2844a', '88545780-6307-5711-a34f-ff076e600e43', '4e4252cb-f571-5b45-92ef-89dff6c95216', 'GB-SPN-250', '{"weight":"250 g"}'::jsonb, null, 0)
+on conflict (shop_id, sku) do update set options = excluded.options, price = excluded.price, sort_order = excluded.sort_order;
+insert into public.inventory (variant_id, shop_id, quantity) values ('ae1a091a-2fb4-5168-8522-c70cccf2844a', '88545780-6307-5711-a34f-ff076e600e43', 5)
+on conflict (variant_id) do update set quantity = excluded.quantity;
+
+insert into public.products (id, shop_id, category_id, slug, name, description, price, compare_at_price, is_featured, is_new, is_on_sale)
+values ('7a8b95c9-3b3d-5b8d-bdcb-79b0ba53ebbc', '88545780-6307-5711-a34f-ff076e600e43', '3568a3a6-599a-566b-aac4-60c9412e511f', 'english-cucumber', '{"en":"English Cucumber"}'::jsonb, '{"en":"Cool, crunchy and thin-skinned. No peeling needed."}'::jsonb, 3500, null, false, false, false)
+on conflict (shop_id, slug) do update set name = excluded.name, description = excluded.description, price = excluded.price,
+  compare_at_price = excluded.compare_at_price, is_featured = excluded.is_featured, is_new = excluded.is_new, is_on_sale = excluded.is_on_sale;
+insert into public.product_images (id, shop_id, product_id, url, alt, sort_order) values ('9010ffa5-8878-5171-8c23-b05527c0f893', '88545780-6307-5711-a34f-ff076e600e43', '7a8b95c9-3b3d-5b8d-bdcb-79b0ba53ebbc', 'https://images.unsplash.com/photo-1449300079323-02e209d9d3a6?auto=format&fit=crop', '{"en":"English Cucumber"}'::jsonb, 0)
+on conflict (id) do update set url = excluded.url, alt = excluded.alt, sort_order = excluded.sort_order;
+insert into public.product_variants (id, shop_id, product_id, sku, options, price, sort_order) values ('10e9b03b-3c42-59fe-957c-053c78de1539', '88545780-6307-5711-a34f-ff076e600e43', '7a8b95c9-3b3d-5b8d-bdcb-79b0ba53ebbc', 'GB-CUC-500', '{"weight":"500 g"}'::jsonb, null, 0)
+on conflict (shop_id, sku) do update set options = excluded.options, price = excluded.price, sort_order = excluded.sort_order;
+insert into public.inventory (variant_id, shop_id, quantity) values ('10e9b03b-3c42-59fe-957c-053c78de1539', '88545780-6307-5711-a34f-ff076e600e43', 60)
+on conflict (variant_id) do update set quantity = excluded.quantity;
+
+insert into public.products (id, shop_id, category_id, slug, name, description, price, compare_at_price, is_featured, is_new, is_on_sale)
+values ('fd036f48-b121-56d2-909f-5f9d6c9429df', '88545780-6307-5711-a34f-ff076e600e43', 'e9b35a3f-7571-5ad4-bc56-ac193a23f2ef', 'full-cream-milk', '{"en":"Full Cream Milk"}'::jsonb, '{"en":"Farm-fresh pasteurised milk, delivered chilled every morning."}'::jsonb, 6800, null, true, false, false)
+on conflict (shop_id, slug) do update set name = excluded.name, description = excluded.description, price = excluded.price,
+  compare_at_price = excluded.compare_at_price, is_featured = excluded.is_featured, is_new = excluded.is_new, is_on_sale = excluded.is_on_sale;
+insert into public.product_images (id, shop_id, product_id, url, alt, sort_order) values ('2e8855ab-8e24-561f-9d3a-158772284688', '88545780-6307-5711-a34f-ff076e600e43', 'fd036f48-b121-56d2-909f-5f9d6c9429df', 'https://images.unsplash.com/photo-1563636619-e9143da7973b?auto=format&fit=crop', '{"en":"Full Cream Milk"}'::jsonb, 0)
+on conflict (id) do update set url = excluded.url, alt = excluded.alt, sort_order = excluded.sort_order;
+insert into public.product_variants (id, shop_id, product_id, sku, options, price, sort_order) values ('65b618f2-8f97-5a52-9746-72f02a48dbea', '88545780-6307-5711-a34f-ff076e600e43', 'fd036f48-b121-56d2-909f-5f9d6c9429df', 'GB-MLK-1L', '{"pack":"1 L"}'::jsonb, null, 0)
+on conflict (shop_id, sku) do update set options = excluded.options, price = excluded.price, sort_order = excluded.sort_order;
+insert into public.inventory (variant_id, shop_id, quantity) values ('65b618f2-8f97-5a52-9746-72f02a48dbea', '88545780-6307-5711-a34f-ff076e600e43', 200)
+on conflict (variant_id) do update set quantity = excluded.quantity;
+
+insert into public.products (id, shop_id, category_id, slug, name, description, price, compare_at_price, is_featured, is_new, is_on_sale)
+values ('a160b9ce-5c0a-512c-b029-b90913996f5c', '88545780-6307-5711-a34f-ff076e600e43', 'e9b35a3f-7571-5ad4-bc56-ac193a23f2ef', 'free-range-eggs', '{"en":"Free-Range Eggs"}'::jsonb, '{"en":"Brown eggs from free-range hens near Namakkal."}'::jsonb, 9600, null, false, false, false)
+on conflict (shop_id, slug) do update set name = excluded.name, description = excluded.description, price = excluded.price,
+  compare_at_price = excluded.compare_at_price, is_featured = excluded.is_featured, is_new = excluded.is_new, is_on_sale = excluded.is_on_sale;
+insert into public.product_images (id, shop_id, product_id, url, alt, sort_order) values ('e8a23761-9703-5a55-a91a-4f10fb296499', '88545780-6307-5711-a34f-ff076e600e43', 'a160b9ce-5c0a-512c-b029-b90913996f5c', 'https://images.unsplash.com/photo-1582722872445-44dc5f7e3c8f?auto=format&fit=crop', '{"en":"Free-Range Eggs"}'::jsonb, 0)
+on conflict (id) do update set url = excluded.url, alt = excluded.alt, sort_order = excluded.sort_order;
+insert into public.product_variants (id, shop_id, product_id, sku, options, price, sort_order) values ('a2778c50-4c93-57cf-9b96-b3061de81345', '88545780-6307-5711-a34f-ff076e600e43', 'a160b9ce-5c0a-512c-b029-b90913996f5c', 'GB-EGG-12', '{"pack":"12 pcs"}'::jsonb, null, 0)
+on conflict (shop_id, sku) do update set options = excluded.options, price = excluded.price, sort_order = excluded.sort_order;
+insert into public.inventory (variant_id, shop_id, quantity) values ('a2778c50-4c93-57cf-9b96-b3061de81345', '88545780-6307-5711-a34f-ff076e600e43', 90)
+on conflict (variant_id) do update set quantity = excluded.quantity;
+
+insert into public.products (id, shop_id, category_id, slug, name, description, price, compare_at_price, is_featured, is_new, is_on_sale)
+values ('25ae42f6-301c-59cf-8148-46717060e723', '88545780-6307-5711-a34f-ff076e600e43', '540a7e83-790d-5ca9-af17-0b8d4b181511', 'multigrain-sourdough', '{"en":"Multigrain Sourdough"}'::jsonb, '{"en":"Slow-fermented loaf with seeds and whole grains, baked this morning."}'::jsonb, 12500, null, false, true, false)
+on conflict (shop_id, slug) do update set name = excluded.name, description = excluded.description, price = excluded.price,
+  compare_at_price = excluded.compare_at_price, is_featured = excluded.is_featured, is_new = excluded.is_new, is_on_sale = excluded.is_on_sale;
+insert into public.product_images (id, shop_id, product_id, url, alt, sort_order) values ('0f35a3ee-453d-55e8-86fc-6984ad4fd756', '88545780-6307-5711-a34f-ff076e600e43', '25ae42f6-301c-59cf-8148-46717060e723', 'https://images.unsplash.com/photo-1509440159596-0249088772ff?auto=format&fit=crop', '{"en":"Multigrain Sourdough"}'::jsonb, 0)
+on conflict (id) do update set url = excluded.url, alt = excluded.alt, sort_order = excluded.sort_order;
+insert into public.product_variants (id, shop_id, product_id, sku, options, price, sort_order) values ('baa5095b-7ced-5060-9df9-40bbd3566906', '88545780-6307-5711-a34f-ff076e600e43', '25ae42f6-301c-59cf-8148-46717060e723', 'GB-SRD-400', '{"weight":"400 g"}'::jsonb, null, 0)
+on conflict (shop_id, sku) do update set options = excluded.options, price = excluded.price, sort_order = excluded.sort_order;
+insert into public.inventory (variant_id, shop_id, quantity) values ('baa5095b-7ced-5060-9df9-40bbd3566906', '88545780-6307-5711-a34f-ff076e600e43', 2)
+on conflict (variant_id) do update set quantity = excluded.quantity;
+
+insert into public.products (id, shop_id, category_id, slug, name, description, price, compare_at_price, is_featured, is_new, is_on_sale)
+values ('a6546f32-8c25-55d4-bbc1-2b3c5d6af45a', '88545780-6307-5711-a34f-ff076e600e43', '8044408a-b5d3-53cf-8f37-33aa45119a03', 'aged-basmati-rice', '{"en":"Aged Basmati Rice"}'::jsonb, '{"en":"Long-grain basmati aged 12 months for fluffy, fragrant biryani."}'::jsonb, 74900, 84900, false, false, true)
+on conflict (shop_id, slug) do update set name = excluded.name, description = excluded.description, price = excluded.price,
+  compare_at_price = excluded.compare_at_price, is_featured = excluded.is_featured, is_new = excluded.is_new, is_on_sale = excluded.is_on_sale;
+insert into public.product_images (id, shop_id, product_id, url, alt, sort_order) values ('f82d0e20-3103-51ce-af74-3aafb84af4d6', '88545780-6307-5711-a34f-ff076e600e43', 'a6546f32-8c25-55d4-bbc1-2b3c5d6af45a', 'https://images.unsplash.com/photo-1586201375761-83865001e31c?auto=format&fit=crop', '{"en":"Aged Basmati Rice"}'::jsonb, 0)
+on conflict (id) do update set url = excluded.url, alt = excluded.alt, sort_order = excluded.sort_order;
+insert into public.product_variants (id, shop_id, product_id, sku, options, price, sort_order) values ('8e8957b3-62bd-59c8-91b1-68da3a1c9db5', '88545780-6307-5711-a34f-ff076e600e43', 'a6546f32-8c25-55d4-bbc1-2b3c5d6af45a', 'GB-BAS-5KG', '{"weight":"5 kg"}'::jsonb, null, 0)
+on conflict (shop_id, sku) do update set options = excluded.options, price = excluded.price, sort_order = excluded.sort_order;
+insert into public.inventory (variant_id, shop_id, quantity) values ('8e8957b3-62bd-59c8-91b1-68da3a1c9db5', '88545780-6307-5711-a34f-ff076e600e43', 40)
+on conflict (variant_id) do update set quantity = excluded.quantity;
+insert into public.product_variants (id, shop_id, product_id, sku, options, price, sort_order) values ('257b1dbe-737e-5e88-a882-7d6202d5d276', '88545780-6307-5711-a34f-ff076e600e43', 'a6546f32-8c25-55d4-bbc1-2b3c5d6af45a', 'GB-BAS-1KG', '{"weight":"1 kg"}'::jsonb, 16900, 1)
+on conflict (shop_id, sku) do update set options = excluded.options, price = excluded.price, sort_order = excluded.sort_order;
+insert into public.inventory (variant_id, shop_id, quantity) values ('257b1dbe-737e-5e88-a882-7d6202d5d276', '88545780-6307-5711-a34f-ff076e600e43', 75)
+on conflict (variant_id) do update set quantity = excluded.quantity;
+
+insert into public.products (id, shop_id, category_id, slug, name, description, price, compare_at_price, is_featured, is_new, is_on_sale)
+values ('d01c5171-c95f-5963-ae15-17360ab75571', '88545780-6307-5711-a34f-ff076e600e43', 'f2074419-b2fb-5e9b-8665-35233b7a3737', 'extra-virgin-olive-oil', '{"en":"Extra Virgin Olive Oil"}'::jsonb, '{"en":"Cold-pressed, first harvest. For dressings and light cooking."}'::jsonb, 69900, null, false, false, false)
+on conflict (shop_id, slug) do update set name = excluded.name, description = excluded.description, price = excluded.price,
+  compare_at_price = excluded.compare_at_price, is_featured = excluded.is_featured, is_new = excluded.is_new, is_on_sale = excluded.is_on_sale;
+insert into public.product_images (id, shop_id, product_id, url, alt, sort_order) values ('d41e145c-f49f-5c48-9436-10f8cf200d0b', '88545780-6307-5711-a34f-ff076e600e43', 'd01c5171-c95f-5963-ae15-17360ab75571', 'https://images.unsplash.com/photo-1474979266404-7eaacbcd87c5?auto=format&fit=crop', '{"en":"Extra Virgin Olive Oil"}'::jsonb, 0)
+on conflict (id) do update set url = excluded.url, alt = excluded.alt, sort_order = excluded.sort_order;
+insert into public.product_variants (id, shop_id, product_id, sku, options, price, sort_order) values ('9c30b2c0-1e6d-51fe-aebd-f6b27fea45b4', '88545780-6307-5711-a34f-ff076e600e43', 'd01c5171-c95f-5963-ae15-17360ab75571', 'GB-EVO-500', '{"pack":"500 ml"}'::jsonb, null, 0)
+on conflict (shop_id, sku) do update set options = excluded.options, price = excluded.price, sort_order = excluded.sort_order;
+insert into public.inventory (variant_id, shop_id, quantity) values ('9c30b2c0-1e6d-51fe-aebd-f6b27fea45b4', '88545780-6307-5711-a34f-ff076e600e43', 28)
+on conflict (variant_id) do update set quantity = excluded.quantity;
+
+insert into public.products (id, shop_id, category_id, slug, name, description, price, compare_at_price, is_featured, is_new, is_on_sale)
+values ('72099dc9-139e-5e93-8f24-dcb387477a5f', '88545780-6307-5711-a34f-ff076e600e43', 'f2074419-b2fb-5e9b-8665-35233b7a3737', 'whole-spice-combo', '{"en":"Whole Spice Combo"}'::jsonb, '{"en":"Cinnamon, cloves, cardamom, star anise and bay leaves in one handy pack."}'::jsonb, 24900, null, false, false, false)
+on conflict (shop_id, slug) do update set name = excluded.name, description = excluded.description, price = excluded.price,
+  compare_at_price = excluded.compare_at_price, is_featured = excluded.is_featured, is_new = excluded.is_new, is_on_sale = excluded.is_on_sale;
+insert into public.product_images (id, shop_id, product_id, url, alt, sort_order) values ('19cc27ea-af38-548c-b686-de4a6db6f1b2', '88545780-6307-5711-a34f-ff076e600e43', '72099dc9-139e-5e93-8f24-dcb387477a5f', 'https://images.unsplash.com/photo-1596040033229-a9821ebd058d?auto=format&fit=crop', '{"en":"Whole Spice Combo"}'::jsonb, 0)
+on conflict (id) do update set url = excluded.url, alt = excluded.alt, sort_order = excluded.sort_order;
+insert into public.product_variants (id, shop_id, product_id, sku, options, price, sort_order) values ('e04273b2-cbcd-5dcb-a996-2dff3b3d23d5', '88545780-6307-5711-a34f-ff076e600e43', '72099dc9-139e-5e93-8f24-dcb387477a5f', 'GB-SPC-COMBO', '{"pack":"5 × 50 g"}'::jsonb, null, 0)
+on conflict (shop_id, sku) do update set options = excluded.options, price = excluded.price, sort_order = excluded.sort_order;
+insert into public.inventory (variant_id, shop_id, quantity) values ('e04273b2-cbcd-5dcb-a996-2dff3b3d23d5', '88545780-6307-5711-a34f-ff076e600e43', 34)
+on conflict (variant_id) do update set quantity = excluded.quantity;
+
+insert into public.coupons (id, shop_id, code, description, discount_type, discount_value, min_order, max_discount, is_public)
+values ('3643ad8d-6671-53b0-b7df-42bef7a97bda', '88545780-6307-5711-a34f-ff076e600e43', 'BASKET75', '{"en":"₹75 off orders above ₹799"}'::jsonb, 'flat', 7500, 79900, null, true)
+on conflict (shop_id, code) do update set description = excluded.description, discount_value = excluded.discount_value,
+  min_order = excluded.min_order, max_discount = excluded.max_discount, is_public = excluded.is_public;
+insert into public.banners (id, shop_id, placement, title, subtitle, image_url, link_url, sort_order)
+values ('dbf786a4-3dbe-5868-897c-32fb8fe1ef9c', '88545780-6307-5711-a34f-ff076e600e43', 'hero', '{"en":"Fresh produce, delivered daily"}'::jsonb, '{"en":"Order by 10 pm for tomorrow-morning delivery"}'::jsonb, 'https://images.unsplash.com/photo-1542838132-92c53300491e?auto=format&fit=crop', '/products?category=vegetables', 0)
+on conflict (id) do update set title = excluded.title, subtitle = excluded.subtitle, image_url = excluded.image_url, link_url = excluded.link_url;
+
 -- ── kaveri-silks ────────────────────────────────────────────────
 insert into public.shops (id, slug, status, config) values ('c1a74320-1a38-5fd0-a576-b44591c05f1a', 'kaveri-silks', 'active', '{"schemaVersion":1,"slug":"kaveri-silks","name":{"en":"Kaveri Silks","ta":"காவேரி சில்க்ஸ்","ml":"കാവേരി സിൽക്സ്"},"tagline":{"en":"Handwoven silk sarees and festive wear from Kanchipuram","ta":"காஞ்சிபுரத்திலிருந்து கைத்தறி பட்டுப் புடவைகளும் பண்டிகை ஆடைகளும்","ml":"കാഞ്ചീപുരത്തുനിന്നുള്ള കൈത്തറി പട്ടുസാരികളും ഉത്സവ വസ്ത്രങ്ങളും"},"branding":{"logoUrl":"/shops/kaveri-silks/logo.svg","faviconUrl":"/shops/kaveri-silks/favicon.svg"},"theme":{"colors":{"primary":"#7A1F3D","primaryContrast":"#FFFFFF","accent":"#C9962B","accentContrast":"#1F1406","background":"#FBF7F2","surface":"#FFFFFF","text":"#231A1D","textMuted":"#6B5E62","border":"#E9DED6","success":"#1F7A4D","warning":"#B7791F","danger":"#B42318"},"radius":"0.75rem","fonts":{"heading":"Fraunces","body":"Inter","googleFontsHref":"https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,700&family=Inter:wght@400;500;600&display=swap"}},"i18n":{"defaultLanguage":"ta","enabledLanguages":["ta","en","ml"]},"contact":{"phone":"+91 90000 00001","email":"hello@kaveri-silks.example","whatsapp":"919000000001","address":{"en":"12 Gandhi Road, Kanchipuram, Tamil Nadu 631501","ta":"12 காந்தி சாலை, காஞ்சிபுரம், தமிழ்நாடு 631501","ml":"12 ഗാന്ധി റോഡ്, കാഞ്ചീപുരം, തമിഴ്നാട് 631501"},"hours":{"en":"Mon–Sat, 10 am – 8 pm","ta":"திங்கள்–சனி, காலை 10 – இரவு 8","ml":"തിങ്കൾ–ശനി, രാവിലെ 10 – രാത്രി 8"},"mapEmbedUrl":"https://www.google.com/maps/embed?pb=!1m14!1m12!1m3!1d15550!2d79.7036!3d12.8342!2m3!1f0!2f0!3f0!3m2!1i1024!2i768!4f13.1!5e0!3m2!1sen!2sin","geo":{"lat":12.8342,"lng":79.7036}},"social":{"instagram":"https://instagram.com/kaveri-silks.example"},"payments":{"razorpay":{"keyId":"","mode":"test"}},"shipping":{"currency":"INR","freeShippingThreshold":199900,"options":[{"id":"standard","label":{"en":"Standard delivery","ta":"சாதாரண டெலிவரி","ml":"സാധാരണ ഡെലിവറി"},"fee":9900,"freeAboveThreshold":true,"etaDays":{"min":4,"max":7}},{"id":"express","label":{"en":"Express delivery","ta":"விரைவு டெலிவரி","ml":"എക്സ്പ്രസ് ഡെലിവറി"},"fee":19900,"freeAboveThreshold":false,"etaDays":{"min":1,"max":3}}],"serviceablePincodes":null},"layout":{"preset":"modern-editorial"},"features":{"reviews":true,"wishlist":true,"bulkQuote":false,"deliveryZoneCheck":false},"auth":{"methods":{"emailPassword":true,"whatsappOtp":true},"guestCheckout":false},"storefront":{"showFooterCredit":true},"seo":{"title":{"en":"Kaveri Silks — Kanchipuram silk sarees","ta":"காவேரி சில்க்ஸ் — காஞ்சிபுரம் பட்டுப் புடவைகள்","ml":"കാവേരി സിൽക്സ് — കാഞ്ചീപുരം പട്ടുസാരികൾ"},"description":{"en":"Shop handwoven Kanchipuram silk sarees, kurtas and festive wear online with secure UPI and card payments.","ta":"கைத்தறி காஞ்சிபுரம் பட்டுப் புடவைகள், குர்தாக்கள் மற்றும் பண்டிகை ஆடைகளைப் பாதுகாப்பான UPI மற்றும் கார்டு கட்டணத்துடன் ஆன்லைனில் வாங்குங்கள்.","ml":"കൈത്തറി കാഞ്ചീപുരം പട്ടുസാരികൾ, കുർത്തകൾ, ഉത്സവ വസ്ത്രങ്ങൾ എന്നിവ സുരക്ഷിതമായ UPI, കാർഡ് പേയ്‌മെന്റുകളോടെ ഓൺലൈനായി വാങ്ങൂ."}}}'::jsonb)
 on conflict (slug) do update set config = excluded.config, status = excluded.status;
@@ -10,21 +483,21 @@ on conflict (slug) do update set config = excluded.config, status = excluded.sta
 insert into public.shop_secrets (shop_id, whatsapp) values ('c1a74320-1a38-5fd0-a576-b44591c05f1a', '{"provider":"log"}'::jsonb)
 on conflict (shop_id) do nothing;
 
-insert into public.categories (id, shop_id, slug, name, sort_order) values ('2f9b29ad-40e6-5289-a03c-27a82920e23b', 'c1a74320-1a38-5fd0-a576-b44591c05f1a', 'silk-sarees', '{"en":"Silk Sarees","ta":"பட்டுப் புடவைகள்","ml":"പട്ടുസാരികൾ"}'::jsonb, 0)
-on conflict (shop_id, slug) do update set name = excluded.name, sort_order = excluded.sort_order;
-insert into public.categories (id, shop_id, slug, name, sort_order) values ('d9f16bb7-00be-5dd2-876a-5f9fcff3b72d', 'c1a74320-1a38-5fd0-a576-b44591c05f1a', 'cotton-sarees', '{"en":"Cotton Sarees","ta":"பருத்திப் புடவைகள்","ml":"കോട്ടൺ സാരികൾ"}'::jsonb, 1)
-on conflict (shop_id, slug) do update set name = excluded.name, sort_order = excluded.sort_order;
-insert into public.categories (id, shop_id, slug, name, sort_order) values ('8ead3dd8-add6-5a34-9e02-00903cabb8eb', 'c1a74320-1a38-5fd0-a576-b44591c05f1a', 'kurtas', '{"en":"Kurtas","ta":"குர்தாக்கள்","ml":"കുർത്തകൾ"}'::jsonb, 2)
-on conflict (shop_id, slug) do update set name = excluded.name, sort_order = excluded.sort_order;
-insert into public.categories (id, shop_id, slug, name, sort_order) values ('87878aa8-7992-5396-826c-5d78fd2eaf76', 'c1a74320-1a38-5fd0-a576-b44591c05f1a', 'veshtis', '{"en":"Veshtis & Dhotis","ta":"வேட்டிகள்","ml":"മുണ്ടുകൾ"}'::jsonb, 3)
-on conflict (shop_id, slug) do update set name = excluded.name, sort_order = excluded.sort_order;
+insert into public.categories (id, shop_id, parent_id, slug, name, image_url, sort_order) values ('2f9b29ad-40e6-5289-a03c-27a82920e23b', 'c1a74320-1a38-5fd0-a576-b44591c05f1a', null, 'silk-sarees', '{"en":"Silk Sarees","ta":"பட்டுப் புடவைகள்","ml":"പട്ടുസാരികൾ"}'::jsonb, null, 0)
+on conflict (shop_id, slug) do update set name = excluded.name, parent_id = excluded.parent_id, image_url = excluded.image_url, sort_order = excluded.sort_order;
+insert into public.categories (id, shop_id, parent_id, slug, name, image_url, sort_order) values ('d9f16bb7-00be-5dd2-876a-5f9fcff3b72d', 'c1a74320-1a38-5fd0-a576-b44591c05f1a', null, 'cotton-sarees', '{"en":"Cotton Sarees","ta":"பருத்திப் புடவைகள்","ml":"കോട്ടൺ സാരികൾ"}'::jsonb, null, 1)
+on conflict (shop_id, slug) do update set name = excluded.name, parent_id = excluded.parent_id, image_url = excluded.image_url, sort_order = excluded.sort_order;
+insert into public.categories (id, shop_id, parent_id, slug, name, image_url, sort_order) values ('8ead3dd8-add6-5a34-9e02-00903cabb8eb', 'c1a74320-1a38-5fd0-a576-b44591c05f1a', null, 'kurtas', '{"en":"Kurtas","ta":"குர்தாக்கள்","ml":"കുർത്തകൾ"}'::jsonb, null, 2)
+on conflict (shop_id, slug) do update set name = excluded.name, parent_id = excluded.parent_id, image_url = excluded.image_url, sort_order = excluded.sort_order;
+insert into public.categories (id, shop_id, parent_id, slug, name, image_url, sort_order) values ('87878aa8-7992-5396-826c-5d78fd2eaf76', 'c1a74320-1a38-5fd0-a576-b44591c05f1a', null, 'veshtis', '{"en":"Veshtis & Dhotis","ta":"வேட்டிகள்","ml":"മുണ്ടുകൾ"}'::jsonb, null, 3)
+on conflict (shop_id, slug) do update set name = excluded.name, parent_id = excluded.parent_id, image_url = excluded.image_url, sort_order = excluded.sort_order;
 
 insert into public.products (id, shop_id, category_id, slug, name, description, price, compare_at_price, is_featured, is_new, is_on_sale)
 values ('c1ac7c23-dba9-5284-9c57-1cecd1fc72bc', 'c1a74320-1a38-5fd0-a576-b44591c05f1a', '2f9b29ad-40e6-5289-a03c-27a82920e23b', 'kanchipuram-silk-temple-border', '{"en":"Kanchipuram Pure Silk Saree — Temple Border","ta":"காஞ்சிபுரம் தூய பட்டுப் புடவை — கோயில் பார்டர்","ml":"കാഞ്ചീപുരം ശുദ്ധ പട്ടുസാരി — ക്ഷേത്ര ബോർഡർ"}'::jsonb, '{"en":"Handwoven pure mulberry silk with a classic temple border and rich zari pallu. Comes with an unstitched blouse piece.","ta":"கிளாசிக் கோயில் பார்டர் மற்றும் செழுமையான ஜரி முந்தானையுடன் கைத்தறியில் நெய்த தூய மல்பெரி பட்டு. தைக்கப்படாத ரவிக்கைத் துணியுடன்.","ml":"ക്ലാസിക് ക്ഷേത്ര ബോർഡറും സമ്പന്നമായ സരി പല്ലുവുമുള്ള കൈത്തറി ശുദ്ധ മൾബറി പട്ട്. തയ്ക്കാത്ത ബ്ലൗസ് പീസ് ഉൾപ്പെടെ."}'::jsonb, 1249900, 1499900, true, false, true)
 on conflict (shop_id, slug) do update set name = excluded.name, description = excluded.description, price = excluded.price,
   compare_at_price = excluded.compare_at_price, is_featured = excluded.is_featured, is_new = excluded.is_new, is_on_sale = excluded.is_on_sale;
 insert into public.product_images (id, shop_id, product_id, url, alt, sort_order) values ('e578994d-dc79-5a82-8339-883ef635a11a', 'c1a74320-1a38-5fd0-a576-b44591c05f1a', 'c1ac7c23-dba9-5284-9c57-1cecd1fc72bc', '/shops/kaveri-silks/placeholder.svg', '{"en":"Kanchipuram Pure Silk Saree — Temple Border","ta":"காஞ்சிபுரம் தூய பட்டுப் புடவை — கோயில் பார்டர்","ml":"കാഞ്ചീപുരം ശുദ്ധ പട്ടുസാരി — ക്ഷേത്ര ബോർഡർ"}'::jsonb, 0)
-on conflict (id) do nothing;
+on conflict (id) do update set url = excluded.url, alt = excluded.alt, sort_order = excluded.sort_order;
 insert into public.product_variants (id, shop_id, product_id, sku, options, price, sort_order) values ('b102a990-b983-5edf-aa87-a1ecda61fdca', 'c1a74320-1a38-5fd0-a576-b44591c05f1a', 'c1ac7c23-dba9-5284-9c57-1cecd1fc72bc', 'KS-KTB-MAR', '{"colour":"Maroon"}'::jsonb, null, 0)
 on conflict (shop_id, sku) do update set options = excluded.options, price = excluded.price, sort_order = excluded.sort_order;
 insert into public.inventory (variant_id, shop_id, quantity) values ('b102a990-b983-5edf-aa87-a1ecda61fdca', 'c1a74320-1a38-5fd0-a576-b44591c05f1a', 6)
@@ -39,7 +512,7 @@ values ('fb3bb789-c5aa-59fe-86df-5201afa497d1', 'c1a74320-1a38-5fd0-a576-b44591c
 on conflict (shop_id, slug) do update set name = excluded.name, description = excluded.description, price = excluded.price,
   compare_at_price = excluded.compare_at_price, is_featured = excluded.is_featured, is_new = excluded.is_new, is_on_sale = excluded.is_on_sale;
 insert into public.product_images (id, shop_id, product_id, url, alt, sort_order) values ('4572508c-9e65-54bc-b303-8b774e3c3c10', 'c1a74320-1a38-5fd0-a576-b44591c05f1a', 'fb3bb789-c5aa-59fe-86df-5201afa497d1', '/shops/kaveri-silks/placeholder.svg', '{"en":"Soft Silk Saree — Mango Butta","ta":"மென் பட்டுப் புடவை — மாங்காய் புட்டா","ml":"സോഫ്റ്റ് സിൽക്ക് സാരി — മാങ്ങ ബുട്ട"}'::jsonb, 0)
-on conflict (id) do nothing;
+on conflict (id) do update set url = excluded.url, alt = excluded.alt, sort_order = excluded.sort_order;
 insert into public.product_variants (id, shop_id, product_id, sku, options, price, sort_order) values ('3c57376b-dd9d-54ca-b930-7fe90e479915', 'c1a74320-1a38-5fd0-a576-b44591c05f1a', 'fb3bb789-c5aa-59fe-86df-5201afa497d1', 'KS-SMB-MUS', '{"colour":"Mustard"}'::jsonb, null, 0)
 on conflict (shop_id, sku) do update set options = excluded.options, price = excluded.price, sort_order = excluded.sort_order;
 insert into public.inventory (variant_id, shop_id, quantity) values ('3c57376b-dd9d-54ca-b930-7fe90e479915', 'c1a74320-1a38-5fd0-a576-b44591c05f1a', 10)
@@ -54,7 +527,7 @@ values ('feee1d7f-ae9f-5e51-948c-c42c48d75b75', 'c1a74320-1a38-5fd0-a576-b44591c
 on conflict (shop_id, slug) do update set name = excluded.name, description = excluded.description, price = excluded.price,
   compare_at_price = excluded.compare_at_price, is_featured = excluded.is_featured, is_new = excluded.is_new, is_on_sale = excluded.is_on_sale;
 insert into public.product_images (id, shop_id, product_id, url, alt, sort_order) values ('ccbda9fc-629f-5197-b099-e768c0873c13', 'c1a74320-1a38-5fd0-a576-b44591c05f1a', 'feee1d7f-ae9f-5e51-948c-c42c48d75b75', '/shops/kaveri-silks/placeholder.svg', '{"en":"Chettinad Cotton Saree","ta":"செட்டிநாடு பருத்திப் புடவை","ml":"ചെട്ടിനാട് കോട്ടൺ സാരി"}'::jsonb, 0)
-on conflict (id) do nothing;
+on conflict (id) do update set url = excluded.url, alt = excluded.alt, sort_order = excluded.sort_order;
 insert into public.product_variants (id, shop_id, product_id, sku, options, price, sort_order) values ('f50fdebb-4279-5dc8-a3e0-f6d63b47e8e5', 'c1a74320-1a38-5fd0-a576-b44591c05f1a', 'feee1d7f-ae9f-5e51-948c-c42c48d75b75', 'KS-CCS-IND', '{"colour":"Indigo"}'::jsonb, null, 0)
 on conflict (shop_id, sku) do update set options = excluded.options, price = excluded.price, sort_order = excluded.sort_order;
 insert into public.inventory (variant_id, shop_id, quantity) values ('f50fdebb-4279-5dc8-a3e0-f6d63b47e8e5', 'c1a74320-1a38-5fd0-a576-b44591c05f1a', 14)
@@ -69,7 +542,7 @@ values ('db5d4b4b-5425-59c0-ba29-e4c5620c6dc6', 'c1a74320-1a38-5fd0-a576-b44591c
 on conflict (shop_id, slug) do update set name = excluded.name, description = excluded.description, price = excluded.price,
   compare_at_price = excluded.compare_at_price, is_featured = excluded.is_featured, is_new = excluded.is_new, is_on_sale = excluded.is_on_sale;
 insert into public.product_images (id, shop_id, product_id, url, alt, sort_order) values ('9147dfb2-2b50-5013-b771-75cc5ae581e4', 'c1a74320-1a38-5fd0-a576-b44591c05f1a', 'db5d4b4b-5425-59c0-ba29-e4c5620c6dc6', '/shops/kaveri-silks/placeholder.svg', '{"en":"Kerala Kasavu Set Saree","ta":"கேரள கசவு செட் புடவை","ml":"കേരള കസവ് സെറ്റ് സാരി"}'::jsonb, 0)
-on conflict (id) do nothing;
+on conflict (id) do update set url = excluded.url, alt = excluded.alt, sort_order = excluded.sort_order;
 insert into public.product_variants (id, shop_id, product_id, sku, options, price, sort_order) values ('fc0b0f4e-b290-5796-9694-0b2442dca09a', 'c1a74320-1a38-5fd0-a576-b44591c05f1a', 'db5d4b4b-5425-59c0-ba29-e4c5620c6dc6', 'KS-KKS-OWH', '{"colour":"Off-white"}'::jsonb, null, 0)
 on conflict (shop_id, sku) do update set options = excluded.options, price = excluded.price, sort_order = excluded.sort_order;
 insert into public.inventory (variant_id, shop_id, quantity) values ('fc0b0f4e-b290-5796-9694-0b2442dca09a', 'c1a74320-1a38-5fd0-a576-b44591c05f1a', 12)
@@ -80,7 +553,7 @@ values ('8fbd24ee-01f9-53ff-b5bc-379901abd518', 'c1a74320-1a38-5fd0-a576-b44591c
 on conflict (shop_id, slug) do update set name = excluded.name, description = excluded.description, price = excluded.price,
   compare_at_price = excluded.compare_at_price, is_featured = excluded.is_featured, is_new = excluded.is_new, is_on_sale = excluded.is_on_sale;
 insert into public.product_images (id, shop_id, product_id, url, alt, sort_order) values ('08a3fa56-db26-5dbc-8b8b-6b2ffbcd867a', 'c1a74320-1a38-5fd0-a576-b44591c05f1a', '8fbd24ee-01f9-53ff-b5bc-379901abd518', '/shops/kaveri-silks/placeholder.svg', '{"en":"Men''s Cotton Kurta","ta":"ஆண்கள் பருத்தி குர்தா","ml":"പുരുഷന്മാരുടെ കോട്ടൺ കുർത്ത"}'::jsonb, 0)
-on conflict (id) do nothing;
+on conflict (id) do update set url = excluded.url, alt = excluded.alt, sort_order = excluded.sort_order;
 insert into public.product_variants (id, shop_id, product_id, sku, options, price, sort_order) values ('912db194-2a33-56f7-9a0e-640b275c9e4a', 'c1a74320-1a38-5fd0-a576-b44591c05f1a', '8fbd24ee-01f9-53ff-b5bc-379901abd518', 'KS-MCK-WHT-S', '{"size":"S","colour":"White"}'::jsonb, null, 0)
 on conflict (shop_id, sku) do update set options = excluded.options, price = excluded.price, sort_order = excluded.sort_order;
 insert into public.inventory (variant_id, shop_id, quantity) values ('912db194-2a33-56f7-9a0e-640b275c9e4a', 'c1a74320-1a38-5fd0-a576-b44591c05f1a', 5)
@@ -103,7 +576,7 @@ values ('680024cf-cc01-5969-a619-643a83cffcf3', 'c1a74320-1a38-5fd0-a576-b44591c
 on conflict (shop_id, slug) do update set name = excluded.name, description = excluded.description, price = excluded.price,
   compare_at_price = excluded.compare_at_price, is_featured = excluded.is_featured, is_new = excluded.is_new, is_on_sale = excluded.is_on_sale;
 insert into public.product_images (id, shop_id, product_id, url, alt, sort_order) values ('6c26213c-3beb-5047-817f-ee39e4f77e44', 'c1a74320-1a38-5fd0-a576-b44591c05f1a', '680024cf-cc01-5969-a619-643a83cffcf3', '/shops/kaveri-silks/placeholder.svg', '{"en":"Women''s Anarkali Kurta","ta":"பெண்கள் அனார்கலி குர்தா","ml":"സ്ത്രീകളുടെ അനാർക്കലി കുർത്ത"}'::jsonb, 0)
-on conflict (id) do nothing;
+on conflict (id) do update set url = excluded.url, alt = excluded.alt, sort_order = excluded.sort_order;
 insert into public.product_variants (id, shop_id, product_id, sku, options, price, sort_order) values ('e388e10e-006b-5b4d-bd69-936b0a61e181', 'c1a74320-1a38-5fd0-a576-b44591c05f1a', '680024cf-cc01-5969-a619-643a83cffcf3', 'KS-WAK-TEA-S', '{"size":"S","colour":"Teal"}'::jsonb, null, 0)
 on conflict (shop_id, sku) do update set options = excluded.options, price = excluded.price, sort_order = excluded.sort_order;
 insert into public.inventory (variant_id, shop_id, quantity) values ('e388e10e-006b-5b4d-bd69-936b0a61e181', 'c1a74320-1a38-5fd0-a576-b44591c05f1a', 3)
@@ -122,7 +595,7 @@ values ('485dd89a-e7d1-5f92-8584-ad3ae5796a19', 'c1a74320-1a38-5fd0-a576-b44591c
 on conflict (shop_id, slug) do update set name = excluded.name, description = excluded.description, price = excluded.price,
   compare_at_price = excluded.compare_at_price, is_featured = excluded.is_featured, is_new = excluded.is_new, is_on_sale = excluded.is_on_sale;
 insert into public.product_images (id, shop_id, product_id, url, alt, sort_order) values ('1bda87d4-d590-5da3-b11c-fcdbcfc9105a', 'c1a74320-1a38-5fd0-a576-b44591c05f1a', '485dd89a-e7d1-5f92-8584-ad3ae5796a19', '/shops/kaveri-silks/placeholder.svg', '{"en":"Pure Cotton Veshti — Zari Border","ta":"தூய பருத்தி வேட்டி — ஜரி பார்டர்","ml":"ശുദ്ധ കോട്ടൺ മുണ്ട് — സരി ബോർഡർ"}'::jsonb, 0)
-on conflict (id) do nothing;
+on conflict (id) do update set url = excluded.url, alt = excluded.alt, sort_order = excluded.sort_order;
 insert into public.product_variants (id, shop_id, product_id, sku, options, price, sort_order) values ('83a26046-ff9e-5c0e-a52c-c58638827412', 'c1a74320-1a38-5fd0-a576-b44591c05f1a', '485dd89a-e7d1-5f92-8584-ad3ae5796a19', 'KS-CVZ-2M', '{"length":"2 m"}'::jsonb, null, 0)
 on conflict (shop_id, sku) do update set options = excluded.options, price = excluded.price, sort_order = excluded.sort_order;
 insert into public.inventory (variant_id, shop_id, quantity) values ('83a26046-ff9e-5c0e-a52c-c58638827412', 'c1a74320-1a38-5fd0-a576-b44591c05f1a', 25)
@@ -137,7 +610,7 @@ values ('a2643d4f-b839-5a19-8dce-55cb3d0e80b3', 'c1a74320-1a38-5fd0-a576-b44591c
 on conflict (shop_id, slug) do update set name = excluded.name, description = excluded.description, price = excluded.price,
   compare_at_price = excluded.compare_at_price, is_featured = excluded.is_featured, is_new = excluded.is_new, is_on_sale = excluded.is_on_sale;
 insert into public.product_images (id, shop_id, product_id, url, alt, sort_order) values ('27b61e80-3f92-5542-a025-e5060109b76a', 'c1a74320-1a38-5fd0-a576-b44591c05f1a', 'a2643d4f-b839-5a19-8dce-55cb3d0e80b3', '/shops/kaveri-silks/placeholder.svg', '{"en":"Silk Dhoti & Angavastram Set","ta":"பட்டு வேட்டி & அங்கவஸ்திரம் செட்","ml":"പട്ട് മുണ്ട് & മേൽമുണ്ട് സെറ്റ്"}'::jsonb, 0)
-on conflict (id) do nothing;
+on conflict (id) do update set url = excluded.url, alt = excluded.alt, sort_order = excluded.sort_order;
 insert into public.product_variants (id, shop_id, product_id, sku, options, price, sort_order) values ('ee8707d8-cb05-5a2d-8a5a-d4c485f0c7a4', 'c1a74320-1a38-5fd0-a576-b44591c05f1a', 'a2643d4f-b839-5a19-8dce-55cb3d0e80b3', 'KS-SDA-CRM', '{"colour":"Cream"}'::jsonb, null, 0)
 on conflict (shop_id, sku) do update set options = excluded.options, price = excluded.price, sort_order = excluded.sort_order;
 insert into public.inventory (variant_id, shop_id, quantity) values ('ee8707d8-cb05-5a2d-8a5a-d4c485f0c7a4', 'c1a74320-1a38-5fd0-a576-b44591c05f1a', 5)
@@ -149,7 +622,771 @@ on conflict (shop_id, code) do update set description = excluded.description, di
   min_order = excluded.min_order, max_discount = excluded.max_discount, is_public = excluded.is_public;
 insert into public.banners (id, shop_id, placement, title, subtitle, image_url, link_url, sort_order)
 values ('d11ae118-7ff4-5c69-a8b2-1a1983469ea9', 'c1a74320-1a38-5fd0-a576-b44591c05f1a', 'hero', '{"en":"The Wedding Silk Edit","ta":"திருமணப் பட்டுத் தொகுப்பு","ml":"വിവാഹ പട്ടുശേഖരം"}'::jsonb, '{"en":"Handwoven in Kanchipuram, delivered across India","ta":"காஞ்சிபுரத்தில் கைத்தறியில் நெய்யப்பட்டு, இந்தியா முழுவதும் டெலிவரி","ml":"കാഞ്ചീപുരത്ത് കൈത്തറിയിൽ നെയ്തത്, ഇന്ത്യയിലുടനീളം ഡെലിവറി"}'::jsonb, '/shops/kaveri-silks/hero.svg', '/products?category=silk-sarees', 0)
-on conflict (id) do update set title = excluded.title, subtitle = excluded.subtitle, link_url = excluded.link_url;
+on conflict (id) do update set title = excluded.title, subtitle = excluded.subtitle, image_url = excluded.image_url, link_url = excluded.link_url;
+
+-- ── maison-noir ─────────────────────────────────────────────────
+insert into public.shops (id, slug, status, config) values ('ab3b6b2d-665e-52a6-a291-c559f77339c7', 'maison-noir', 'active', '{"schemaVersion":1,"slug":"maison-noir","name":{"en":"Maison Noir"},"tagline":{"en":"Considered clothing and accessories, made to last"},"branding":{"logoUrl":"/shops/maison-noir/logo.svg","faviconUrl":"/shops/maison-noir/favicon.svg"},"theme":{"colors":{"primary":"#18181b","primaryContrast":"#ffffff","accent":"#9f1239","accentContrast":"#ffffff","background":"#ffffff","surface":"#f5f5f4","text":"#18181b","textMuted":"#57534e","border":"#e7e5e4","success":"#15803d","warning":"#b45309","danger":"#dc2626"},"radius":"0","fonts":{"heading":"Playfair Display","body":"Nunito Sans","googleFontsHref":"https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,500;0,600;0,700;1,500&family=Nunito+Sans:wght@400;600;700&display=swap"}},"i18n":{"defaultLanguage":"en","enabledLanguages":["en","ta","ml"]},"contact":{"phone":"+91 90000 00014","email":"studio@maison-noir.example","whatsapp":"919000000014","address":{"en":"3 Khader Nawaz Khan Road, Nungambakkam, Chennai, Tamil Nadu 600006"},"hours":{"en":"Tue–Sun, 11 am – 8 pm"},"geo":{"lat":13.0569,"lng":80.2425}},"social":{"instagram":"https://instagram.com/maison-noir.example"},"payments":{"razorpay":{"keyId":"","mode":"test"}},"shipping":{"currency":"INR","freeShippingThreshold":299900,"options":[{"id":"standard","label":{"en":"Standard delivery"},"fee":14900,"freeAboveThreshold":true,"etaDays":{"min":3,"max":6}},{"id":"express","label":{"en":"Express delivery"},"fee":29900,"freeAboveThreshold":false,"etaDays":{"min":1,"max":2}}],"serviceablePincodes":null},"layout":{"preset":"modern-editorial"},"features":{"reviews":true,"wishlist":true,"bulkQuote":false,"deliveryZoneCheck":false},"auth":{"methods":{"emailPassword":true,"whatsappOtp":true},"guestCheckout":false},"storefront":{"showFooterCredit":true},"seo":{"title":{"en":"Maison Noir — contemporary fashion"},"description":{"en":"Dresses, outerwear, denim and accessories in a considered, editorial edit. Free delivery above ₹2,999."}}}'::jsonb)
+on conflict (slug) do update set config = excluded.config, status = excluded.status;
+
+insert into public.shop_secrets (shop_id, whatsapp) values ('ab3b6b2d-665e-52a6-a291-c559f77339c7', '{"provider":"log"}'::jsonb)
+on conflict (shop_id) do nothing;
+
+insert into public.categories (id, shop_id, parent_id, slug, name, image_url, sort_order) values ('b810eb3b-1477-5c45-aad8-8627ef83567c', 'ab3b6b2d-665e-52a6-a291-c559f77339c7', null, 'women', '{"en":"Women"}'::jsonb, 'https://images.unsplash.com/photo-1539109136881-3be0616acf4b?auto=format&fit=crop', 0)
+on conflict (shop_id, slug) do update set name = excluded.name, parent_id = excluded.parent_id, image_url = excluded.image_url, sort_order = excluded.sort_order;
+insert into public.categories (id, shop_id, parent_id, slug, name, image_url, sort_order) values ('27f79c6f-251f-582d-accc-39cf6883b56f', 'ab3b6b2d-665e-52a6-a291-c559f77339c7', null, 'men', '{"en":"Men"}'::jsonb, 'https://images.unsplash.com/photo-1521572163474-6864f9cf17ab?auto=format&fit=crop', 1)
+on conflict (shop_id, slug) do update set name = excluded.name, parent_id = excluded.parent_id, image_url = excluded.image_url, sort_order = excluded.sort_order;
+insert into public.categories (id, shop_id, parent_id, slug, name, image_url, sort_order) values ('d3746c68-6c7b-56c0-a560-8a100b93a771', 'ab3b6b2d-665e-52a6-a291-c559f77339c7', null, 'outerwear', '{"en":"Outerwear"}'::jsonb, 'https://images.unsplash.com/photo-1485968579580-b6d095142e6e?auto=format&fit=crop', 2)
+on conflict (shop_id, slug) do update set name = excluded.name, parent_id = excluded.parent_id, image_url = excluded.image_url, sort_order = excluded.sort_order;
+insert into public.categories (id, shop_id, parent_id, slug, name, image_url, sort_order) values ('7a399bb4-7a14-52bc-97b4-0a16f449cbf4', 'ab3b6b2d-665e-52a6-a291-c559f77339c7', null, 'accessories', '{"en":"Accessories"}'::jsonb, 'https://images.unsplash.com/photo-1584917865442-de89df76afd3?auto=format&fit=crop', 3)
+on conflict (shop_id, slug) do update set name = excluded.name, parent_id = excluded.parent_id, image_url = excluded.image_url, sort_order = excluded.sort_order;
+insert into public.categories (id, shop_id, parent_id, slug, name, image_url, sort_order) values ('1ec86cb5-c403-5f62-ac13-01628d4fead6', 'ab3b6b2d-665e-52a6-a291-c559f77339c7', null, 'footwear', '{"en":"Footwear"}'::jsonb, 'https://images.unsplash.com/photo-1543163521-1bf539c55dd2?auto=format&fit=crop', 4)
+on conflict (shop_id, slug) do update set name = excluded.name, parent_id = excluded.parent_id, image_url = excluded.image_url, sort_order = excluded.sort_order;
+
+insert into public.products (id, shop_id, category_id, slug, name, description, price, compare_at_price, is_featured, is_new, is_on_sale)
+values ('8e22b3a7-569e-51ef-b0c1-09766bf234bd', 'ab3b6b2d-665e-52a6-a291-c559f77339c7', 'b810eb3b-1477-5c45-aad8-8627ef83567c', 'floral-wrap-midi-dress', '{"en":"Floral Wrap Midi Dress"}'::jsonb, '{"en":"A fluid wrap silhouette in a soft floral print, with a tie waist and flutter sleeves."}'::jsonb, 349000, null, true, true, false)
+on conflict (shop_id, slug) do update set name = excluded.name, description = excluded.description, price = excluded.price,
+  compare_at_price = excluded.compare_at_price, is_featured = excluded.is_featured, is_new = excluded.is_new, is_on_sale = excluded.is_on_sale;
+insert into public.product_images (id, shop_id, product_id, url, alt, sort_order) values ('4d5720eb-beaa-5de6-a273-2365cd5e14e9', 'ab3b6b2d-665e-52a6-a291-c559f77339c7', '8e22b3a7-569e-51ef-b0c1-09766bf234bd', 'https://images.unsplash.com/photo-1496747611176-843222e1e57c?auto=format&fit=crop', '{"en":"Floral Wrap Midi Dress"}'::jsonb, 0)
+on conflict (id) do update set url = excluded.url, alt = excluded.alt, sort_order = excluded.sort_order;
+insert into public.product_images (id, shop_id, product_id, url, alt, sort_order) values ('3d5cbda4-0d08-5d64-b8fd-1e1996a300f5', 'ab3b6b2d-665e-52a6-a291-c559f77339c7', '8e22b3a7-569e-51ef-b0c1-09766bf234bd', 'https://images.unsplash.com/photo-1515886657613-9f3515b0c78f?auto=format&fit=crop', '{"en":"Floral Wrap Midi Dress"}'::jsonb, 1)
+on conflict (id) do update set url = excluded.url, alt = excluded.alt, sort_order = excluded.sort_order;
+insert into public.product_variants (id, shop_id, product_id, sku, options, price, sort_order) values ('8ec9267a-6a98-5151-8fcc-89377837ccaf', 'ab3b6b2d-665e-52a6-a291-c559f77339c7', '8e22b3a7-569e-51ef-b0c1-09766bf234bd', 'MN-FWD-XS', '{"size":"XS"}'::jsonb, null, 0)
+on conflict (shop_id, sku) do update set options = excluded.options, price = excluded.price, sort_order = excluded.sort_order;
+insert into public.inventory (variant_id, shop_id, quantity) values ('8ec9267a-6a98-5151-8fcc-89377837ccaf', 'ab3b6b2d-665e-52a6-a291-c559f77339c7', 4)
+on conflict (variant_id) do update set quantity = excluded.quantity;
+insert into public.product_variants (id, shop_id, product_id, sku, options, price, sort_order) values ('56164d53-4346-5757-9d82-5c25b79c4521', 'ab3b6b2d-665e-52a6-a291-c559f77339c7', '8e22b3a7-569e-51ef-b0c1-09766bf234bd', 'MN-FWD-S', '{"size":"S"}'::jsonb, null, 1)
+on conflict (shop_id, sku) do update set options = excluded.options, price = excluded.price, sort_order = excluded.sort_order;
+insert into public.inventory (variant_id, shop_id, quantity) values ('56164d53-4346-5757-9d82-5c25b79c4521', 'ab3b6b2d-665e-52a6-a291-c559f77339c7', 8)
+on conflict (variant_id) do update set quantity = excluded.quantity;
+insert into public.product_variants (id, shop_id, product_id, sku, options, price, sort_order) values ('aa7c4c5a-c781-5881-b050-2da5f99097c0', 'ab3b6b2d-665e-52a6-a291-c559f77339c7', '8e22b3a7-569e-51ef-b0c1-09766bf234bd', 'MN-FWD-M', '{"size":"M"}'::jsonb, null, 2)
+on conflict (shop_id, sku) do update set options = excluded.options, price = excluded.price, sort_order = excluded.sort_order;
+insert into public.inventory (variant_id, shop_id, quantity) values ('aa7c4c5a-c781-5881-b050-2da5f99097c0', 'ab3b6b2d-665e-52a6-a291-c559f77339c7', 10)
+on conflict (variant_id) do update set quantity = excluded.quantity;
+insert into public.product_variants (id, shop_id, product_id, sku, options, price, sort_order) values ('c407cfde-b049-5503-87e1-ac6b2b1bae6d', 'ab3b6b2d-665e-52a6-a291-c559f77339c7', '8e22b3a7-569e-51ef-b0c1-09766bf234bd', 'MN-FWD-L', '{"size":"L"}'::jsonb, null, 3)
+on conflict (shop_id, sku) do update set options = excluded.options, price = excluded.price, sort_order = excluded.sort_order;
+insert into public.inventory (variant_id, shop_id, quantity) values ('c407cfde-b049-5503-87e1-ac6b2b1bae6d', 'ab3b6b2d-665e-52a6-a291-c559f77339c7', 3)
+on conflict (variant_id) do update set quantity = excluded.quantity;
+
+insert into public.products (id, shop_id, category_id, slug, name, description, price, compare_at_price, is_featured, is_new, is_on_sale)
+values ('6b78adf7-43a2-53d5-87cd-f8fcf1ba7ae9', 'ab3b6b2d-665e-52a6-a291-c559f77339c7', 'd3746c68-6c7b-56c0-a560-8a100b93a771', 'tailored-wool-blend-coat', '{"en":"Tailored Wool-Blend Coat"}'::jsonb, '{"en":"A longline coat in a heritage check, cut with sharp shoulders and a relaxed body."}'::jsonb, 899000, null, true, false, false)
+on conflict (shop_id, slug) do update set name = excluded.name, description = excluded.description, price = excluded.price,
+  compare_at_price = excluded.compare_at_price, is_featured = excluded.is_featured, is_new = excluded.is_new, is_on_sale = excluded.is_on_sale;
+insert into public.product_images (id, shop_id, product_id, url, alt, sort_order) values ('06fb9107-b070-5c17-9865-a39e2d4c9b2a', 'ab3b6b2d-665e-52a6-a291-c559f77339c7', '6b78adf7-43a2-53d5-87cd-f8fcf1ba7ae9', 'https://images.unsplash.com/photo-1485968579580-b6d095142e6e?auto=format&fit=crop', '{"en":"Tailored Wool-Blend Coat"}'::jsonb, 0)
+on conflict (id) do update set url = excluded.url, alt = excluded.alt, sort_order = excluded.sort_order;
+insert into public.product_images (id, shop_id, product_id, url, alt, sort_order) values ('641caef5-31e2-5b90-88b6-30d2b7457d93', 'ab3b6b2d-665e-52a6-a291-c559f77339c7', '6b78adf7-43a2-53d5-87cd-f8fcf1ba7ae9', 'https://images.unsplash.com/photo-1445205170230-053b83016050?auto=format&fit=crop', '{"en":"Tailored Wool-Blend Coat"}'::jsonb, 1)
+on conflict (id) do update set url = excluded.url, alt = excluded.alt, sort_order = excluded.sort_order;
+insert into public.product_variants (id, shop_id, product_id, sku, options, price, sort_order) values ('f7e2b743-54ea-5383-b457-cfa21834a1c3', 'ab3b6b2d-665e-52a6-a291-c559f77339c7', '6b78adf7-43a2-53d5-87cd-f8fcf1ba7ae9', 'MN-TWC-S', '{"size":"S"}'::jsonb, null, 0)
+on conflict (shop_id, sku) do update set options = excluded.options, price = excluded.price, sort_order = excluded.sort_order;
+insert into public.inventory (variant_id, shop_id, quantity) values ('f7e2b743-54ea-5383-b457-cfa21834a1c3', 'ab3b6b2d-665e-52a6-a291-c559f77339c7', 5)
+on conflict (variant_id) do update set quantity = excluded.quantity;
+insert into public.product_variants (id, shop_id, product_id, sku, options, price, sort_order) values ('e0ab1eea-298e-5ab5-8898-8948f58b8496', 'ab3b6b2d-665e-52a6-a291-c559f77339c7', '6b78adf7-43a2-53d5-87cd-f8fcf1ba7ae9', 'MN-TWC-M', '{"size":"M"}'::jsonb, null, 1)
+on conflict (shop_id, sku) do update set options = excluded.options, price = excluded.price, sort_order = excluded.sort_order;
+insert into public.inventory (variant_id, shop_id, quantity) values ('e0ab1eea-298e-5ab5-8898-8948f58b8496', 'ab3b6b2d-665e-52a6-a291-c559f77339c7', 5)
+on conflict (variant_id) do update set quantity = excluded.quantity;
+insert into public.product_variants (id, shop_id, product_id, sku, options, price, sort_order) values ('e7c07b67-9e0a-5c27-b925-e758368f583f', 'ab3b6b2d-665e-52a6-a291-c559f77339c7', '6b78adf7-43a2-53d5-87cd-f8fcf1ba7ae9', 'MN-TWC-L', '{"size":"L"}'::jsonb, null, 2)
+on conflict (shop_id, sku) do update set options = excluded.options, price = excluded.price, sort_order = excluded.sort_order;
+insert into public.inventory (variant_id, shop_id, quantity) values ('e7c07b67-9e0a-5c27-b925-e758368f583f', 'ab3b6b2d-665e-52a6-a291-c559f77339c7', 5)
+on conflict (variant_id) do update set quantity = excluded.quantity;
+
+insert into public.products (id, shop_id, category_id, slug, name, description, price, compare_at_price, is_featured, is_new, is_on_sale)
+values ('7681df4f-dc71-5ad9-88b8-f1760a51c13d', 'ab3b6b2d-665e-52a6-a291-c559f77339c7', 'b810eb3b-1477-5c45-aad8-8627ef83567c', 'knit-fringe-poncho', '{"en":"Knit Fringe Poncho"}'::jsonb, '{"en":"Hand-finished open knit with a fringed hem. One size, endlessly layerable."}'::jsonb, 279000, null, false, false, false)
+on conflict (shop_id, slug) do update set name = excluded.name, description = excluded.description, price = excluded.price,
+  compare_at_price = excluded.compare_at_price, is_featured = excluded.is_featured, is_new = excluded.is_new, is_on_sale = excluded.is_on_sale;
+insert into public.product_images (id, shop_id, product_id, url, alt, sort_order) values ('3cc59264-b7fc-5dad-ae46-3e011e60c04c', 'ab3b6b2d-665e-52a6-a291-c559f77339c7', '7681df4f-dc71-5ad9-88b8-f1760a51c13d', 'https://images.unsplash.com/photo-1434389677669-e08b4cac3105?auto=format&fit=crop', '{"en":"Knit Fringe Poncho"}'::jsonb, 0)
+on conflict (id) do update set url = excluded.url, alt = excluded.alt, sort_order = excluded.sort_order;
+insert into public.product_images (id, shop_id, product_id, url, alt, sort_order) values ('f080bc19-060d-58be-bf38-3b9f931346fd', 'ab3b6b2d-665e-52a6-a291-c559f77339c7', '7681df4f-dc71-5ad9-88b8-f1760a51c13d', 'https://images.unsplash.com/photo-1490481651871-ab68de25d43d?auto=format&fit=crop', '{"en":"Knit Fringe Poncho"}'::jsonb, 1)
+on conflict (id) do update set url = excluded.url, alt = excluded.alt, sort_order = excluded.sort_order;
+insert into public.product_variants (id, shop_id, product_id, sku, options, price, sort_order) values ('43dff60c-b248-53c2-ba37-86a64462e13e', 'ab3b6b2d-665e-52a6-a291-c559f77339c7', '7681df4f-dc71-5ad9-88b8-f1760a51c13d', 'MN-KFP-OS', '{"size":"One size"}'::jsonb, null, 0)
+on conflict (shop_id, sku) do update set options = excluded.options, price = excluded.price, sort_order = excluded.sort_order;
+insert into public.inventory (variant_id, shop_id, quantity) values ('43dff60c-b248-53c2-ba37-86a64462e13e', 'ab3b6b2d-665e-52a6-a291-c559f77339c7', 12)
+on conflict (variant_id) do update set quantity = excluded.quantity;
+
+insert into public.products (id, shop_id, category_id, slug, name, description, price, compare_at_price, is_featured, is_new, is_on_sale)
+values ('3108b92a-326a-552a-bd26-9fd3f8990421', 'ab3b6b2d-665e-52a6-a291-c559f77339c7', '27f79c6f-251f-582d-accc-39cf6883b56f', 'essential-white-tee', '{"en":"Essential Organic Tee"}'::jsonb, '{"en":"Heavyweight organic cotton with a clean crew neck. The one you will reach for every day."}'::jsonb, 119000, null, false, false, false)
+on conflict (shop_id, slug) do update set name = excluded.name, description = excluded.description, price = excluded.price,
+  compare_at_price = excluded.compare_at_price, is_featured = excluded.is_featured, is_new = excluded.is_new, is_on_sale = excluded.is_on_sale;
+insert into public.product_images (id, shop_id, product_id, url, alt, sort_order) values ('690c4904-82d9-526b-b791-cde80651444e', 'ab3b6b2d-665e-52a6-a291-c559f77339c7', '3108b92a-326a-552a-bd26-9fd3f8990421', 'https://images.unsplash.com/photo-1521572163474-6864f9cf17ab?auto=format&fit=crop', '{"en":"Essential Organic Tee"}'::jsonb, 0)
+on conflict (id) do update set url = excluded.url, alt = excluded.alt, sort_order = excluded.sort_order;
+insert into public.product_images (id, shop_id, product_id, url, alt, sort_order) values ('63627873-5622-5304-8f96-2f0ac9b1de76', 'ab3b6b2d-665e-52a6-a291-c559f77339c7', '3108b92a-326a-552a-bd26-9fd3f8990421', 'https://images.unsplash.com/photo-1503342217505-b0a15ec3261c?auto=format&fit=crop', '{"en":"Essential Organic Tee"}'::jsonb, 1)
+on conflict (id) do update set url = excluded.url, alt = excluded.alt, sort_order = excluded.sort_order;
+insert into public.product_variants (id, shop_id, product_id, sku, options, price, sort_order) values ('7cb91a29-5eb3-525a-a746-43e74ded7b4c', 'ab3b6b2d-665e-52a6-a291-c559f77339c7', '3108b92a-326a-552a-bd26-9fd3f8990421', 'MN-EWT-S', '{"size":"S"}'::jsonb, null, 0)
+on conflict (shop_id, sku) do update set options = excluded.options, price = excluded.price, sort_order = excluded.sort_order;
+insert into public.inventory (variant_id, shop_id, quantity) values ('7cb91a29-5eb3-525a-a746-43e74ded7b4c', 'ab3b6b2d-665e-52a6-a291-c559f77339c7', 25)
+on conflict (variant_id) do update set quantity = excluded.quantity;
+insert into public.product_variants (id, shop_id, product_id, sku, options, price, sort_order) values ('7f4cbb3a-453e-526f-a1c4-eaf9b83484e9', 'ab3b6b2d-665e-52a6-a291-c559f77339c7', '3108b92a-326a-552a-bd26-9fd3f8990421', 'MN-EWT-M', '{"size":"M"}'::jsonb, null, 1)
+on conflict (shop_id, sku) do update set options = excluded.options, price = excluded.price, sort_order = excluded.sort_order;
+insert into public.inventory (variant_id, shop_id, quantity) values ('7f4cbb3a-453e-526f-a1c4-eaf9b83484e9', 'ab3b6b2d-665e-52a6-a291-c559f77339c7', 25)
+on conflict (variant_id) do update set quantity = excluded.quantity;
+insert into public.product_variants (id, shop_id, product_id, sku, options, price, sort_order) values ('c92d113e-de6b-5446-ba2b-e7bbe687090c', 'ab3b6b2d-665e-52a6-a291-c559f77339c7', '3108b92a-326a-552a-bd26-9fd3f8990421', 'MN-EWT-L', '{"size":"L"}'::jsonb, null, 2)
+on conflict (shop_id, sku) do update set options = excluded.options, price = excluded.price, sort_order = excluded.sort_order;
+insert into public.inventory (variant_id, shop_id, quantity) values ('c92d113e-de6b-5446-ba2b-e7bbe687090c', 'ab3b6b2d-665e-52a6-a291-c559f77339c7', 25)
+on conflict (variant_id) do update set quantity = excluded.quantity;
+insert into public.product_variants (id, shop_id, product_id, sku, options, price, sort_order) values ('d7a43d8f-1a57-57b9-beec-b6488d7d3f4e', 'ab3b6b2d-665e-52a6-a291-c559f77339c7', '3108b92a-326a-552a-bd26-9fd3f8990421', 'MN-EWT-XL', '{"size":"XL"}'::jsonb, null, 3)
+on conflict (shop_id, sku) do update set options = excluded.options, price = excluded.price, sort_order = excluded.sort_order;
+insert into public.inventory (variant_id, shop_id, quantity) values ('d7a43d8f-1a57-57b9-beec-b6488d7d3f4e', 'ab3b6b2d-665e-52a6-a291-c559f77339c7', 25)
+on conflict (variant_id) do update set quantity = excluded.quantity;
+
+insert into public.products (id, shop_id, category_id, slug, name, description, price, compare_at_price, is_featured, is_new, is_on_sale)
+values ('d947aaa6-8d13-552b-b14c-0a69faac9dd0', 'ab3b6b2d-665e-52a6-a291-c559f77339c7', '27f79c6f-251f-582d-accc-39cf6883b56f', 'lucky-cat-graphic-tee', '{"en":"Lucky Cat Graphic Tee"}'::jsonb, '{"en":"Soft-washed cotton tee with a screen-printed graphic. Relaxed fit."}'::jsonb, 139000, null, false, false, false)
+on conflict (shop_id, slug) do update set name = excluded.name, description = excluded.description, price = excluded.price,
+  compare_at_price = excluded.compare_at_price, is_featured = excluded.is_featured, is_new = excluded.is_new, is_on_sale = excluded.is_on_sale;
+insert into public.product_images (id, shop_id, product_id, url, alt, sort_order) values ('65e248e4-84f3-53b2-98e8-6be0c90dee11', 'ab3b6b2d-665e-52a6-a291-c559f77339c7', 'd947aaa6-8d13-552b-b14c-0a69faac9dd0', 'https://images.unsplash.com/photo-1576566588028-4147f3842f27?auto=format&fit=crop', '{"en":"Lucky Cat Graphic Tee"}'::jsonb, 0)
+on conflict (id) do update set url = excluded.url, alt = excluded.alt, sort_order = excluded.sort_order;
+insert into public.product_variants (id, shop_id, product_id, sku, options, price, sort_order) values ('33dd51fa-7785-55e7-aa3c-be1c537fd083', 'ab3b6b2d-665e-52a6-a291-c559f77339c7', 'd947aaa6-8d13-552b-b14c-0a69faac9dd0', 'MN-LCT-S', '{"size":"S"}'::jsonb, null, 0)
+on conflict (shop_id, sku) do update set options = excluded.options, price = excluded.price, sort_order = excluded.sort_order;
+insert into public.inventory (variant_id, shop_id, quantity) values ('33dd51fa-7785-55e7-aa3c-be1c537fd083', 'ab3b6b2d-665e-52a6-a291-c559f77339c7', 14)
+on conflict (variant_id) do update set quantity = excluded.quantity;
+insert into public.product_variants (id, shop_id, product_id, sku, options, price, sort_order) values ('a1879b27-e120-546a-820c-cb0d62525bd5', 'ab3b6b2d-665e-52a6-a291-c559f77339c7', 'd947aaa6-8d13-552b-b14c-0a69faac9dd0', 'MN-LCT-M', '{"size":"M"}'::jsonb, null, 1)
+on conflict (shop_id, sku) do update set options = excluded.options, price = excluded.price, sort_order = excluded.sort_order;
+insert into public.inventory (variant_id, shop_id, quantity) values ('a1879b27-e120-546a-820c-cb0d62525bd5', 'ab3b6b2d-665e-52a6-a291-c559f77339c7', 14)
+on conflict (variant_id) do update set quantity = excluded.quantity;
+insert into public.product_variants (id, shop_id, product_id, sku, options, price, sort_order) values ('7c0646b1-62d9-52c6-9fcb-fe5cca09445f', 'ab3b6b2d-665e-52a6-a291-c559f77339c7', 'd947aaa6-8d13-552b-b14c-0a69faac9dd0', 'MN-LCT-L', '{"size":"L"}'::jsonb, null, 2)
+on conflict (shop_id, sku) do update set options = excluded.options, price = excluded.price, sort_order = excluded.sort_order;
+insert into public.inventory (variant_id, shop_id, quantity) values ('7c0646b1-62d9-52c6-9fcb-fe5cca09445f', 'ab3b6b2d-665e-52a6-a291-c559f77339c7', 14)
+on conflict (variant_id) do update set quantity = excluded.quantity;
+
+insert into public.products (id, shop_id, category_id, slug, name, description, price, compare_at_price, is_featured, is_new, is_on_sale)
+values ('817a9321-4f39-5f87-8594-fafcd6590832', 'ab3b6b2d-665e-52a6-a291-c559f77339c7', 'd3746c68-6c7b-56c0-a560-8a100b93a771', 'leather-biker-jacket', '{"en":"Leather Biker Jacket"}'::jsonb, '{"en":"Buttery lambskin with an asymmetric zip, quilted shoulders and silver hardware."}'::jsonb, 999000, 1299000, true, false, true)
+on conflict (shop_id, slug) do update set name = excluded.name, description = excluded.description, price = excluded.price,
+  compare_at_price = excluded.compare_at_price, is_featured = excluded.is_featured, is_new = excluded.is_new, is_on_sale = excluded.is_on_sale;
+insert into public.product_images (id, shop_id, product_id, url, alt, sort_order) values ('0ee0a3e4-3aeb-5e28-99ee-161d65538105', 'ab3b6b2d-665e-52a6-a291-c559f77339c7', '817a9321-4f39-5f87-8594-fafcd6590832', 'https://images.unsplash.com/photo-1551028719-00167b16eac5?auto=format&fit=crop', '{"en":"Leather Biker Jacket"}'::jsonb, 0)
+on conflict (id) do update set url = excluded.url, alt = excluded.alt, sort_order = excluded.sort_order;
+insert into public.product_images (id, shop_id, product_id, url, alt, sort_order) values ('4cc677ca-7d9b-5f3d-a90c-3bea8ef525aa', 'ab3b6b2d-665e-52a6-a291-c559f77339c7', '817a9321-4f39-5f87-8594-fafcd6590832', 'https://images.unsplash.com/photo-1529139574466-a303027c1d8b?auto=format&fit=crop', '{"en":"Leather Biker Jacket"}'::jsonb, 1)
+on conflict (id) do update set url = excluded.url, alt = excluded.alt, sort_order = excluded.sort_order;
+insert into public.product_variants (id, shop_id, product_id, sku, options, price, sort_order) values ('9dc936fb-ca76-59ee-9caf-28a1f39830d7', 'ab3b6b2d-665e-52a6-a291-c559f77339c7', '817a9321-4f39-5f87-8594-fafcd6590832', 'MN-LBJ-S', '{"size":"S"}'::jsonb, null, 0)
+on conflict (shop_id, sku) do update set options = excluded.options, price = excluded.price, sort_order = excluded.sort_order;
+insert into public.inventory (variant_id, shop_id, quantity) values ('9dc936fb-ca76-59ee-9caf-28a1f39830d7', 'ab3b6b2d-665e-52a6-a291-c559f77339c7', 2)
+on conflict (variant_id) do update set quantity = excluded.quantity;
+insert into public.product_variants (id, shop_id, product_id, sku, options, price, sort_order) values ('f6402e20-98de-5acf-9cf2-5e0e9148687b', 'ab3b6b2d-665e-52a6-a291-c559f77339c7', '817a9321-4f39-5f87-8594-fafcd6590832', 'MN-LBJ-M', '{"size":"M"}'::jsonb, null, 1)
+on conflict (shop_id, sku) do update set options = excluded.options, price = excluded.price, sort_order = excluded.sort_order;
+insert into public.inventory (variant_id, shop_id, quantity) values ('f6402e20-98de-5acf-9cf2-5e0e9148687b', 'ab3b6b2d-665e-52a6-a291-c559f77339c7', 4)
+on conflict (variant_id) do update set quantity = excluded.quantity;
+insert into public.product_variants (id, shop_id, product_id, sku, options, price, sort_order) values ('5c0bf0f1-c298-5781-8d93-1454bdd19928', 'ab3b6b2d-665e-52a6-a291-c559f77339c7', '817a9321-4f39-5f87-8594-fafcd6590832', 'MN-LBJ-L', '{"size":"L"}'::jsonb, null, 2)
+on conflict (shop_id, sku) do update set options = excluded.options, price = excluded.price, sort_order = excluded.sort_order;
+insert into public.inventory (variant_id, shop_id, quantity) values ('5c0bf0f1-c298-5781-8d93-1454bdd19928', 'ab3b6b2d-665e-52a6-a291-c559f77339c7', 1)
+on conflict (variant_id) do update set quantity = excluded.quantity;
+
+insert into public.products (id, shop_id, category_id, slug, name, description, price, compare_at_price, is_featured, is_new, is_on_sale)
+values ('9a254822-1a02-5c3d-a31a-e7080cd15453', 'ab3b6b2d-665e-52a6-a291-c559f77339c7', 'd3746c68-6c7b-56c0-a560-8a100b93a771', 'tan-bomber-jacket', '{"en":"Tan Bomber Jacket"}'::jsonb, '{"en":"A lightweight bomber in washed nylon with ribbed cuffs and hem."}'::jsonb, 449000, null, false, false, false)
+on conflict (shop_id, slug) do update set name = excluded.name, description = excluded.description, price = excluded.price,
+  compare_at_price = excluded.compare_at_price, is_featured = excluded.is_featured, is_new = excluded.is_new, is_on_sale = excluded.is_on_sale;
+insert into public.product_images (id, shop_id, product_id, url, alt, sort_order) values ('66ea4ec7-471d-5ce3-b129-073aa4c9c48b', 'ab3b6b2d-665e-52a6-a291-c559f77339c7', '9a254822-1a02-5c3d-a31a-e7080cd15453', 'https://images.unsplash.com/photo-1591047139829-d91aecb6caea?auto=format&fit=crop', '{"en":"Tan Bomber Jacket"}'::jsonb, 0)
+on conflict (id) do update set url = excluded.url, alt = excluded.alt, sort_order = excluded.sort_order;
+insert into public.product_variants (id, shop_id, product_id, sku, options, price, sort_order) values ('44859c44-ff65-55ab-ba99-89a63de3df14', 'ab3b6b2d-665e-52a6-a291-c559f77339c7', '9a254822-1a02-5c3d-a31a-e7080cd15453', 'MN-TBJ-M', '{"size":"M"}'::jsonb, null, 0)
+on conflict (shop_id, sku) do update set options = excluded.options, price = excluded.price, sort_order = excluded.sort_order;
+insert into public.inventory (variant_id, shop_id, quantity) values ('44859c44-ff65-55ab-ba99-89a63de3df14', 'ab3b6b2d-665e-52a6-a291-c559f77339c7', 7)
+on conflict (variant_id) do update set quantity = excluded.quantity;
+insert into public.product_variants (id, shop_id, product_id, sku, options, price, sort_order) values ('d7bf2cfb-2b66-56b3-a95f-02ab5826a8f4', 'ab3b6b2d-665e-52a6-a291-c559f77339c7', '9a254822-1a02-5c3d-a31a-e7080cd15453', 'MN-TBJ-L', '{"size":"L"}'::jsonb, null, 1)
+on conflict (shop_id, sku) do update set options = excluded.options, price = excluded.price, sort_order = excluded.sort_order;
+insert into public.inventory (variant_id, shop_id, quantity) values ('d7bf2cfb-2b66-56b3-a95f-02ab5826a8f4', 'ab3b6b2d-665e-52a6-a291-c559f77339c7', 7)
+on conflict (variant_id) do update set quantity = excluded.quantity;
+insert into public.product_variants (id, shop_id, product_id, sku, options, price, sort_order) values ('6565b3c1-3e37-5dbb-933d-ba7c9c0b0c97', 'ab3b6b2d-665e-52a6-a291-c559f77339c7', '9a254822-1a02-5c3d-a31a-e7080cd15453', 'MN-TBJ-XL', '{"size":"XL"}'::jsonb, null, 2)
+on conflict (shop_id, sku) do update set options = excluded.options, price = excluded.price, sort_order = excluded.sort_order;
+insert into public.inventory (variant_id, shop_id, quantity) values ('6565b3c1-3e37-5dbb-933d-ba7c9c0b0c97', 'ab3b6b2d-665e-52a6-a291-c559f77339c7', 7)
+on conflict (variant_id) do update set quantity = excluded.quantity;
+
+insert into public.products (id, shop_id, category_id, slug, name, description, price, compare_at_price, is_featured, is_new, is_on_sale)
+values ('2d568081-e053-5ca2-a69e-012eb547b40f', 'ab3b6b2d-665e-52a6-a291-c559f77339c7', 'b810eb3b-1477-5c45-aad8-8627ef83567c', 'blush-jogger-trousers', '{"en":"Blush Jogger Trousers"}'::jsonb, '{"en":"Tailored joggers in a crêpe weave, with an elasticated waist and cuffed hem."}'::jsonb, 229000, null, false, false, false)
+on conflict (shop_id, slug) do update set name = excluded.name, description = excluded.description, price = excluded.price,
+  compare_at_price = excluded.compare_at_price, is_featured = excluded.is_featured, is_new = excluded.is_new, is_on_sale = excluded.is_on_sale;
+insert into public.product_images (id, shop_id, product_id, url, alt, sort_order) values ('6eedbed8-9778-54b3-8c84-7022d41651e9', 'ab3b6b2d-665e-52a6-a291-c559f77339c7', '2d568081-e053-5ca2-a69e-012eb547b40f', 'https://images.unsplash.com/photo-1594633312681-425c7b97ccd1?auto=format&fit=crop', '{"en":"Blush Jogger Trousers"}'::jsonb, 0)
+on conflict (id) do update set url = excluded.url, alt = excluded.alt, sort_order = excluded.sort_order;
+insert into public.product_variants (id, shop_id, product_id, sku, options, price, sort_order) values ('128ab8c8-d398-5528-aec6-94dd4b18e37b', 'ab3b6b2d-665e-52a6-a291-c559f77339c7', '2d568081-e053-5ca2-a69e-012eb547b40f', 'MN-BJT-XS', '{"size":"XS"}'::jsonb, null, 0)
+on conflict (shop_id, sku) do update set options = excluded.options, price = excluded.price, sort_order = excluded.sort_order;
+insert into public.inventory (variant_id, shop_id, quantity) values ('128ab8c8-d398-5528-aec6-94dd4b18e37b', 'ab3b6b2d-665e-52a6-a291-c559f77339c7', 9)
+on conflict (variant_id) do update set quantity = excluded.quantity;
+insert into public.product_variants (id, shop_id, product_id, sku, options, price, sort_order) values ('7323eb64-1b81-5b9d-b6de-a7c6e281bc4c', 'ab3b6b2d-665e-52a6-a291-c559f77339c7', '2d568081-e053-5ca2-a69e-012eb547b40f', 'MN-BJT-S', '{"size":"S"}'::jsonb, null, 1)
+on conflict (shop_id, sku) do update set options = excluded.options, price = excluded.price, sort_order = excluded.sort_order;
+insert into public.inventory (variant_id, shop_id, quantity) values ('7323eb64-1b81-5b9d-b6de-a7c6e281bc4c', 'ab3b6b2d-665e-52a6-a291-c559f77339c7', 9)
+on conflict (variant_id) do update set quantity = excluded.quantity;
+insert into public.product_variants (id, shop_id, product_id, sku, options, price, sort_order) values ('fcb184ec-07ea-5b7a-b1bb-c49f16fc1fce', 'ab3b6b2d-665e-52a6-a291-c559f77339c7', '2d568081-e053-5ca2-a69e-012eb547b40f', 'MN-BJT-M', '{"size":"M"}'::jsonb, null, 2)
+on conflict (shop_id, sku) do update set options = excluded.options, price = excluded.price, sort_order = excluded.sort_order;
+insert into public.inventory (variant_id, shop_id, quantity) values ('fcb184ec-07ea-5b7a-b1bb-c49f16fc1fce', 'ab3b6b2d-665e-52a6-a291-c559f77339c7', 9)
+on conflict (variant_id) do update set quantity = excluded.quantity;
+insert into public.product_variants (id, shop_id, product_id, sku, options, price, sort_order) values ('fa898f99-903f-5745-9062-635518e6688f', 'ab3b6b2d-665e-52a6-a291-c559f77339c7', '2d568081-e053-5ca2-a69e-012eb547b40f', 'MN-BJT-L', '{"size":"L"}'::jsonb, null, 3)
+on conflict (shop_id, sku) do update set options = excluded.options, price = excluded.price, sort_order = excluded.sort_order;
+insert into public.inventory (variant_id, shop_id, quantity) values ('fa898f99-903f-5745-9062-635518e6688f', 'ab3b6b2d-665e-52a6-a291-c559f77339c7', 9)
+on conflict (variant_id) do update set quantity = excluded.quantity;
+
+insert into public.products (id, shop_id, category_id, slug, name, description, price, compare_at_price, is_featured, is_new, is_on_sale)
+values ('0ed3d93f-a0a3-5ecf-a2ed-c2a4015d5a38', 'ab3b6b2d-665e-52a6-a291-c559f77339c7', '27f79c6f-251f-582d-accc-39cf6883b56f', 'chambray-shirt', '{"en":"Washed Chambray Shirt"}'::jsonb, '{"en":"Garment-washed chambray with a soft hand and a button-down collar."}'::jsonb, 249000, null, false, false, false)
+on conflict (shop_id, slug) do update set name = excluded.name, description = excluded.description, price = excluded.price,
+  compare_at_price = excluded.compare_at_price, is_featured = excluded.is_featured, is_new = excluded.is_new, is_on_sale = excluded.is_on_sale;
+insert into public.product_images (id, shop_id, product_id, url, alt, sort_order) values ('71c8b7d7-5eae-5bb2-a640-70ad9081fd73', 'ab3b6b2d-665e-52a6-a291-c559f77339c7', '0ed3d93f-a0a3-5ecf-a2ed-c2a4015d5a38', 'https://images.unsplash.com/photo-1558171813-4c088753af8f?auto=format&fit=crop', '{"en":"Washed Chambray Shirt"}'::jsonb, 0)
+on conflict (id) do update set url = excluded.url, alt = excluded.alt, sort_order = excluded.sort_order;
+insert into public.product_variants (id, shop_id, product_id, sku, options, price, sort_order) values ('1359abcc-0993-5053-bd11-f5a01990f324', 'ab3b6b2d-665e-52a6-a291-c559f77339c7', '0ed3d93f-a0a3-5ecf-a2ed-c2a4015d5a38', 'MN-CHS-S', '{"size":"S"}'::jsonb, null, 0)
+on conflict (shop_id, sku) do update set options = excluded.options, price = excluded.price, sort_order = excluded.sort_order;
+insert into public.inventory (variant_id, shop_id, quantity) values ('1359abcc-0993-5053-bd11-f5a01990f324', 'ab3b6b2d-665e-52a6-a291-c559f77339c7', 11)
+on conflict (variant_id) do update set quantity = excluded.quantity;
+insert into public.product_variants (id, shop_id, product_id, sku, options, price, sort_order) values ('318f18ea-7d6c-55d8-bed7-ed91be901510', 'ab3b6b2d-665e-52a6-a291-c559f77339c7', '0ed3d93f-a0a3-5ecf-a2ed-c2a4015d5a38', 'MN-CHS-M', '{"size":"M"}'::jsonb, null, 1)
+on conflict (shop_id, sku) do update set options = excluded.options, price = excluded.price, sort_order = excluded.sort_order;
+insert into public.inventory (variant_id, shop_id, quantity) values ('318f18ea-7d6c-55d8-bed7-ed91be901510', 'ab3b6b2d-665e-52a6-a291-c559f77339c7', 11)
+on conflict (variant_id) do update set quantity = excluded.quantity;
+insert into public.product_variants (id, shop_id, product_id, sku, options, price, sort_order) values ('e26abd73-60bc-5ce7-aa4d-04a931a67960', 'ab3b6b2d-665e-52a6-a291-c559f77339c7', '0ed3d93f-a0a3-5ecf-a2ed-c2a4015d5a38', 'MN-CHS-L', '{"size":"L"}'::jsonb, null, 2)
+on conflict (shop_id, sku) do update set options = excluded.options, price = excluded.price, sort_order = excluded.sort_order;
+insert into public.inventory (variant_id, shop_id, quantity) values ('e26abd73-60bc-5ce7-aa4d-04a931a67960', 'ab3b6b2d-665e-52a6-a291-c559f77339c7', 11)
+on conflict (variant_id) do update set quantity = excluded.quantity;
+insert into public.product_variants (id, shop_id, product_id, sku, options, price, sort_order) values ('01842f99-0553-5531-9f16-924b18c874c7', 'ab3b6b2d-665e-52a6-a291-c559f77339c7', '0ed3d93f-a0a3-5ecf-a2ed-c2a4015d5a38', 'MN-CHS-XL', '{"size":"XL"}'::jsonb, null, 3)
+on conflict (shop_id, sku) do update set options = excluded.options, price = excluded.price, sort_order = excluded.sort_order;
+insert into public.inventory (variant_id, shop_id, quantity) values ('01842f99-0553-5531-9f16-924b18c874c7', 'ab3b6b2d-665e-52a6-a291-c559f77339c7', 11)
+on conflict (variant_id) do update set quantity = excluded.quantity;
+
+insert into public.products (id, shop_id, category_id, slug, name, description, price, compare_at_price, is_featured, is_new, is_on_sale)
+values ('8d034bf6-4e6d-595a-b625-412092e2d8bc', 'ab3b6b2d-665e-52a6-a291-c559f77339c7', '27f79c6f-251f-582d-accc-39cf6883b56f', 'distressed-slim-denim', '{"en":"Distressed Slim Denim"}'::jsonb, '{"en":"Slim-tapered jeans in rigid cotton with hand-finished distressing."}'::jsonb, 329000, null, false, false, false)
+on conflict (shop_id, slug) do update set name = excluded.name, description = excluded.description, price = excluded.price,
+  compare_at_price = excluded.compare_at_price, is_featured = excluded.is_featured, is_new = excluded.is_new, is_on_sale = excluded.is_on_sale;
+insert into public.product_images (id, shop_id, product_id, url, alt, sort_order) values ('b8ca8f22-cdd7-5711-981f-204f118d9b4d', 'ab3b6b2d-665e-52a6-a291-c559f77339c7', '8d034bf6-4e6d-595a-b625-412092e2d8bc', 'https://images.unsplash.com/photo-1541099649105-f69ad21f3246?auto=format&fit=crop', '{"en":"Distressed Slim Denim"}'::jsonb, 0)
+on conflict (id) do update set url = excluded.url, alt = excluded.alt, sort_order = excluded.sort_order;
+insert into public.product_variants (id, shop_id, product_id, sku, options, price, sort_order) values ('d8308774-49b1-5dcd-ae34-4c4f51fcbd67', 'ab3b6b2d-665e-52a6-a291-c559f77339c7', '8d034bf6-4e6d-595a-b625-412092e2d8bc', 'MN-DSD-30', '{"size":"30"}'::jsonb, null, 0)
+on conflict (shop_id, sku) do update set options = excluded.options, price = excluded.price, sort_order = excluded.sort_order;
+insert into public.inventory (variant_id, shop_id, quantity) values ('d8308774-49b1-5dcd-ae34-4c4f51fcbd67', 'ab3b6b2d-665e-52a6-a291-c559f77339c7', 8)
+on conflict (variant_id) do update set quantity = excluded.quantity;
+insert into public.product_variants (id, shop_id, product_id, sku, options, price, sort_order) values ('d5ffeab7-3401-5c6d-8d25-e227a75d7467', 'ab3b6b2d-665e-52a6-a291-c559f77339c7', '8d034bf6-4e6d-595a-b625-412092e2d8bc', 'MN-DSD-32', '{"size":"32"}'::jsonb, null, 1)
+on conflict (shop_id, sku) do update set options = excluded.options, price = excluded.price, sort_order = excluded.sort_order;
+insert into public.inventory (variant_id, shop_id, quantity) values ('d5ffeab7-3401-5c6d-8d25-e227a75d7467', 'ab3b6b2d-665e-52a6-a291-c559f77339c7', 8)
+on conflict (variant_id) do update set quantity = excluded.quantity;
+insert into public.product_variants (id, shop_id, product_id, sku, options, price, sort_order) values ('c54e6cd2-e096-5f95-8fdf-1eedf39602d4', 'ab3b6b2d-665e-52a6-a291-c559f77339c7', '8d034bf6-4e6d-595a-b625-412092e2d8bc', 'MN-DSD-34', '{"size":"34"}'::jsonb, null, 2)
+on conflict (shop_id, sku) do update set options = excluded.options, price = excluded.price, sort_order = excluded.sort_order;
+insert into public.inventory (variant_id, shop_id, quantity) values ('c54e6cd2-e096-5f95-8fdf-1eedf39602d4', 'ab3b6b2d-665e-52a6-a291-c559f77339c7', 8)
+on conflict (variant_id) do update set quantity = excluded.quantity;
+
+insert into public.products (id, shop_id, category_id, slug, name, description, price, compare_at_price, is_featured, is_new, is_on_sale)
+values ('da691359-4579-5537-a3c9-9edbe49b30ca', 'ab3b6b2d-665e-52a6-a291-c559f77339c7', '7a399bb4-7a14-52bc-97b4-0a16f449cbf4', 'classic-square-sunglasses', '{"en":"Classic Square Sunglasses"}'::jsonb, '{"en":"Acetate frames with polarised, UV400 lenses and a protective case."}'::jsonb, 299000, null, false, false, false)
+on conflict (shop_id, slug) do update set name = excluded.name, description = excluded.description, price = excluded.price,
+  compare_at_price = excluded.compare_at_price, is_featured = excluded.is_featured, is_new = excluded.is_new, is_on_sale = excluded.is_on_sale;
+insert into public.product_images (id, shop_id, product_id, url, alt, sort_order) values ('2b568c66-5180-56a7-8dec-bbcb9cd511fa', 'ab3b6b2d-665e-52a6-a291-c559f77339c7', 'da691359-4579-5537-a3c9-9edbe49b30ca', 'https://images.unsplash.com/photo-1572635196237-14b3f281503f?auto=format&fit=crop', '{"en":"Classic Square Sunglasses"}'::jsonb, 0)
+on conflict (id) do update set url = excluded.url, alt = excluded.alt, sort_order = excluded.sort_order;
+insert into public.product_variants (id, shop_id, product_id, sku, options, price, sort_order) values ('2b51bf69-4223-5fc0-b6ef-7090ceca4a1d', 'ab3b6b2d-665e-52a6-a291-c559f77339c7', 'da691359-4579-5537-a3c9-9edbe49b30ca', 'MN-CSS-BLK', '{"colour":"Black"}'::jsonb, null, 0)
+on conflict (shop_id, sku) do update set options = excluded.options, price = excluded.price, sort_order = excluded.sort_order;
+insert into public.inventory (variant_id, shop_id, quantity) values ('2b51bf69-4223-5fc0-b6ef-7090ceca4a1d', 'ab3b6b2d-665e-52a6-a291-c559f77339c7', 20)
+on conflict (variant_id) do update set quantity = excluded.quantity;
+
+insert into public.products (id, shop_id, category_id, slug, name, description, price, compare_at_price, is_featured, is_new, is_on_sale)
+values ('f4e19c7a-e2d9-55e7-b6ab-defdcb14765c', 'ab3b6b2d-665e-52a6-a291-c559f77339c7', '7a399bb4-7a14-52bc-97b4-0a16f449cbf4', 'scarlet-top-handle-bag', '{"en":"Scarlet Top-Handle Bag"}'::jsonb, '{"en":"Structured calf leather with a turn-lock and a detachable shoulder strap."}'::jsonb, 649000, null, false, true, false)
+on conflict (shop_id, slug) do update set name = excluded.name, description = excluded.description, price = excluded.price,
+  compare_at_price = excluded.compare_at_price, is_featured = excluded.is_featured, is_new = excluded.is_new, is_on_sale = excluded.is_on_sale;
+insert into public.product_images (id, shop_id, product_id, url, alt, sort_order) values ('3ec69640-d0dc-528a-85ab-9a02ecf216bc', 'ab3b6b2d-665e-52a6-a291-c559f77339c7', 'f4e19c7a-e2d9-55e7-b6ab-defdcb14765c', 'https://images.unsplash.com/photo-1584917865442-de89df76afd3?auto=format&fit=crop', '{"en":"Scarlet Top-Handle Bag"}'::jsonb, 0)
+on conflict (id) do update set url = excluded.url, alt = excluded.alt, sort_order = excluded.sort_order;
+insert into public.product_variants (id, shop_id, product_id, sku, options, price, sort_order) values ('c7fdb67e-317c-53c9-ac82-95f448ddbc88', 'ab3b6b2d-665e-52a6-a291-c559f77339c7', 'f4e19c7a-e2d9-55e7-b6ab-defdcb14765c', 'MN-STB-RED', '{"colour":"Scarlet"}'::jsonb, null, 0)
+on conflict (shop_id, sku) do update set options = excluded.options, price = excluded.price, sort_order = excluded.sort_order;
+insert into public.inventory (variant_id, shop_id, quantity) values ('c7fdb67e-317c-53c9-ac82-95f448ddbc88', 'ab3b6b2d-665e-52a6-a291-c559f77339c7', 5)
+on conflict (variant_id) do update set quantity = excluded.quantity;
+
+insert into public.products (id, shop_id, category_id, slug, name, description, price, compare_at_price, is_featured, is_new, is_on_sale)
+values ('343f3850-ff65-5307-b5cc-4ae5db2fb0b4', 'ab3b6b2d-665e-52a6-a291-c559f77339c7', '1ec86cb5-c403-5f62-ac13-01628d4fead6', 'floral-stiletto-pumps', '{"en":"Floral Stiletto Pumps"}'::jsonb, '{"en":"Pointed pumps in a painterly floral satin with a 100 mm heel."}'::jsonb, 499000, null, false, false, false)
+on conflict (shop_id, slug) do update set name = excluded.name, description = excluded.description, price = excluded.price,
+  compare_at_price = excluded.compare_at_price, is_featured = excluded.is_featured, is_new = excluded.is_new, is_on_sale = excluded.is_on_sale;
+insert into public.product_images (id, shop_id, product_id, url, alt, sort_order) values ('990682ca-fb5c-509d-9f57-673c8eb5f55d', 'ab3b6b2d-665e-52a6-a291-c559f77339c7', '343f3850-ff65-5307-b5cc-4ae5db2fb0b4', 'https://images.unsplash.com/photo-1543163521-1bf539c55dd2?auto=format&fit=crop', '{"en":"Floral Stiletto Pumps"}'::jsonb, 0)
+on conflict (id) do update set url = excluded.url, alt = excluded.alt, sort_order = excluded.sort_order;
+insert into public.product_variants (id, shop_id, product_id, sku, options, price, sort_order) values ('ad031ca7-ee56-5cf0-8896-7e222daafef2', 'ab3b6b2d-665e-52a6-a291-c559f77339c7', '343f3850-ff65-5307-b5cc-4ae5db2fb0b4', 'MN-FSP-37', '{"size":"37"}'::jsonb, null, 0)
+on conflict (shop_id, sku) do update set options = excluded.options, price = excluded.price, sort_order = excluded.sort_order;
+insert into public.inventory (variant_id, shop_id, quantity) values ('ad031ca7-ee56-5cf0-8896-7e222daafef2', 'ab3b6b2d-665e-52a6-a291-c559f77339c7', 3)
+on conflict (variant_id) do update set quantity = excluded.quantity;
+insert into public.product_variants (id, shop_id, product_id, sku, options, price, sort_order) values ('2b73040e-b651-5e93-a268-cfd594129fde', 'ab3b6b2d-665e-52a6-a291-c559f77339c7', '343f3850-ff65-5307-b5cc-4ae5db2fb0b4', 'MN-FSP-38', '{"size":"38"}'::jsonb, null, 1)
+on conflict (shop_id, sku) do update set options = excluded.options, price = excluded.price, sort_order = excluded.sort_order;
+insert into public.inventory (variant_id, shop_id, quantity) values ('2b73040e-b651-5e93-a268-cfd594129fde', 'ab3b6b2d-665e-52a6-a291-c559f77339c7', 3)
+on conflict (variant_id) do update set quantity = excluded.quantity;
+insert into public.product_variants (id, shop_id, product_id, sku, options, price, sort_order) values ('17ff84bb-d44e-554d-a426-bcd3fb9b5584', 'ab3b6b2d-665e-52a6-a291-c559f77339c7', '343f3850-ff65-5307-b5cc-4ae5db2fb0b4', 'MN-FSP-39', '{"size":"39"}'::jsonb, null, 2)
+on conflict (shop_id, sku) do update set options = excluded.options, price = excluded.price, sort_order = excluded.sort_order;
+insert into public.inventory (variant_id, shop_id, quantity) values ('17ff84bb-d44e-554d-a426-bcd3fb9b5584', 'ab3b6b2d-665e-52a6-a291-c559f77339c7', 3)
+on conflict (variant_id) do update set quantity = excluded.quantity;
+insert into public.product_variants (id, shop_id, product_id, sku, options, price, sort_order) values ('38de2528-f7b0-5346-b0d0-2aefd6a174ed', 'ab3b6b2d-665e-52a6-a291-c559f77339c7', '343f3850-ff65-5307-b5cc-4ae5db2fb0b4', 'MN-FSP-40', '{"size":"40"}'::jsonb, null, 3)
+on conflict (shop_id, sku) do update set options = excluded.options, price = excluded.price, sort_order = excluded.sort_order;
+insert into public.inventory (variant_id, shop_id, quantity) values ('38de2528-f7b0-5346-b0d0-2aefd6a174ed', 'ab3b6b2d-665e-52a6-a291-c559f77339c7', 3)
+on conflict (variant_id) do update set quantity = excluded.quantity;
+
+insert into public.products (id, shop_id, category_id, slug, name, description, price, compare_at_price, is_featured, is_new, is_on_sale)
+values ('f5f457d3-3d89-5474-8ffa-b23f33f6377d', 'ab3b6b2d-665e-52a6-a291-c559f77339c7', '1ec86cb5-c403-5f62-ac13-01628d4fead6', 'knit-runner-sneakers', '{"en":"Knit Runner Sneakers"}'::jsonb, '{"en":"A sock-like knit upper on a cushioned, lightweight sole."}'::jsonb, 429000, null, false, false, false)
+on conflict (shop_id, slug) do update set name = excluded.name, description = excluded.description, price = excluded.price,
+  compare_at_price = excluded.compare_at_price, is_featured = excluded.is_featured, is_new = excluded.is_new, is_on_sale = excluded.is_on_sale;
+insert into public.product_images (id, shop_id, product_id, url, alt, sort_order) values ('658ad9d8-c286-54f2-8844-5d52d5c00144', 'ab3b6b2d-665e-52a6-a291-c559f77339c7', 'f5f457d3-3d89-5474-8ffa-b23f33f6377d', 'https://images.unsplash.com/photo-1491553895911-0055eca6402d?auto=format&fit=crop', '{"en":"Knit Runner Sneakers"}'::jsonb, 0)
+on conflict (id) do update set url = excluded.url, alt = excluded.alt, sort_order = excluded.sort_order;
+insert into public.product_variants (id, shop_id, product_id, sku, options, price, sort_order) values ('875832e5-22da-587c-9ac3-015a9cce7898', 'ab3b6b2d-665e-52a6-a291-c559f77339c7', 'f5f457d3-3d89-5474-8ffa-b23f33f6377d', 'MN-KRS-7', '{"size":"7"}'::jsonb, null, 0)
+on conflict (shop_id, sku) do update set options = excluded.options, price = excluded.price, sort_order = excluded.sort_order;
+insert into public.inventory (variant_id, shop_id, quantity) values ('875832e5-22da-587c-9ac3-015a9cce7898', 'ab3b6b2d-665e-52a6-a291-c559f77339c7', 6)
+on conflict (variant_id) do update set quantity = excluded.quantity;
+insert into public.product_variants (id, shop_id, product_id, sku, options, price, sort_order) values ('a05ff95c-8a1d-5fcd-a6b3-41eb1604a944', 'ab3b6b2d-665e-52a6-a291-c559f77339c7', 'f5f457d3-3d89-5474-8ffa-b23f33f6377d', 'MN-KRS-8', '{"size":"8"}'::jsonb, null, 1)
+on conflict (shop_id, sku) do update set options = excluded.options, price = excluded.price, sort_order = excluded.sort_order;
+insert into public.inventory (variant_id, shop_id, quantity) values ('a05ff95c-8a1d-5fcd-a6b3-41eb1604a944', 'ab3b6b2d-665e-52a6-a291-c559f77339c7', 6)
+on conflict (variant_id) do update set quantity = excluded.quantity;
+insert into public.product_variants (id, shop_id, product_id, sku, options, price, sort_order) values ('4c265234-8c0f-56e9-995c-1109dad9e96d', 'ab3b6b2d-665e-52a6-a291-c559f77339c7', 'f5f457d3-3d89-5474-8ffa-b23f33f6377d', 'MN-KRS-9', '{"size":"9"}'::jsonb, null, 2)
+on conflict (shop_id, sku) do update set options = excluded.options, price = excluded.price, sort_order = excluded.sort_order;
+insert into public.inventory (variant_id, shop_id, quantity) values ('4c265234-8c0f-56e9-995c-1109dad9e96d', 'ab3b6b2d-665e-52a6-a291-c559f77339c7', 6)
+on conflict (variant_id) do update set quantity = excluded.quantity;
+insert into public.product_variants (id, shop_id, product_id, sku, options, price, sort_order) values ('943cc9cc-ad29-5927-862b-ea98967d64dc', 'ab3b6b2d-665e-52a6-a291-c559f77339c7', 'f5f457d3-3d89-5474-8ffa-b23f33f6377d', 'MN-KRS-10', '{"size":"10"}'::jsonb, null, 3)
+on conflict (shop_id, sku) do update set options = excluded.options, price = excluded.price, sort_order = excluded.sort_order;
+insert into public.inventory (variant_id, shop_id, quantity) values ('943cc9cc-ad29-5927-862b-ea98967d64dc', 'ab3b6b2d-665e-52a6-a291-c559f77339c7', 6)
+on conflict (variant_id) do update set quantity = excluded.quantity;
+
+insert into public.coupons (id, shop_id, code, description, discount_type, discount_value, min_order, max_discount, is_public)
+values ('be7a6a33-d8a5-55e0-a213-e36de369e3e7', 'ab3b6b2d-665e-52a6-a291-c559f77339c7', 'NOIR10', '{"en":"10% off your first order, up to ₹1,000"}'::jsonb, 'percent', 10, 199900, 100000, true)
+on conflict (shop_id, code) do update set description = excluded.description, discount_value = excluded.discount_value,
+  min_order = excluded.min_order, max_discount = excluded.max_discount, is_public = excluded.is_public;
+insert into public.banners (id, shop_id, placement, title, subtitle, image_url, link_url, sort_order)
+values ('ecd2e9ae-2cd1-5d05-9439-8017386ab426', 'ab3b6b2d-665e-52a6-a291-c559f77339c7', 'hero', '{"en":"Immersive"}'::jsonb, '{"en":"The Autumn edit: tailoring, texture and quiet colour"}'::jsonb, 'https://images.unsplash.com/photo-1483985988355-763728e1935b?auto=format&fit=crop', '/products', 0)
+on conflict (id) do update set title = excluded.title, subtitle = excluded.subtitle, image_url = excluded.image_url, link_url = excluded.link_url;
+insert into public.banners (id, shop_id, placement, title, subtitle, image_url, link_url, sort_order)
+values ('45636051-3ca9-5168-a9e5-43a291f8697b', 'ab3b6b2d-665e-52a6-a291-c559f77339c7', 'hero', '{"en":"Outerwear"}'::jsonb, '{"en":"Coats and jackets built for the long run"}'::jsonb, 'https://images.unsplash.com/photo-1539109136881-3be0616acf4b?auto=format&fit=crop', '/products?category=outerwear', 1)
+on conflict (id) do update set title = excluded.title, subtitle = excluded.subtitle, image_url = excluded.image_url, link_url = excluded.link_url;
+insert into public.banners (id, shop_id, placement, title, subtitle, image_url, link_url, sort_order)
+values ('675fd885-2a9d-5aa4-8715-6d92fd732563', 'ab3b6b2d-665e-52a6-a291-c559f77339c7', 'hero', '{"en":"The accessories edit"}'::jsonb, '{"en":"Leather, acetate and finishing touches"}'::jsonb, 'https://images.unsplash.com/photo-1509631179647-0177331693ae?auto=format&fit=crop', '/products?category=accessories', 2)
+on conflict (id) do update set title = excluded.title, subtitle = excluded.subtitle, image_url = excluded.image_url, link_url = excluded.link_url;
+
+-- ── meridian-mart ───────────────────────────────────────────────
+insert into public.shops (id, slug, status, config) values ('810ea411-814c-5f55-87e9-0c5ba7eb8fb7', 'meridian-mart', 'active', '{"schemaVersion":1,"slug":"meridian-mart","name":{"en":"Meridian Mart"},"tagline":{"en":"Phones, laptops and audio gear with genuine warranty"},"branding":{"logoUrl":"/shops/meridian-mart/logo.svg","faviconUrl":"/shops/meridian-mart/favicon.svg"},"theme":{"colors":{"primary":"#0f172a","primaryContrast":"#ffffff","accent":"#2563eb","accentContrast":"#ffffff","background":"#f8fafc","surface":"#ffffff","text":"#0f172a","textMuted":"#64748b","border":"#e2e8f0","success":"#15803d","warning":"#b45309","danger":"#dc2626"},"radius":"0.5rem","fonts":{"heading":"Manrope","body":"Inter","googleFontsHref":"https://fonts.googleapis.com/css2?family=Manrope:wght@500;600;700;800&family=Inter:wght@400;500;600&display=swap"}},"i18n":{"defaultLanguage":"en","enabledLanguages":["en","ta","ml"]},"contact":{"phone":"+91 90000 00011","email":"care@meridian-mart.example","whatsapp":"919000000011","address":{"en":"48 Cross Cut Road, Gandhipuram, Coimbatore, Tamil Nadu 641012"},"hours":{"en":"Every day, 10 am – 9 pm"},"geo":{"lat":11.0168,"lng":76.9558}},"social":{"instagram":"https://instagram.com/meridian-mart.example","youtube":"https://youtube.com/@meridian-mart.example"},"payments":{"razorpay":{"keyId":"","mode":"test"}},"shipping":{"currency":"INR","freeShippingThreshold":99900,"options":[{"id":"standard","label":{"en":"Standard delivery"},"fee":7900,"freeAboveThreshold":true,"etaDays":{"min":3,"max":5}},{"id":"express","label":{"en":"Express delivery"},"fee":14900,"freeAboveThreshold":false,"etaDays":{"min":1,"max":2}}],"serviceablePincodes":null},"layout":{"preset":"classic-retail"},"features":{"reviews":true,"wishlist":true,"bulkQuote":false,"deliveryZoneCheck":false},"auth":{"methods":{"emailPassword":true,"whatsappOtp":true},"guestCheckout":false},"storefront":{"showFooterCredit":true},"seo":{"title":{"en":"Meridian Mart — electronics and gadgets"},"description":{"en":"Shop smartphones, laptops, headphones and smartwatches with genuine warranty and fast delivery across India."}}}'::jsonb)
+on conflict (slug) do update set config = excluded.config, status = excluded.status;
+
+insert into public.shop_secrets (shop_id, whatsapp) values ('810ea411-814c-5f55-87e9-0c5ba7eb8fb7', '{"provider":"log"}'::jsonb)
+on conflict (shop_id) do nothing;
+
+insert into public.categories (id, shop_id, parent_id, slug, name, image_url, sort_order) values ('551be293-56f0-5cd8-9c9b-ab6c4a691b27', '810ea411-814c-5f55-87e9-0c5ba7eb8fb7', null, 'audio', '{"en":"Audio"}'::jsonb, 'https://images.unsplash.com/photo-1505740420928-5e560c06d30e?auto=format&fit=crop', 0)
+on conflict (shop_id, slug) do update set name = excluded.name, parent_id = excluded.parent_id, image_url = excluded.image_url, sort_order = excluded.sort_order;
+insert into public.categories (id, shop_id, parent_id, slug, name, image_url, sort_order) values ('76e110ec-1885-590a-9b32-d7acd0754f61', '810ea411-814c-5f55-87e9-0c5ba7eb8fb7', '551be293-56f0-5cd8-9c9b-ab6c4a691b27', 'headphones', '{"en":"Headphones"}'::jsonb, null, 1)
+on conflict (shop_id, slug) do update set name = excluded.name, parent_id = excluded.parent_id, image_url = excluded.image_url, sort_order = excluded.sort_order;
+insert into public.categories (id, shop_id, parent_id, slug, name, image_url, sort_order) values ('2bf05d90-a92b-5a9e-98ad-848afb605866', '810ea411-814c-5f55-87e9-0c5ba7eb8fb7', '551be293-56f0-5cd8-9c9b-ab6c4a691b27', 'earbuds', '{"en":"Earbuds"}'::jsonb, null, 2)
+on conflict (shop_id, slug) do update set name = excluded.name, parent_id = excluded.parent_id, image_url = excluded.image_url, sort_order = excluded.sort_order;
+insert into public.categories (id, shop_id, parent_id, slug, name, image_url, sort_order) values ('f7c5703e-4304-5bbf-a540-8f23c4da3a78', '810ea411-814c-5f55-87e9-0c5ba7eb8fb7', null, 'mobiles', '{"en":"Mobiles & Tablets"}'::jsonb, 'https://images.unsplash.com/photo-1580910051074-3eb694886505?auto=format&fit=crop', 3)
+on conflict (shop_id, slug) do update set name = excluded.name, parent_id = excluded.parent_id, image_url = excluded.image_url, sort_order = excluded.sort_order;
+insert into public.categories (id, shop_id, parent_id, slug, name, image_url, sort_order) values ('b4704436-0944-5815-8b47-8a81fcc529f9', '810ea411-814c-5f55-87e9-0c5ba7eb8fb7', 'f7c5703e-4304-5bbf-a540-8f23c4da3a78', 'smartphones', '{"en":"Smartphones"}'::jsonb, null, 4)
+on conflict (shop_id, slug) do update set name = excluded.name, parent_id = excluded.parent_id, image_url = excluded.image_url, sort_order = excluded.sort_order;
+insert into public.categories (id, shop_id, parent_id, slug, name, image_url, sort_order) values ('2367164f-1052-5478-b563-9d5e62ca2c90', '810ea411-814c-5f55-87e9-0c5ba7eb8fb7', 'f7c5703e-4304-5bbf-a540-8f23c4da3a78', 'tablets', '{"en":"Tablets"}'::jsonb, null, 5)
+on conflict (shop_id, slug) do update set name = excluded.name, parent_id = excluded.parent_id, image_url = excluded.image_url, sort_order = excluded.sort_order;
+insert into public.categories (id, shop_id, parent_id, slug, name, image_url, sort_order) values ('fd1d2ef8-1fb1-5b3e-9ac9-67da1e456a56', '810ea411-814c-5f55-87e9-0c5ba7eb8fb7', null, 'computers', '{"en":"Computers"}'::jsonb, 'https://images.unsplash.com/photo-1496181133206-80ce9b88a853?auto=format&fit=crop', 6)
+on conflict (shop_id, slug) do update set name = excluded.name, parent_id = excluded.parent_id, image_url = excluded.image_url, sort_order = excluded.sort_order;
+insert into public.categories (id, shop_id, parent_id, slug, name, image_url, sort_order) values ('c08dc4f8-0c55-5585-b450-03bcfb81fee7', '810ea411-814c-5f55-87e9-0c5ba7eb8fb7', 'fd1d2ef8-1fb1-5b3e-9ac9-67da1e456a56', 'laptops', '{"en":"Laptops"}'::jsonb, null, 7)
+on conflict (shop_id, slug) do update set name = excluded.name, parent_id = excluded.parent_id, image_url = excluded.image_url, sort_order = excluded.sort_order;
+insert into public.categories (id, shop_id, parent_id, slug, name, image_url, sort_order) values ('314ca782-de9c-520c-88ec-86acff293b2e', '810ea411-814c-5f55-87e9-0c5ba7eb8fb7', 'fd1d2ef8-1fb1-5b3e-9ac9-67da1e456a56', 'peripherals', '{"en":"Keyboards & Mice"}'::jsonb, null, 8)
+on conflict (shop_id, slug) do update set name = excluded.name, parent_id = excluded.parent_id, image_url = excluded.image_url, sort_order = excluded.sort_order;
+insert into public.categories (id, shop_id, parent_id, slug, name, image_url, sort_order) values ('2b09f33c-b29a-596e-9c0b-ea33da03b14c', '810ea411-814c-5f55-87e9-0c5ba7eb8fb7', null, 'wearables', '{"en":"Wearables"}'::jsonb, 'https://images.unsplash.com/photo-1546868871-7041f2a55e12?auto=format&fit=crop', 9)
+on conflict (shop_id, slug) do update set name = excluded.name, parent_id = excluded.parent_id, image_url = excluded.image_url, sort_order = excluded.sort_order;
+insert into public.categories (id, shop_id, parent_id, slug, name, image_url, sort_order) values ('3186f52a-bbc1-5fcd-a4ba-c85bb2332ecb', '810ea411-814c-5f55-87e9-0c5ba7eb8fb7', null, 'tv-home', '{"en":"TV & Home Entertainment"}'::jsonb, 'https://images.unsplash.com/photo-1593359677879-a4bb92f829d1?auto=format&fit=crop', 10)
+on conflict (shop_id, slug) do update set name = excluded.name, parent_id = excluded.parent_id, image_url = excluded.image_url, sort_order = excluded.sort_order;
+
+insert into public.products (id, shop_id, category_id, slug, name, description, price, compare_at_price, is_featured, is_new, is_on_sale)
+values ('f548abe1-7289-59bf-be28-b7af6e25c017', '810ea411-814c-5f55-87e9-0c5ba7eb8fb7', '76e110ec-1885-590a-9b32-d7acd0754f61', 'aurora-wireless-headphones', '{"en":"Aurora Over-Ear Wireless Headphones"}'::jsonb, '{"en":"Plush memory-foam cushions, 40 mm drivers and 45-hour battery life. Fold flat for travel and switch between two devices instantly."}'::jsonb, 799900, 999900, true, false, true)
+on conflict (shop_id, slug) do update set name = excluded.name, description = excluded.description, price = excluded.price,
+  compare_at_price = excluded.compare_at_price, is_featured = excluded.is_featured, is_new = excluded.is_new, is_on_sale = excluded.is_on_sale;
+insert into public.product_images (id, shop_id, product_id, url, alt, sort_order) values ('d009d676-ce66-5eab-97b0-d6b2be66c919', '810ea411-814c-5f55-87e9-0c5ba7eb8fb7', 'f548abe1-7289-59bf-be28-b7af6e25c017', 'https://images.unsplash.com/photo-1505740420928-5e560c06d30e?auto=format&fit=crop', '{"en":"Aurora Over-Ear Wireless Headphones"}'::jsonb, 0)
+on conflict (id) do update set url = excluded.url, alt = excluded.alt, sort_order = excluded.sort_order;
+insert into public.product_images (id, shop_id, product_id, url, alt, sort_order) values ('d5bc2d69-33ec-55c4-9b58-20731e0c7b9b', '810ea411-814c-5f55-87e9-0c5ba7eb8fb7', 'f548abe1-7289-59bf-be28-b7af6e25c017', 'https://images.unsplash.com/photo-1546435770-a3e426bf472b?auto=format&fit=crop', '{"en":"Aurora Over-Ear Wireless Headphones"}'::jsonb, 1)
+on conflict (id) do update set url = excluded.url, alt = excluded.alt, sort_order = excluded.sort_order;
+insert into public.product_variants (id, shop_id, product_id, sku, options, price, sort_order) values ('ca918fee-da3a-53f1-a75a-4c91748a2a7e', '810ea411-814c-5f55-87e9-0c5ba7eb8fb7', 'f548abe1-7289-59bf-be28-b7af6e25c017', 'MM-AUR-BLK', '{"colour":"Midnight Black"}'::jsonb, null, 0)
+on conflict (shop_id, sku) do update set options = excluded.options, price = excluded.price, sort_order = excluded.sort_order;
+insert into public.inventory (variant_id, shop_id, quantity) values ('ca918fee-da3a-53f1-a75a-4c91748a2a7e', '810ea411-814c-5f55-87e9-0c5ba7eb8fb7', 24)
+on conflict (variant_id) do update set quantity = excluded.quantity;
+
+insert into public.products (id, shop_id, category_id, slug, name, description, price, compare_at_price, is_featured, is_new, is_on_sale)
+values ('f6307d09-cfee-5db4-9941-724a085514a9', '810ea411-814c-5f55-87e9-0c5ba7eb8fb7', '76e110ec-1885-590a-9b32-d7acd0754f61', 'pulse-anc-headphones', '{"en":"Pulse ANC Noise-Cancelling Headphones"}'::jsonb, '{"en":"Adaptive active noise cancellation with eight microphones, transparency mode and crystal-clear calls. 30 hours with ANC on."}'::jsonb, 1249900, null, true, true, false)
+on conflict (shop_id, slug) do update set name = excluded.name, description = excluded.description, price = excluded.price,
+  compare_at_price = excluded.compare_at_price, is_featured = excluded.is_featured, is_new = excluded.is_new, is_on_sale = excluded.is_on_sale;
+insert into public.product_images (id, shop_id, product_id, url, alt, sort_order) values ('0135b0b2-401f-5a32-b02a-2401591a3b20', '810ea411-814c-5f55-87e9-0c5ba7eb8fb7', 'f6307d09-cfee-5db4-9941-724a085514a9', 'https://images.unsplash.com/photo-1618366712010-f4ae9c647dcb?auto=format&fit=crop', '{"en":"Pulse ANC Noise-Cancelling Headphones"}'::jsonb, 0)
+on conflict (id) do update set url = excluded.url, alt = excluded.alt, sort_order = excluded.sort_order;
+insert into public.product_images (id, shop_id, product_id, url, alt, sort_order) values ('e58b912b-b156-54bc-8c3a-e55d07a24236', '810ea411-814c-5f55-87e9-0c5ba7eb8fb7', 'f6307d09-cfee-5db4-9941-724a085514a9', 'https://images.unsplash.com/photo-1585298723682-7115561c51b7?auto=format&fit=crop', '{"en":"Pulse ANC Noise-Cancelling Headphones"}'::jsonb, 1)
+on conflict (id) do update set url = excluded.url, alt = excluded.alt, sort_order = excluded.sort_order;
+insert into public.product_variants (id, shop_id, product_id, sku, options, price, sort_order) values ('c5c09d42-0b3e-5233-82ab-ea4e0aa6ece0', '810ea411-814c-5f55-87e9-0c5ba7eb8fb7', 'f6307d09-cfee-5db4-9941-724a085514a9', 'MM-PLS-GRP', '{"colour":"Graphite"}'::jsonb, null, 0)
+on conflict (shop_id, sku) do update set options = excluded.options, price = excluded.price, sort_order = excluded.sort_order;
+insert into public.inventory (variant_id, shop_id, quantity) values ('c5c09d42-0b3e-5233-82ab-ea4e0aa6ece0', '810ea411-814c-5f55-87e9-0c5ba7eb8fb7', 12)
+on conflict (variant_id) do update set quantity = excluded.quantity;
+
+insert into public.products (id, shop_id, category_id, slug, name, description, price, compare_at_price, is_featured, is_new, is_on_sale)
+values ('268938ea-fb31-5ed9-8b66-4c6c3f9cb6d9', '810ea411-814c-5f55-87e9-0c5ba7eb8fb7', '76e110ec-1885-590a-9b32-d7acd0754f61', 'studio-wired-headphones', '{"en":"Studio Monitor Wired Headphones"}'::jsonb, '{"en":"Flat, honest sound for mixing and long listening sessions. Detachable 3 m cable and swivelling ear cups."}'::jsonb, 249900, null, false, false, false)
+on conflict (shop_id, slug) do update set name = excluded.name, description = excluded.description, price = excluded.price,
+  compare_at_price = excluded.compare_at_price, is_featured = excluded.is_featured, is_new = excluded.is_new, is_on_sale = excluded.is_on_sale;
+insert into public.product_images (id, shop_id, product_id, url, alt, sort_order) values ('9a4d16f3-b079-5600-9e42-285fb1008118', '810ea411-814c-5f55-87e9-0c5ba7eb8fb7', '268938ea-fb31-5ed9-8b66-4c6c3f9cb6d9', 'https://images.unsplash.com/photo-1583394838336-acd977736f90?auto=format&fit=crop', '{"en":"Studio Monitor Wired Headphones"}'::jsonb, 0)
+on conflict (id) do update set url = excluded.url, alt = excluded.alt, sort_order = excluded.sort_order;
+insert into public.product_variants (id, shop_id, product_id, sku, options, price, sort_order) values ('7ed630c9-8839-5c8e-a3f4-6100ec4b855a', '810ea411-814c-5f55-87e9-0c5ba7eb8fb7', '268938ea-fb31-5ed9-8b66-4c6c3f9cb6d9', 'MM-STD-BLK', '{"colour":"Black"}'::jsonb, null, 0)
+on conflict (shop_id, sku) do update set options = excluded.options, price = excluded.price, sort_order = excluded.sort_order;
+insert into public.inventory (variant_id, shop_id, quantity) values ('7ed630c9-8839-5c8e-a3f4-6100ec4b855a', '810ea411-814c-5f55-87e9-0c5ba7eb8fb7', 30)
+on conflict (variant_id) do update set quantity = excluded.quantity;
+
+insert into public.products (id, shop_id, category_id, slug, name, description, price, compare_at_price, is_featured, is_new, is_on_sale)
+values ('55fb6d15-ea80-5574-9e42-12fe117270b3', '810ea411-814c-5f55-87e9-0c5ba7eb8fb7', '2bf05d90-a92b-5a9e-98ad-848afb605866', 'airlite-true-wireless-earbuds', '{"en":"AirLite True Wireless Earbuds"}'::jsonb, '{"en":"Featherweight earbuds with a pocket-size charging case, IPX4 sweat resistance and 28 hours of total playback."}'::jsonb, 349900, 499900, true, false, true)
+on conflict (shop_id, slug) do update set name = excluded.name, description = excluded.description, price = excluded.price,
+  compare_at_price = excluded.compare_at_price, is_featured = excluded.is_featured, is_new = excluded.is_new, is_on_sale = excluded.is_on_sale;
+insert into public.product_images (id, shop_id, product_id, url, alt, sort_order) values ('09d6cdab-5071-5fb8-a7a1-92632ac421cb', '810ea411-814c-5f55-87e9-0c5ba7eb8fb7', '55fb6d15-ea80-5574-9e42-12fe117270b3', 'https://images.unsplash.com/photo-1572569511254-d8f925fe2cbb?auto=format&fit=crop', '{"en":"AirLite True Wireless Earbuds"}'::jsonb, 0)
+on conflict (id) do update set url = excluded.url, alt = excluded.alt, sort_order = excluded.sort_order;
+insert into public.product_images (id, shop_id, product_id, url, alt, sort_order) values ('47e896a6-6a0a-5169-9c17-9149b9aa4179', '810ea411-814c-5f55-87e9-0c5ba7eb8fb7', '55fb6d15-ea80-5574-9e42-12fe117270b3', 'https://images.unsplash.com/photo-1606220588913-b3aacb4d2f46?auto=format&fit=crop', '{"en":"AirLite True Wireless Earbuds"}'::jsonb, 1)
+on conflict (id) do update set url = excluded.url, alt = excluded.alt, sort_order = excluded.sort_order;
+insert into public.product_variants (id, shop_id, product_id, sku, options, price, sort_order) values ('acc80873-2268-5901-9d55-f3e4afb400bb', '810ea411-814c-5f55-87e9-0c5ba7eb8fb7', '55fb6d15-ea80-5574-9e42-12fe117270b3', 'MM-AIR-WHT', '{"colour":"White"}'::jsonb, null, 0)
+on conflict (shop_id, sku) do update set options = excluded.options, price = excluded.price, sort_order = excluded.sort_order;
+insert into public.inventory (variant_id, shop_id, quantity) values ('acc80873-2268-5901-9d55-f3e4afb400bb', '810ea411-814c-5f55-87e9-0c5ba7eb8fb7', 40)
+on conflict (variant_id) do update set quantity = excluded.quantity;
+
+insert into public.products (id, shop_id, category_id, slug, name, description, price, compare_at_price, is_featured, is_new, is_on_sale)
+values ('45c59973-76a9-5e6e-a6d7-4dfe4f10b8c0', '810ea411-814c-5f55-87e9-0c5ba7eb8fb7', 'b4704436-0944-5815-8b47-8a81fcc529f9', 'nova-6-smartphone', '{"en":"Nova 6 Smartphone"}'::jsonb, '{"en":"6.1-inch OLED display, 50 MP dual camera with night mode, 5G and all-day battery with 33 W fast charging."}'::jsonb, 3499900, null, true, true, false)
+on conflict (shop_id, slug) do update set name = excluded.name, description = excluded.description, price = excluded.price,
+  compare_at_price = excluded.compare_at_price, is_featured = excluded.is_featured, is_new = excluded.is_new, is_on_sale = excluded.is_on_sale;
+insert into public.product_images (id, shop_id, product_id, url, alt, sort_order) values ('4348c279-4c7c-53dd-bc7c-8b2d4ee48e9a', '810ea411-814c-5f55-87e9-0c5ba7eb8fb7', '45c59973-76a9-5e6e-a6d7-4dfe4f10b8c0', 'https://images.unsplash.com/photo-1580910051074-3eb694886505?auto=format&fit=crop', '{"en":"Nova 6 Smartphone"}'::jsonb, 0)
+on conflict (id) do update set url = excluded.url, alt = excluded.alt, sort_order = excluded.sort_order;
+insert into public.product_images (id, shop_id, product_id, url, alt, sort_order) values ('578139eb-1451-5dae-af16-83ac2133d9ed', '810ea411-814c-5f55-87e9-0c5ba7eb8fb7', '45c59973-76a9-5e6e-a6d7-4dfe4f10b8c0', 'https://images.unsplash.com/photo-1592899677977-9c10ca588bbd?auto=format&fit=crop', '{"en":"Nova 6 Smartphone"}'::jsonb, 1)
+on conflict (id) do update set url = excluded.url, alt = excluded.alt, sort_order = excluded.sort_order;
+insert into public.product_variants (id, shop_id, product_id, sku, options, price, sort_order) values ('e32c9a77-3938-50a5-88b2-1b48904f4b59', '810ea411-814c-5f55-87e9-0c5ba7eb8fb7', '45c59973-76a9-5e6e-a6d7-4dfe4f10b8c0', 'MM-NV6-128', '{"storage":"128 GB"}'::jsonb, null, 0)
+on conflict (shop_id, sku) do update set options = excluded.options, price = excluded.price, sort_order = excluded.sort_order;
+insert into public.inventory (variant_id, shop_id, quantity) values ('e32c9a77-3938-50a5-88b2-1b48904f4b59', '810ea411-814c-5f55-87e9-0c5ba7eb8fb7', 15)
+on conflict (variant_id) do update set quantity = excluded.quantity;
+insert into public.product_variants (id, shop_id, product_id, sku, options, price, sort_order) values ('78fafd80-de87-5d6a-a920-fc527387c94c', '810ea411-814c-5f55-87e9-0c5ba7eb8fb7', '45c59973-76a9-5e6e-a6d7-4dfe4f10b8c0', 'MM-NV6-256', '{"storage":"256 GB"}'::jsonb, 3999900, 1)
+on conflict (shop_id, sku) do update set options = excluded.options, price = excluded.price, sort_order = excluded.sort_order;
+insert into public.inventory (variant_id, shop_id, quantity) values ('78fafd80-de87-5d6a-a920-fc527387c94c', '810ea411-814c-5f55-87e9-0c5ba7eb8fb7', 8)
+on conflict (variant_id) do update set quantity = excluded.quantity;
+
+insert into public.products (id, shop_id, category_id, slug, name, description, price, compare_at_price, is_featured, is_new, is_on_sale)
+values ('dffd6ef7-659c-5244-ab80-2c4935c1cad3', '810ea411-814c-5f55-87e9-0c5ba7eb8fb7', 'b4704436-0944-5815-8b47-8a81fcc529f9', 'nova-6-plus-smartphone', '{"en":"Nova 6 Plus Smartphone"}'::jsonb, '{"en":"A larger 6.7-inch display, triple camera with 3× optical zoom and a 5,000 mAh battery."}'::jsonb, 4499900, null, false, false, false)
+on conflict (shop_id, slug) do update set name = excluded.name, description = excluded.description, price = excluded.price,
+  compare_at_price = excluded.compare_at_price, is_featured = excluded.is_featured, is_new = excluded.is_new, is_on_sale = excluded.is_on_sale;
+insert into public.product_images (id, shop_id, product_id, url, alt, sort_order) values ('c4d3d112-ede5-5da3-aebd-60eadae4d5eb', '810ea411-814c-5f55-87e9-0c5ba7eb8fb7', 'dffd6ef7-659c-5244-ab80-2c4935c1cad3', 'https://images.unsplash.com/photo-1511707171634-5f897ff02aa9?auto=format&fit=crop', '{"en":"Nova 6 Plus Smartphone"}'::jsonb, 0)
+on conflict (id) do update set url = excluded.url, alt = excluded.alt, sort_order = excluded.sort_order;
+insert into public.product_variants (id, shop_id, product_id, sku, options, price, sort_order) values ('0cd1075e-92aa-59f1-9f73-169de9d33c77', '810ea411-814c-5f55-87e9-0c5ba7eb8fb7', 'dffd6ef7-659c-5244-ab80-2c4935c1cad3', 'MM-NV6P-256', '{"storage":"256 GB"}'::jsonb, null, 0)
+on conflict (shop_id, sku) do update set options = excluded.options, price = excluded.price, sort_order = excluded.sort_order;
+insert into public.inventory (variant_id, shop_id, quantity) values ('0cd1075e-92aa-59f1-9f73-169de9d33c77', '810ea411-814c-5f55-87e9-0c5ba7eb8fb7', 6)
+on conflict (variant_id) do update set quantity = excluded.quantity;
+
+insert into public.products (id, shop_id, category_id, slug, name, description, price, compare_at_price, is_featured, is_new, is_on_sale)
+values ('1b49af36-f963-5dbd-a8a9-e4d64afc571d', '810ea411-814c-5f55-87e9-0c5ba7eb8fb7', '2367164f-1052-5478-b563-9d5e62ca2c90', 'nova-tab-11', '{"en":"Nova Tab 11 with Stylus"}'::jsonb, '{"en":"11-inch 120 Hz display, quad speakers and a pressure-sensitive stylus in the box. Perfect for notes, sketching and streaming."}'::jsonb, 2899900, null, false, true, false)
+on conflict (shop_id, slug) do update set name = excluded.name, description = excluded.description, price = excluded.price,
+  compare_at_price = excluded.compare_at_price, is_featured = excluded.is_featured, is_new = excluded.is_new, is_on_sale = excluded.is_on_sale;
+insert into public.product_images (id, shop_id, product_id, url, alt, sort_order) values ('75739bfb-50b8-506f-8509-863bb1330268', '810ea411-814c-5f55-87e9-0c5ba7eb8fb7', '1b49af36-f963-5dbd-a8a9-e4d64afc571d', 'https://images.unsplash.com/photo-1544244015-0df4b3ffc6b0?auto=format&fit=crop', '{"en":"Nova Tab 11 with Stylus"}'::jsonb, 0)
+on conflict (id) do update set url = excluded.url, alt = excluded.alt, sort_order = excluded.sort_order;
+insert into public.product_variants (id, shop_id, product_id, sku, options, price, sort_order) values ('9d91be8f-bf78-59bf-8eeb-fea2fb55de27', '810ea411-814c-5f55-87e9-0c5ba7eb8fb7', '1b49af36-f963-5dbd-a8a9-e4d64afc571d', 'MM-TAB11-WIFI', '{"connectivity":"Wi-Fi"}'::jsonb, null, 0)
+on conflict (shop_id, sku) do update set options = excluded.options, price = excluded.price, sort_order = excluded.sort_order;
+insert into public.inventory (variant_id, shop_id, quantity) values ('9d91be8f-bf78-59bf-8eeb-fea2fb55de27', '810ea411-814c-5f55-87e9-0c5ba7eb8fb7', 10)
+on conflict (variant_id) do update set quantity = excluded.quantity;
+insert into public.product_variants (id, shop_id, product_id, sku, options, price, sort_order) values ('0dd3d28e-e372-5335-979e-0958e6b6149d', '810ea411-814c-5f55-87e9-0c5ba7eb8fb7', '1b49af36-f963-5dbd-a8a9-e4d64afc571d', 'MM-TAB11-5G', '{"connectivity":"Wi-Fi + 5G"}'::jsonb, 3399900, 1)
+on conflict (shop_id, sku) do update set options = excluded.options, price = excluded.price, sort_order = excluded.sort_order;
+insert into public.inventory (variant_id, shop_id, quantity) values ('0dd3d28e-e372-5335-979e-0958e6b6149d', '810ea411-814c-5f55-87e9-0c5ba7eb8fb7', 4)
+on conflict (variant_id) do update set quantity = excluded.quantity;
+
+insert into public.products (id, shop_id, category_id, slug, name, description, price, compare_at_price, is_featured, is_new, is_on_sale)
+values ('2b86a89e-e3c0-51da-ae2b-798e5af17edf', '810ea411-814c-5f55-87e9-0c5ba7eb8fb7', '2b09f33c-b29a-596e-9c0b-ea33da03b14c', 'orbit-smartwatch', '{"en":"Orbit Smartwatch"}'::jsonb, '{"en":"Always-on AMOLED display, heart-rate and SpO2 tracking, built-in GPS and seven-day battery life."}'::jsonb, 899900, 1099900, false, false, true)
+on conflict (shop_id, slug) do update set name = excluded.name, description = excluded.description, price = excluded.price,
+  compare_at_price = excluded.compare_at_price, is_featured = excluded.is_featured, is_new = excluded.is_new, is_on_sale = excluded.is_on_sale;
+insert into public.product_images (id, shop_id, product_id, url, alt, sort_order) values ('6843445a-ea2b-5842-be93-b1e3bb6012ae', '810ea411-814c-5f55-87e9-0c5ba7eb8fb7', '2b86a89e-e3c0-51da-ae2b-798e5af17edf', 'https://images.unsplash.com/photo-1546868871-7041f2a55e12?auto=format&fit=crop', '{"en":"Orbit Smartwatch"}'::jsonb, 0)
+on conflict (id) do update set url = excluded.url, alt = excluded.alt, sort_order = excluded.sort_order;
+insert into public.product_images (id, shop_id, product_id, url, alt, sort_order) values ('1c381410-8474-53c5-8c93-dc10c28d7354', '810ea411-814c-5f55-87e9-0c5ba7eb8fb7', '2b86a89e-e3c0-51da-ae2b-798e5af17edf', 'https://images.unsplash.com/photo-1523275335684-37898b6baf30?auto=format&fit=crop', '{"en":"Orbit Smartwatch"}'::jsonb, 1)
+on conflict (id) do update set url = excluded.url, alt = excluded.alt, sort_order = excluded.sort_order;
+insert into public.product_variants (id, shop_id, product_id, sku, options, price, sort_order) values ('e9eb0517-3f44-52a3-812d-65bed3c4c783', '810ea411-814c-5f55-87e9-0c5ba7eb8fb7', '2b86a89e-e3c0-51da-ae2b-798e5af17edf', 'MM-ORB-BLK', '{"strap":"Black"}'::jsonb, null, 0)
+on conflict (shop_id, sku) do update set options = excluded.options, price = excluded.price, sort_order = excluded.sort_order;
+insert into public.inventory (variant_id, shop_id, quantity) values ('e9eb0517-3f44-52a3-812d-65bed3c4c783', '810ea411-814c-5f55-87e9-0c5ba7eb8fb7', 18)
+on conflict (variant_id) do update set quantity = excluded.quantity;
+insert into public.product_variants (id, shop_id, product_id, sku, options, price, sort_order) values ('fb76f005-8598-529b-b55c-df5dd9bbd29c', '810ea411-814c-5f55-87e9-0c5ba7eb8fb7', '2b86a89e-e3c0-51da-ae2b-798e5af17edf', 'MM-ORB-WHT', '{"strap":"White"}'::jsonb, null, 1)
+on conflict (shop_id, sku) do update set options = excluded.options, price = excluded.price, sort_order = excluded.sort_order;
+insert into public.inventory (variant_id, shop_id, quantity) values ('fb76f005-8598-529b-b55c-df5dd9bbd29c', '810ea411-814c-5f55-87e9-0c5ba7eb8fb7', 3)
+on conflict (variant_id) do update set quantity = excluded.quantity;
+
+insert into public.products (id, shop_id, category_id, slug, name, description, price, compare_at_price, is_featured, is_new, is_on_sale)
+values ('ad3195cf-7122-545c-8655-0cdeac2fef52', '810ea411-814c-5f55-87e9-0c5ba7eb8fb7', 'c08dc4f8-0c55-5585-b450-03bcfb81fee7', 'featherbook-14-laptop', '{"en":"Featherbook 14 Laptop"}'::jsonb, '{"en":"14-inch Full HD laptop weighing 1.3 kg, with 16 GB RAM, 512 GB SSD and a backlit keyboard. Up to 12 hours on a charge."}'::jsonb, 5499000, null, true, false, false)
+on conflict (shop_id, slug) do update set name = excluded.name, description = excluded.description, price = excluded.price,
+  compare_at_price = excluded.compare_at_price, is_featured = excluded.is_featured, is_new = excluded.is_new, is_on_sale = excluded.is_on_sale;
+insert into public.product_images (id, shop_id, product_id, url, alt, sort_order) values ('8f86f170-159e-5ebb-8e49-7ade347092f2', '810ea411-814c-5f55-87e9-0c5ba7eb8fb7', 'ad3195cf-7122-545c-8655-0cdeac2fef52', 'https://images.unsplash.com/photo-1496181133206-80ce9b88a853?auto=format&fit=crop', '{"en":"Featherbook 14 Laptop"}'::jsonb, 0)
+on conflict (id) do update set url = excluded.url, alt = excluded.alt, sort_order = excluded.sort_order;
+insert into public.product_images (id, shop_id, product_id, url, alt, sort_order) values ('91527982-7ff0-5e18-a8ed-830b6fac9f33', '810ea411-814c-5f55-87e9-0c5ba7eb8fb7', 'ad3195cf-7122-545c-8655-0cdeac2fef52', 'https://images.unsplash.com/photo-1588872657578-7efd1f1555ed?auto=format&fit=crop', '{"en":"Featherbook 14 Laptop"}'::jsonb, 1)
+on conflict (id) do update set url = excluded.url, alt = excluded.alt, sort_order = excluded.sort_order;
+insert into public.product_variants (id, shop_id, product_id, sku, options, price, sort_order) values ('66e48943-a44e-58d9-8486-ed52ac3ed837', '810ea411-814c-5f55-87e9-0c5ba7eb8fb7', 'ad3195cf-7122-545c-8655-0cdeac2fef52', 'MM-FB14-16', '{"memory":"16 GB / 512 GB"}'::jsonb, null, 0)
+on conflict (shop_id, sku) do update set options = excluded.options, price = excluded.price, sort_order = excluded.sort_order;
+insert into public.inventory (variant_id, shop_id, quantity) values ('66e48943-a44e-58d9-8486-ed52ac3ed837', '810ea411-814c-5f55-87e9-0c5ba7eb8fb7', 9)
+on conflict (variant_id) do update set quantity = excluded.quantity;
+
+insert into public.products (id, shop_id, category_id, slug, name, description, price, compare_at_price, is_featured, is_new, is_on_sale)
+values ('f641d77f-2600-55c3-809c-0abacebe3231', '810ea411-814c-5f55-87e9-0c5ba7eb8fb7', 'c08dc4f8-0c55-5585-b450-03bcfb81fee7', 'featherbook-pro-13', '{"en":"Featherbook Pro 13"}'::jsonb, '{"en":"A 2.8K touch display in an aluminium unibody, Thunderbolt ports and studio-quality microphones."}'::jsonb, 7999000, null, false, false, false)
+on conflict (shop_id, slug) do update set name = excluded.name, description = excluded.description, price = excluded.price,
+  compare_at_price = excluded.compare_at_price, is_featured = excluded.is_featured, is_new = excluded.is_new, is_on_sale = excluded.is_on_sale;
+insert into public.product_images (id, shop_id, product_id, url, alt, sort_order) values ('baa04172-62f5-5c54-80f6-34b674568f37', '810ea411-814c-5f55-87e9-0c5ba7eb8fb7', 'f641d77f-2600-55c3-809c-0abacebe3231', 'https://images.unsplash.com/photo-1593642702821-c8da6771f0c6?auto=format&fit=crop', '{"en":"Featherbook Pro 13"}'::jsonb, 0)
+on conflict (id) do update set url = excluded.url, alt = excluded.alt, sort_order = excluded.sort_order;
+insert into public.product_variants (id, shop_id, product_id, sku, options, price, sort_order) values ('6ed3ebf4-865c-52fa-9cda-898df3d5bb76', '810ea411-814c-5f55-87e9-0c5ba7eb8fb7', 'f641d77f-2600-55c3-809c-0abacebe3231', 'MM-FBP13-32', '{"memory":"32 GB / 1 TB"}'::jsonb, null, 0)
+on conflict (shop_id, sku) do update set options = excluded.options, price = excluded.price, sort_order = excluded.sort_order;
+insert into public.inventory (variant_id, shop_id, quantity) values ('6ed3ebf4-865c-52fa-9cda-898df3d5bb76', '810ea411-814c-5f55-87e9-0c5ba7eb8fb7', 2)
+on conflict (variant_id) do update set quantity = excluded.quantity;
+
+insert into public.products (id, shop_id, category_id, slug, name, description, price, compare_at_price, is_featured, is_new, is_on_sale)
+values ('d33ed6f9-6b08-5139-adf1-b15943339639', '810ea411-814c-5f55-87e9-0c5ba7eb8fb7', '314ca782-de9c-520c-88ec-86acff293b2e', 'comfort-wireless-mouse', '{"en":"Comfort Wireless Mouse"}'::jsonb, '{"en":"Sculpted for all-day comfort, with silent clicks and an 18-month battery."}'::jsonb, 129900, null, false, false, false)
+on conflict (shop_id, slug) do update set name = excluded.name, description = excluded.description, price = excluded.price,
+  compare_at_price = excluded.compare_at_price, is_featured = excluded.is_featured, is_new = excluded.is_new, is_on_sale = excluded.is_on_sale;
+insert into public.product_images (id, shop_id, product_id, url, alt, sort_order) values ('9d958eef-3612-572b-b1c2-d16ed559d7a3', '810ea411-814c-5f55-87e9-0c5ba7eb8fb7', 'd33ed6f9-6b08-5139-adf1-b15943339639', 'https://images.unsplash.com/photo-1527864550417-7fd91fc51a46?auto=format&fit=crop', '{"en":"Comfort Wireless Mouse"}'::jsonb, 0)
+on conflict (id) do update set url = excluded.url, alt = excluded.alt, sort_order = excluded.sort_order;
+insert into public.product_variants (id, shop_id, product_id, sku, options, price, sort_order) values ('ee262bd3-8e49-583e-b946-1b9dad3c70b9', '810ea411-814c-5f55-87e9-0c5ba7eb8fb7', 'd33ed6f9-6b08-5139-adf1-b15943339639', 'MM-MSE-GRY', '{"colour":"Grey"}'::jsonb, null, 0)
+on conflict (shop_id, sku) do update set options = excluded.options, price = excluded.price, sort_order = excluded.sort_order;
+insert into public.inventory (variant_id, shop_id, quantity) values ('ee262bd3-8e49-583e-b946-1b9dad3c70b9', '810ea411-814c-5f55-87e9-0c5ba7eb8fb7', 60)
+on conflict (variant_id) do update set quantity = excluded.quantity;
+
+insert into public.products (id, shop_id, category_id, slug, name, description, price, compare_at_price, is_featured, is_new, is_on_sale)
+values ('656d7cd8-01ea-505c-a325-50b56e89cfa3', '810ea411-814c-5f55-87e9-0c5ba7eb8fb7', '314ca782-de9c-520c-88ec-86acff293b2e', 'slim-wireless-keyboard', '{"en":"Slim Wireless Keyboard"}'::jsonb, '{"en":"Low-profile scissor keys, multi-device pairing and a rechargeable battery that lasts a month."}'::jsonb, 219900, null, false, false, false)
+on conflict (shop_id, slug) do update set name = excluded.name, description = excluded.description, price = excluded.price,
+  compare_at_price = excluded.compare_at_price, is_featured = excluded.is_featured, is_new = excluded.is_new, is_on_sale = excluded.is_on_sale;
+insert into public.product_images (id, shop_id, product_id, url, alt, sort_order) values ('b1a3e80d-6706-5b9c-aabd-a34d7b9aab7a', '810ea411-814c-5f55-87e9-0c5ba7eb8fb7', '656d7cd8-01ea-505c-a325-50b56e89cfa3', 'https://images.unsplash.com/photo-1587829741301-dc798b83add3?auto=format&fit=crop', '{"en":"Slim Wireless Keyboard"}'::jsonb, 0)
+on conflict (id) do update set url = excluded.url, alt = excluded.alt, sort_order = excluded.sort_order;
+insert into public.product_variants (id, shop_id, product_id, sku, options, price, sort_order) values ('bf595ebd-04a6-59eb-a27f-6977805a5621', '810ea411-814c-5f55-87e9-0c5ba7eb8fb7', '656d7cd8-01ea-505c-a325-50b56e89cfa3', 'MM-KBD-WHT', '{"colour":"White"}'::jsonb, null, 0)
+on conflict (shop_id, sku) do update set options = excluded.options, price = excluded.price, sort_order = excluded.sort_order;
+insert into public.inventory (variant_id, shop_id, quantity) values ('bf595ebd-04a6-59eb-a27f-6977805a5621', '810ea411-814c-5f55-87e9-0c5ba7eb8fb7', 35)
+on conflict (variant_id) do update set quantity = excluded.quantity;
+
+insert into public.products (id, shop_id, category_id, slug, name, description, price, compare_at_price, is_featured, is_new, is_on_sale)
+values ('f5e3b7c3-b22a-5bf2-b149-ebc80daa6620', '810ea411-814c-5f55-87e9-0c5ba7eb8fb7', '3186f52a-bbc1-5fcd-a4ba-c85bb2332ecb', 'vista-43-4k-smart-tv', '{"en":"Vista 43\" 4K Smart TV"}'::jsonb, '{"en":"4K HDR panel with Dolby Audio, all your streaming apps built in and voice search on the remote."}'::jsonb, 2799900, 3499900, false, false, true)
+on conflict (shop_id, slug) do update set name = excluded.name, description = excluded.description, price = excluded.price,
+  compare_at_price = excluded.compare_at_price, is_featured = excluded.is_featured, is_new = excluded.is_new, is_on_sale = excluded.is_on_sale;
+insert into public.product_images (id, shop_id, product_id, url, alt, sort_order) values ('39db0e54-c83c-5a02-b9aa-e54346605009', '810ea411-814c-5f55-87e9-0c5ba7eb8fb7', 'f5e3b7c3-b22a-5bf2-b149-ebc80daa6620', 'https://images.unsplash.com/photo-1593359677879-a4bb92f829d1?auto=format&fit=crop', '{"en":"Vista 43\" 4K Smart TV"}'::jsonb, 0)
+on conflict (id) do update set url = excluded.url, alt = excluded.alt, sort_order = excluded.sort_order;
+insert into public.product_variants (id, shop_id, product_id, sku, options, price, sort_order) values ('4305a814-1906-5f0e-bd75-e8e0453cbfdc', '810ea411-814c-5f55-87e9-0c5ba7eb8fb7', 'f5e3b7c3-b22a-5bf2-b149-ebc80daa6620', 'MM-TV43-4K', '{"size":"43 inch"}'::jsonb, null, 0)
+on conflict (shop_id, sku) do update set options = excluded.options, price = excluded.price, sort_order = excluded.sort_order;
+insert into public.inventory (variant_id, shop_id, quantity) values ('4305a814-1906-5f0e-bd75-e8e0453cbfdc', '810ea411-814c-5f55-87e9-0c5ba7eb8fb7', 7)
+on conflict (variant_id) do update set quantity = excluded.quantity;
+
+insert into public.coupons (id, shop_id, code, description, discount_type, discount_value, min_order, max_discount, is_public)
+values ('38abf554-af85-5c5c-b697-a504a9762108', '810ea411-814c-5f55-87e9-0c5ba7eb8fb7', 'MERIDIAN500', '{"en":"₹500 off orders above ₹9,999"}'::jsonb, 'flat', 50000, 999900, null, true)
+on conflict (shop_id, code) do update set description = excluded.description, discount_value = excluded.discount_value,
+  min_order = excluded.min_order, max_discount = excluded.max_discount, is_public = excluded.is_public;
+insert into public.banners (id, shop_id, placement, title, subtitle, image_url, link_url, sort_order)
+values ('e7cc5d5b-88b3-51d6-bace-a4aa4f9360a5', '810ea411-814c-5f55-87e9-0c5ba7eb8fb7', 'hero', '{"en":"Big Audio Sale"}'::jsonb, '{"en":"Up to 30% off headphones and earbuds this week"}'::jsonb, 'https://images.unsplash.com/photo-1505740420928-5e560c06d30e?auto=format&fit=crop', '/products?category=audio', 0)
+on conflict (id) do update set title = excluded.title, subtitle = excluded.subtitle, image_url = excluded.image_url, link_url = excluded.link_url;
+insert into public.banners (id, shop_id, placement, title, subtitle, image_url, link_url, sort_order)
+values ('b1e46f73-d3e6-51b8-845a-a25e87b8ee3a', '810ea411-814c-5f55-87e9-0c5ba7eb8fb7', 'hero', '{"en":"The new Nova 6"}'::jsonb, '{"en":"5G, 50 MP night camera, all-day battery"}'::jsonb, 'https://images.unsplash.com/photo-1580910051074-3eb694886505?auto=format&fit=crop', '/products/nova-6-smartphone', 1)
+on conflict (id) do update set title = excluded.title, subtitle = excluded.subtitle, image_url = excluded.image_url, link_url = excluded.link_url;
+
+-- ── quickbite ───────────────────────────────────────────────────
+insert into public.shops (id, slug, status, config) values ('0b0c2ece-539a-58c0-a7d2-a66c5cc9896c', 'quickbite', 'active', '{"schemaVersion":1,"slug":"quickbite","name":{"en":"QuickBite"},"tagline":{"en":"Hot food from our kitchen to your door in 30 minutes"},"branding":{"logoUrl":"/shops/quickbite/logo.svg","faviconUrl":"/shops/quickbite/favicon.svg"},"theme":{"colors":{"primary":"#f97316","primaryContrast":"#ffffff","accent":"#facc15","accentContrast":"#1c1917","background":"#ffffff","surface":"#ffffff","text":"#1c1917","textMuted":"#57534e","border":"#ece7e2","success":"#16a34a","warning":"#d97706","danger":"#dc2626"},"radius":"0.75rem","buttonRadius":"9999px","fonts":{"heading":"Sora","body":"Inter","googleFontsHref":"https://fonts.googleapis.com/css2?family=Sora:wght@500;600;700;800&family=Inter:wght@400;500;600&display=swap"}},"i18n":{"defaultLanguage":"en","enabledLanguages":["en","ta","ml"]},"contact":{"phone":"+91 90000 00013","email":"hello@quickbite.example","whatsapp":"919000000013","address":{"en":"21 Broadway, Ernakulam, Kochi, Kerala 682031"},"hours":{"en":"Every day, 11 am – 11 pm"},"geo":{"lat":9.9816,"lng":76.2817}},"social":{"instagram":"https://instagram.com/quickbite.example"},"payments":{"razorpay":{"keyId":"","mode":"test"}},"shipping":{"currency":"INR","freeShippingThreshold":39900,"options":[{"id":"delivery","label":{"en":"Delivery"},"description":{"en":"20–30 minutes"},"fee":3500,"freeAboveThreshold":true,"etaDays":{"min":0,"max":0}},{"id":"pickup","label":{"en":"Pick up"},"description":{"en":"Ready in 15 minutes"},"fee":0,"freeAboveThreshold":false,"etaDays":{"min":0,"max":0}}],"serviceablePincodes":["682"]},"layout":{"preset":"hyperlocal-quick-commerce"},"features":{"reviews":true,"wishlist":false,"bulkQuote":false,"deliveryZoneCheck":true},"auth":{"methods":{"emailPassword":false,"whatsappOtp":true},"guestCheckout":true},"storefront":{"showFooterCredit":true},"seo":{"title":{"en":"QuickBite — food delivery in Kochi"},"description":{"en":"Burgers, pizzas, biryani and desserts cooked fresh and delivered hot across Kochi in about 30 minutes."}}}'::jsonb)
+on conflict (slug) do update set config = excluded.config, status = excluded.status;
+
+insert into public.shop_secrets (shop_id, whatsapp) values ('0b0c2ece-539a-58c0-a7d2-a66c5cc9896c', '{"provider":"log"}'::jsonb)
+on conflict (shop_id) do nothing;
+
+insert into public.categories (id, shop_id, parent_id, slug, name, image_url, sort_order) values ('fcd9335f-783b-5ab8-a16b-33421eb21fce', '0b0c2ece-539a-58c0-a7d2-a66c5cc9896c', null, 'fast-food', '{"en":"Fast Food"}'::jsonb, 'https://images.unsplash.com/photo-1568901346375-23c9450c58cd?auto=format&fit=crop', 0)
+on conflict (shop_id, slug) do update set name = excluded.name, parent_id = excluded.parent_id, image_url = excluded.image_url, sort_order = excluded.sort_order;
+insert into public.categories (id, shop_id, parent_id, slug, name, image_url, sort_order) values ('0bb30a07-3ae5-5e37-9e93-37f3c3f9b43b', '0b0c2ece-539a-58c0-a7d2-a66c5cc9896c', null, 'pizza', '{"en":"Pizza"}'::jsonb, 'https://images.unsplash.com/photo-1574071318508-1cdbab80d002?auto=format&fit=crop', 1)
+on conflict (shop_id, slug) do update set name = excluded.name, parent_id = excluded.parent_id, image_url = excluded.image_url, sort_order = excluded.sort_order;
+insert into public.categories (id, shop_id, parent_id, slug, name, image_url, sort_order) values ('82defd10-73c9-5812-8958-2d79bb38dd23', '0b0c2ece-539a-58c0-a7d2-a66c5cc9896c', null, 'indian', '{"en":"Indian Meals"}'::jsonb, 'https://images.unsplash.com/photo-1589302168068-964664d93dc0?auto=format&fit=crop', 2)
+on conflict (shop_id, slug) do update set name = excluded.name, parent_id = excluded.parent_id, image_url = excluded.image_url, sort_order = excluded.sort_order;
+insert into public.categories (id, shop_id, parent_id, slug, name, image_url, sort_order) values ('3126f4c2-ac46-51cd-9d83-c614c4b8d042', '0b0c2ece-539a-58c0-a7d2-a66c5cc9896c', null, 'pasta-noodles', '{"en":"Pasta & Noodles"}'::jsonb, 'https://images.unsplash.com/photo-1563379926898-05f4575a45d8?auto=format&fit=crop', 3)
+on conflict (shop_id, slug) do update set name = excluded.name, parent_id = excluded.parent_id, image_url = excluded.image_url, sort_order = excluded.sort_order;
+insert into public.categories (id, shop_id, parent_id, slug, name, image_url, sort_order) values ('d59ebe63-358e-55db-ae97-d03a6f8fab64', '0b0c2ece-539a-58c0-a7d2-a66c5cc9896c', null, 'healthy', '{"en":"Healthy Bowls"}'::jsonb, 'https://images.unsplash.com/photo-1546069901-ba9599a7e63c?auto=format&fit=crop', 4)
+on conflict (shop_id, slug) do update set name = excluded.name, parent_id = excluded.parent_id, image_url = excluded.image_url, sort_order = excluded.sort_order;
+insert into public.categories (id, shop_id, parent_id, slug, name, image_url, sort_order) values ('7002e24f-75a7-5382-8a73-28d42099a414', '0b0c2ece-539a-58c0-a7d2-a66c5cc9896c', null, 'bakery', '{"en":"Bakery & Desserts"}'::jsonb, 'https://images.unsplash.com/photo-1578985545062-69928b1d9587?auto=format&fit=crop', 5)
+on conflict (shop_id, slug) do update set name = excluded.name, parent_id = excluded.parent_id, image_url = excluded.image_url, sort_order = excluded.sort_order;
+insert into public.categories (id, shop_id, parent_id, slug, name, image_url, sort_order) values ('8106e15b-60b7-58d0-8f2e-be1409977fc8', '0b0c2ece-539a-58c0-a7d2-a66c5cc9896c', null, 'beverages', '{"en":"Beverages"}'::jsonb, 'https://images.unsplash.com/photo-1556679343-c7306c1976bc?auto=format&fit=crop', 6)
+on conflict (shop_id, slug) do update set name = excluded.name, parent_id = excluded.parent_id, image_url = excluded.image_url, sort_order = excluded.sort_order;
+
+insert into public.products (id, shop_id, category_id, slug, name, description, price, compare_at_price, is_featured, is_new, is_on_sale)
+values ('49549758-6fee-54d5-8882-942ffa159c83', '0b0c2ece-539a-58c0-a7d2-a66c5cc9896c', 'fcd9335f-783b-5ab8-a16b-33421eb21fce', 'classic-smash-burger', '{"en":"Classic Smash Burger"}'::jsonb, '{"en":"Two smashed patties, cheddar, caramelised onions and house sauce on a toasted brioche bun."}'::jsonb, 22900, null, true, false, false)
+on conflict (shop_id, slug) do update set name = excluded.name, description = excluded.description, price = excluded.price,
+  compare_at_price = excluded.compare_at_price, is_featured = excluded.is_featured, is_new = excluded.is_new, is_on_sale = excluded.is_on_sale;
+insert into public.product_images (id, shop_id, product_id, url, alt, sort_order) values ('a5a00ccf-bf8d-58ae-a8ba-c69553298a68', '0b0c2ece-539a-58c0-a7d2-a66c5cc9896c', '49549758-6fee-54d5-8882-942ffa159c83', 'https://images.unsplash.com/photo-1568901346375-23c9450c58cd?auto=format&fit=crop', '{"en":"Classic Smash Burger"}'::jsonb, 0)
+on conflict (id) do update set url = excluded.url, alt = excluded.alt, sort_order = excluded.sort_order;
+insert into public.product_images (id, shop_id, product_id, url, alt, sort_order) values ('b5a6ac40-1046-55da-837d-8cc7e3ce52e3', '0b0c2ece-539a-58c0-a7d2-a66c5cc9896c', '49549758-6fee-54d5-8882-942ffa159c83', 'https://images.unsplash.com/photo-1571091718767-18b5b1457add?auto=format&fit=crop', '{"en":"Classic Smash Burger"}'::jsonb, 1)
+on conflict (id) do update set url = excluded.url, alt = excluded.alt, sort_order = excluded.sort_order;
+insert into public.product_variants (id, shop_id, product_id, sku, options, price, sort_order) values ('eec8a288-570b-5a24-a520-d5aa8c6ca6e6', '0b0c2ece-539a-58c0-a7d2-a66c5cc9896c', '49549758-6fee-54d5-8882-942ffa159c83', 'QB-SMB-SGL', '{"size":"Single"}'::jsonb, null, 0)
+on conflict (shop_id, sku) do update set options = excluded.options, price = excluded.price, sort_order = excluded.sort_order;
+insert into public.inventory (variant_id, shop_id, quantity) values ('eec8a288-570b-5a24-a520-d5aa8c6ca6e6', '0b0c2ece-539a-58c0-a7d2-a66c5cc9896c', 999)
+on conflict (variant_id) do update set quantity = excluded.quantity;
+insert into public.product_variants (id, shop_id, product_id, sku, options, price, sort_order) values ('668256e8-d3b9-5416-98b2-89f8d0d38e44', '0b0c2ece-539a-58c0-a7d2-a66c5cc9896c', '49549758-6fee-54d5-8882-942ffa159c83', 'QB-SMB-DBL', '{"size":"Double"}'::jsonb, 29900, 1)
+on conflict (shop_id, sku) do update set options = excluded.options, price = excluded.price, sort_order = excluded.sort_order;
+insert into public.inventory (variant_id, shop_id, quantity) values ('668256e8-d3b9-5416-98b2-89f8d0d38e44', '0b0c2ece-539a-58c0-a7d2-a66c5cc9896c', 999)
+on conflict (variant_id) do update set quantity = excluded.quantity;
+
+insert into public.products (id, shop_id, category_id, slug, name, description, price, compare_at_price, is_featured, is_new, is_on_sale)
+values ('4ac05997-7ca7-569b-b918-1e4dd3735530', '0b0c2ece-539a-58c0-a7d2-a66c5cc9896c', 'fcd9335f-783b-5ab8-a16b-33421eb21fce', 'crispy-fries', '{"en":"Crispy Salted Fries"}'::jsonb, '{"en":"Double-fried for crunch, finished with sea salt."}'::jsonb, 11900, null, false, false, false)
+on conflict (shop_id, slug) do update set name = excluded.name, description = excluded.description, price = excluded.price,
+  compare_at_price = excluded.compare_at_price, is_featured = excluded.is_featured, is_new = excluded.is_new, is_on_sale = excluded.is_on_sale;
+insert into public.product_images (id, shop_id, product_id, url, alt, sort_order) values ('92f0cf49-6dc8-5dea-b43f-e03b05beb369', '0b0c2ece-539a-58c0-a7d2-a66c5cc9896c', '4ac05997-7ca7-569b-b918-1e4dd3735530', 'https://images.unsplash.com/photo-1573080496219-bb080dd4f877?auto=format&fit=crop', '{"en":"Crispy Salted Fries"}'::jsonb, 0)
+on conflict (id) do update set url = excluded.url, alt = excluded.alt, sort_order = excluded.sort_order;
+insert into public.product_variants (id, shop_id, product_id, sku, options, price, sort_order) values ('60874ae2-f199-5a61-b6b0-28778f8d55e0', '0b0c2ece-539a-58c0-a7d2-a66c5cc9896c', '4ac05997-7ca7-569b-b918-1e4dd3735530', 'QB-FRY-REG', '{"size":"Regular"}'::jsonb, null, 0)
+on conflict (shop_id, sku) do update set options = excluded.options, price = excluded.price, sort_order = excluded.sort_order;
+insert into public.inventory (variant_id, shop_id, quantity) values ('60874ae2-f199-5a61-b6b0-28778f8d55e0', '0b0c2ece-539a-58c0-a7d2-a66c5cc9896c', 999)
+on conflict (variant_id) do update set quantity = excluded.quantity;
+insert into public.product_variants (id, shop_id, product_id, sku, options, price, sort_order) values ('c6145477-5016-5f82-8c26-ea64b9281cfd', '0b0c2ece-539a-58c0-a7d2-a66c5cc9896c', '4ac05997-7ca7-569b-b918-1e4dd3735530', 'QB-FRY-LRG', '{"size":"Large"}'::jsonb, 15900, 1)
+on conflict (shop_id, sku) do update set options = excluded.options, price = excluded.price, sort_order = excluded.sort_order;
+insert into public.inventory (variant_id, shop_id, quantity) values ('c6145477-5016-5f82-8c26-ea64b9281cfd', '0b0c2ece-539a-58c0-a7d2-a66c5cc9896c', 999)
+on conflict (variant_id) do update set quantity = excluded.quantity;
+
+insert into public.products (id, shop_id, category_id, slug, name, description, price, compare_at_price, is_featured, is_new, is_on_sale)
+values ('5c7d04e8-fa00-52dd-9de3-09dd68ee18c1', '0b0c2ece-539a-58c0-a7d2-a66c5cc9896c', '0bb30a07-3ae5-5e37-9e93-37f3c3f9b43b', 'margherita-pizza', '{"en":"Margherita Pizza"}'::jsonb, '{"en":"San Marzano tomato, fresh mozzarella and basil on a wood-fired crust."}'::jsonb, 24900, null, true, false, false)
+on conflict (shop_id, slug) do update set name = excluded.name, description = excluded.description, price = excluded.price,
+  compare_at_price = excluded.compare_at_price, is_featured = excluded.is_featured, is_new = excluded.is_new, is_on_sale = excluded.is_on_sale;
+insert into public.product_images (id, shop_id, product_id, url, alt, sort_order) values ('3dc08c0b-f9c4-5e67-94c4-9e99c2182d8c', '0b0c2ece-539a-58c0-a7d2-a66c5cc9896c', '5c7d04e8-fa00-52dd-9de3-09dd68ee18c1', 'https://images.unsplash.com/photo-1574071318508-1cdbab80d002?auto=format&fit=crop', '{"en":"Margherita Pizza"}'::jsonb, 0)
+on conflict (id) do update set url = excluded.url, alt = excluded.alt, sort_order = excluded.sort_order;
+insert into public.product_variants (id, shop_id, product_id, sku, options, price, sort_order) values ('2e3c7817-ae52-5b02-ad44-0ad29cad9000', '0b0c2ece-539a-58c0-a7d2-a66c5cc9896c', '5c7d04e8-fa00-52dd-9de3-09dd68ee18c1', 'QB-MAR-S', '{"size":"S"}'::jsonb, null, 0)
+on conflict (shop_id, sku) do update set options = excluded.options, price = excluded.price, sort_order = excluded.sort_order;
+insert into public.inventory (variant_id, shop_id, quantity) values ('2e3c7817-ae52-5b02-ad44-0ad29cad9000', '0b0c2ece-539a-58c0-a7d2-a66c5cc9896c', 999)
+on conflict (variant_id) do update set quantity = excluded.quantity;
+insert into public.product_variants (id, shop_id, product_id, sku, options, price, sort_order) values ('daf6cb7f-715b-5bd5-8af9-ed9232506f6b', '0b0c2ece-539a-58c0-a7d2-a66c5cc9896c', '5c7d04e8-fa00-52dd-9de3-09dd68ee18c1', 'QB-MAR-M', '{"size":"M"}'::jsonb, 39900, 1)
+on conflict (shop_id, sku) do update set options = excluded.options, price = excluded.price, sort_order = excluded.sort_order;
+insert into public.inventory (variant_id, shop_id, quantity) values ('daf6cb7f-715b-5bd5-8af9-ed9232506f6b', '0b0c2ece-539a-58c0-a7d2-a66c5cc9896c', 999)
+on conflict (variant_id) do update set quantity = excluded.quantity;
+insert into public.product_variants (id, shop_id, product_id, sku, options, price, sort_order) values ('b7d0e56f-7b6b-5e26-aaf2-b6b8174a1476', '0b0c2ece-539a-58c0-a7d2-a66c5cc9896c', '5c7d04e8-fa00-52dd-9de3-09dd68ee18c1', 'QB-MAR-XL', '{"size":"XL"}'::jsonb, 54900, 2)
+on conflict (shop_id, sku) do update set options = excluded.options, price = excluded.price, sort_order = excluded.sort_order;
+insert into public.inventory (variant_id, shop_id, quantity) values ('b7d0e56f-7b6b-5e26-aaf2-b6b8174a1476', '0b0c2ece-539a-58c0-a7d2-a66c5cc9896c', 999)
+on conflict (variant_id) do update set quantity = excluded.quantity;
+
+insert into public.products (id, shop_id, category_id, slug, name, description, price, compare_at_price, is_featured, is_new, is_on_sale)
+values ('cef1db26-05b4-5f77-8081-a57f7f7930eb', '0b0c2ece-539a-58c0-a7d2-a66c5cc9896c', '0bb30a07-3ae5-5e37-9e93-37f3c3f9b43b', 'farmhouse-pizza', '{"en":"Farmhouse Pizza"}'::jsonb, '{"en":"Capsicum, onion, sweet corn, mushrooms and olives with extra cheese."}'::jsonb, 29900, null, false, true, false)
+on conflict (shop_id, slug) do update set name = excluded.name, description = excluded.description, price = excluded.price,
+  compare_at_price = excluded.compare_at_price, is_featured = excluded.is_featured, is_new = excluded.is_new, is_on_sale = excluded.is_on_sale;
+insert into public.product_images (id, shop_id, product_id, url, alt, sort_order) values ('ccabf4a2-7e5d-55cd-a666-309f47b99c4f', '0b0c2ece-539a-58c0-a7d2-a66c5cc9896c', 'cef1db26-05b4-5f77-8081-a57f7f7930eb', 'https://images.unsplash.com/photo-1565299624946-b28f40a0ae38?auto=format&fit=crop', '{"en":"Farmhouse Pizza"}'::jsonb, 0)
+on conflict (id) do update set url = excluded.url, alt = excluded.alt, sort_order = excluded.sort_order;
+insert into public.product_images (id, shop_id, product_id, url, alt, sort_order) values ('55c07cdc-5443-5d0a-bb9e-26f6d1461f3e', '0b0c2ece-539a-58c0-a7d2-a66c5cc9896c', 'cef1db26-05b4-5f77-8081-a57f7f7930eb', 'https://images.unsplash.com/photo-1513104890138-7c749659a591?auto=format&fit=crop', '{"en":"Farmhouse Pizza"}'::jsonb, 1)
+on conflict (id) do update set url = excluded.url, alt = excluded.alt, sort_order = excluded.sort_order;
+insert into public.product_variants (id, shop_id, product_id, sku, options, price, sort_order) values ('dff4594d-35e3-561d-acc3-3c9e0b6b5293', '0b0c2ece-539a-58c0-a7d2-a66c5cc9896c', 'cef1db26-05b4-5f77-8081-a57f7f7930eb', 'QB-FRM-S', '{"size":"S"}'::jsonb, null, 0)
+on conflict (shop_id, sku) do update set options = excluded.options, price = excluded.price, sort_order = excluded.sort_order;
+insert into public.inventory (variant_id, shop_id, quantity) values ('dff4594d-35e3-561d-acc3-3c9e0b6b5293', '0b0c2ece-539a-58c0-a7d2-a66c5cc9896c', 999)
+on conflict (variant_id) do update set quantity = excluded.quantity;
+insert into public.product_variants (id, shop_id, product_id, sku, options, price, sort_order) values ('b5120e71-1694-52a0-a270-290a05d3b4c5', '0b0c2ece-539a-58c0-a7d2-a66c5cc9896c', 'cef1db26-05b4-5f77-8081-a57f7f7930eb', 'QB-FRM-M', '{"size":"M"}'::jsonb, 44900, 1)
+on conflict (shop_id, sku) do update set options = excluded.options, price = excluded.price, sort_order = excluded.sort_order;
+insert into public.inventory (variant_id, shop_id, quantity) values ('b5120e71-1694-52a0-a270-290a05d3b4c5', '0b0c2ece-539a-58c0-a7d2-a66c5cc9896c', 999)
+on conflict (variant_id) do update set quantity = excluded.quantity;
+insert into public.product_variants (id, shop_id, product_id, sku, options, price, sort_order) values ('d4942b43-0d21-5b15-af94-76c3191f7417', '0b0c2ece-539a-58c0-a7d2-a66c5cc9896c', 'cef1db26-05b4-5f77-8081-a57f7f7930eb', 'QB-FRM-XL', '{"size":"XL"}'::jsonb, 59900, 2)
+on conflict (shop_id, sku) do update set options = excluded.options, price = excluded.price, sort_order = excluded.sort_order;
+insert into public.inventory (variant_id, shop_id, quantity) values ('d4942b43-0d21-5b15-af94-76c3191f7417', '0b0c2ece-539a-58c0-a7d2-a66c5cc9896c', 999)
+on conflict (variant_id) do update set quantity = excluded.quantity;
+
+insert into public.products (id, shop_id, category_id, slug, name, description, price, compare_at_price, is_featured, is_new, is_on_sale)
+values ('6d61bda2-29f7-5167-8340-05cfb394f782', '0b0c2ece-539a-58c0-a7d2-a66c5cc9896c', '82defd10-73c9-5812-8958-2d79bb38dd23', 'chicken-dum-biryani', '{"en":"Chicken Dum Biryani"}'::jsonb, '{"en":"Malabar-style biryani slow-cooked in a sealed pot, with raita and pickle."}'::jsonb, 28900, null, true, false, false)
+on conflict (shop_id, slug) do update set name = excluded.name, description = excluded.description, price = excluded.price,
+  compare_at_price = excluded.compare_at_price, is_featured = excluded.is_featured, is_new = excluded.is_new, is_on_sale = excluded.is_on_sale;
+insert into public.product_images (id, shop_id, product_id, url, alt, sort_order) values ('f5de795d-d247-5c8e-b32b-107e9cc906dc', '0b0c2ece-539a-58c0-a7d2-a66c5cc9896c', '6d61bda2-29f7-5167-8340-05cfb394f782', 'https://images.unsplash.com/photo-1589302168068-964664d93dc0?auto=format&fit=crop', '{"en":"Chicken Dum Biryani"}'::jsonb, 0)
+on conflict (id) do update set url = excluded.url, alt = excluded.alt, sort_order = excluded.sort_order;
+insert into public.product_variants (id, shop_id, product_id, sku, options, price, sort_order) values ('2b165113-b142-5c2a-a58d-55f0b1086d3c', '0b0c2ece-539a-58c0-a7d2-a66c5cc9896c', '6d61bda2-29f7-5167-8340-05cfb394f782', 'QB-BIR-REG', '{"size":"Regular"}'::jsonb, null, 0)
+on conflict (shop_id, sku) do update set options = excluded.options, price = excluded.price, sort_order = excluded.sort_order;
+insert into public.inventory (variant_id, shop_id, quantity) values ('2b165113-b142-5c2a-a58d-55f0b1086d3c', '0b0c2ece-539a-58c0-a7d2-a66c5cc9896c', 999)
+on conflict (variant_id) do update set quantity = excluded.quantity;
+insert into public.product_variants (id, shop_id, product_id, sku, options, price, sort_order) values ('7ed0eb0a-446c-5a00-8748-ff57252dd916', '0b0c2ece-539a-58c0-a7d2-a66c5cc9896c', '6d61bda2-29f7-5167-8340-05cfb394f782', 'QB-BIR-FAM', '{"size":"Family pack"}'::jsonb, 79900, 1)
+on conflict (shop_id, sku) do update set options = excluded.options, price = excluded.price, sort_order = excluded.sort_order;
+insert into public.inventory (variant_id, shop_id, quantity) values ('7ed0eb0a-446c-5a00-8748-ff57252dd916', '0b0c2ece-539a-58c0-a7d2-a66c5cc9896c', 999)
+on conflict (variant_id) do update set quantity = excluded.quantity;
+
+insert into public.products (id, shop_id, category_id, slug, name, description, price, compare_at_price, is_featured, is_new, is_on_sale)
+values ('044a4777-472d-5694-ba07-12ae0b9aacfc', '0b0c2ece-539a-58c0-a7d2-a66c5cc9896c', '82defd10-73c9-5812-8958-2d79bb38dd23', 'butter-chicken-meal', '{"en":"Butter Chicken Meal"}'::jsonb, '{"en":"Creamy tomato-butter gravy with tandoori chicken, served with jeera rice."}'::jsonb, 31900, null, false, false, false)
+on conflict (shop_id, slug) do update set name = excluded.name, description = excluded.description, price = excluded.price,
+  compare_at_price = excluded.compare_at_price, is_featured = excluded.is_featured, is_new = excluded.is_new, is_on_sale = excluded.is_on_sale;
+insert into public.product_images (id, shop_id, product_id, url, alt, sort_order) values ('33984a86-7fd2-50be-af15-b3394427120d', '0b0c2ece-539a-58c0-a7d2-a66c5cc9896c', '044a4777-472d-5694-ba07-12ae0b9aacfc', 'https://images.unsplash.com/photo-1585937421612-70a008356fbe?auto=format&fit=crop', '{"en":"Butter Chicken Meal"}'::jsonb, 0)
+on conflict (id) do update set url = excluded.url, alt = excluded.alt, sort_order = excluded.sort_order;
+insert into public.product_variants (id, shop_id, product_id, sku, options, price, sort_order) values ('6d7619cb-dac3-54f5-a481-e942cae92e24', '0b0c2ece-539a-58c0-a7d2-a66c5cc9896c', '044a4777-472d-5694-ba07-12ae0b9aacfc', 'QB-BTC-REG', '{"size":"Regular"}'::jsonb, null, 0)
+on conflict (shop_id, sku) do update set options = excluded.options, price = excluded.price, sort_order = excluded.sort_order;
+insert into public.inventory (variant_id, shop_id, quantity) values ('6d7619cb-dac3-54f5-a481-e942cae92e24', '0b0c2ece-539a-58c0-a7d2-a66c5cc9896c', 999)
+on conflict (variant_id) do update set quantity = excluded.quantity;
+
+insert into public.products (id, shop_id, category_id, slug, name, description, price, compare_at_price, is_featured, is_new, is_on_sale)
+values ('8354ab5a-883d-56a1-8793-54cf4c412020', '0b0c2ece-539a-58c0-a7d2-a66c5cc9896c', '82defd10-73c9-5812-8958-2d79bb38dd23', 'tandoori-chicken', '{"en":"Tandoori Chicken"}'::jsonb, '{"en":"Marinated overnight in yoghurt and spices, charred in the tandoor."}'::jsonb, 27900, null, false, false, false)
+on conflict (shop_id, slug) do update set name = excluded.name, description = excluded.description, price = excluded.price,
+  compare_at_price = excluded.compare_at_price, is_featured = excluded.is_featured, is_new = excluded.is_new, is_on_sale = excluded.is_on_sale;
+insert into public.product_images (id, shop_id, product_id, url, alt, sort_order) values ('45cff0b2-dab6-532e-8358-9aec2cecf7eb', '0b0c2ece-539a-58c0-a7d2-a66c5cc9896c', '8354ab5a-883d-56a1-8793-54cf4c412020', 'https://images.unsplash.com/photo-1626074353765-517a681e40be?auto=format&fit=crop', '{"en":"Tandoori Chicken"}'::jsonb, 0)
+on conflict (id) do update set url = excluded.url, alt = excluded.alt, sort_order = excluded.sort_order;
+insert into public.product_variants (id, shop_id, product_id, sku, options, price, sort_order) values ('e2d3b079-566b-5133-8ae5-ebd4429fece1', '0b0c2ece-539a-58c0-a7d2-a66c5cc9896c', '8354ab5a-883d-56a1-8793-54cf4c412020', 'QB-TDC-HALF', '{"size":"Half"}'::jsonb, null, 0)
+on conflict (shop_id, sku) do update set options = excluded.options, price = excluded.price, sort_order = excluded.sort_order;
+insert into public.inventory (variant_id, shop_id, quantity) values ('e2d3b079-566b-5133-8ae5-ebd4429fece1', '0b0c2ece-539a-58c0-a7d2-a66c5cc9896c', 999)
+on conflict (variant_id) do update set quantity = excluded.quantity;
+insert into public.product_variants (id, shop_id, product_id, sku, options, price, sort_order) values ('b6bb1401-b36a-599d-a8d9-c97f32d8164f', '0b0c2ece-539a-58c0-a7d2-a66c5cc9896c', '8354ab5a-883d-56a1-8793-54cf4c412020', 'QB-TDC-FULL', '{"size":"Full"}'::jsonb, 49900, 1)
+on conflict (shop_id, sku) do update set options = excluded.options, price = excluded.price, sort_order = excluded.sort_order;
+insert into public.inventory (variant_id, shop_id, quantity) values ('b6bb1401-b36a-599d-a8d9-c97f32d8164f', '0b0c2ece-539a-58c0-a7d2-a66c5cc9896c', 999)
+on conflict (variant_id) do update set quantity = excluded.quantity;
+
+insert into public.products (id, shop_id, category_id, slug, name, description, price, compare_at_price, is_featured, is_new, is_on_sale)
+values ('30b78074-61a2-5b5c-8fc5-17d290082e6e', '0b0c2ece-539a-58c0-a7d2-a66c5cc9896c', '82defd10-73c9-5812-8958-2d79bb38dd23', 'punjabi-samosa', '{"en":"Punjabi Samosa"}'::jsonb, '{"en":"Flaky pastry with spiced potato and peas, with mint and tamarind chutneys."}'::jsonb, 5900, null, false, false, false)
+on conflict (shop_id, slug) do update set name = excluded.name, description = excluded.description, price = excluded.price,
+  compare_at_price = excluded.compare_at_price, is_featured = excluded.is_featured, is_new = excluded.is_new, is_on_sale = excluded.is_on_sale;
+insert into public.product_images (id, shop_id, product_id, url, alt, sort_order) values ('37b8e713-a56c-5355-aac9-b8c3bd0d2be2', '0b0c2ece-539a-58c0-a7d2-a66c5cc9896c', '30b78074-61a2-5b5c-8fc5-17d290082e6e', 'https://images.unsplash.com/photo-1601050690597-df0568f70950?auto=format&fit=crop', '{"en":"Punjabi Samosa"}'::jsonb, 0)
+on conflict (id) do update set url = excluded.url, alt = excluded.alt, sort_order = excluded.sort_order;
+insert into public.product_variants (id, shop_id, product_id, sku, options, price, sort_order) values ('575207b7-35c1-5d1f-b1a7-bb450b698721', '0b0c2ece-539a-58c0-a7d2-a66c5cc9896c', '30b78074-61a2-5b5c-8fc5-17d290082e6e', 'QB-SAM-2', '{"size":"2 pcs"}'::jsonb, null, 0)
+on conflict (shop_id, sku) do update set options = excluded.options, price = excluded.price, sort_order = excluded.sort_order;
+insert into public.inventory (variant_id, shop_id, quantity) values ('575207b7-35c1-5d1f-b1a7-bb450b698721', '0b0c2ece-539a-58c0-a7d2-a66c5cc9896c', 999)
+on conflict (variant_id) do update set quantity = excluded.quantity;
+
+insert into public.products (id, shop_id, category_id, slug, name, description, price, compare_at_price, is_featured, is_new, is_on_sale)
+values ('ec8cc5bf-07b7-5b34-922a-4dc02cad7aae', '0b0c2ece-539a-58c0-a7d2-a66c5cc9896c', '82defd10-73c9-5812-8958-2d79bb38dd23', 'idli-vada-combo', '{"en":"Idli Vada Combo"}'::jsonb, '{"en":"Two soft idlis and a crisp medu vada with sambar and three chutneys."}'::jsonb, 8900, null, false, false, false)
+on conflict (shop_id, slug) do update set name = excluded.name, description = excluded.description, price = excluded.price,
+  compare_at_price = excluded.compare_at_price, is_featured = excluded.is_featured, is_new = excluded.is_new, is_on_sale = excluded.is_on_sale;
+insert into public.product_images (id, shop_id, product_id, url, alt, sort_order) values ('f324f175-482f-5f1c-92ef-7d048e674c70', '0b0c2ece-539a-58c0-a7d2-a66c5cc9896c', 'ec8cc5bf-07b7-5b34-922a-4dc02cad7aae', 'https://images.unsplash.com/photo-1630383249896-424e482df921?auto=format&fit=crop', '{"en":"Idli Vada Combo"}'::jsonb, 0)
+on conflict (id) do update set url = excluded.url, alt = excluded.alt, sort_order = excluded.sort_order;
+insert into public.product_variants (id, shop_id, product_id, sku, options, price, sort_order) values ('a1a9c147-ab59-5258-b7c6-b9b941f65aa1', '0b0c2ece-539a-58c0-a7d2-a66c5cc9896c', 'ec8cc5bf-07b7-5b34-922a-4dc02cad7aae', 'QB-IDV-1', '{"size":"Regular"}'::jsonb, null, 0)
+on conflict (shop_id, sku) do update set options = excluded.options, price = excluded.price, sort_order = excluded.sort_order;
+insert into public.inventory (variant_id, shop_id, quantity) values ('a1a9c147-ab59-5258-b7c6-b9b941f65aa1', '0b0c2ece-539a-58c0-a7d2-a66c5cc9896c', 999)
+on conflict (variant_id) do update set quantity = excluded.quantity;
+
+insert into public.products (id, shop_id, category_id, slug, name, description, price, compare_at_price, is_featured, is_new, is_on_sale)
+values ('fd2cc7ed-385d-562f-9db6-7d697f78f648', '0b0c2ece-539a-58c0-a7d2-a66c5cc9896c', '3126f4c2-ac46-51cd-9d83-c614c4b8d042', 'garlic-prawn-noodles', '{"en":"Garlic Prawn Noodles"}'::jsonb, '{"en":"Wok-tossed noodles with tiger prawns, garlic, chilli and spring onion."}'::jsonb, 32900, null, false, false, false)
+on conflict (shop_id, slug) do update set name = excluded.name, description = excluded.description, price = excluded.price,
+  compare_at_price = excluded.compare_at_price, is_featured = excluded.is_featured, is_new = excluded.is_new, is_on_sale = excluded.is_on_sale;
+insert into public.product_images (id, shop_id, product_id, url, alt, sort_order) values ('c554f357-f4fe-591c-82c5-1d6130e3bfed', '0b0c2ece-539a-58c0-a7d2-a66c5cc9896c', 'fd2cc7ed-385d-562f-9db6-7d697f78f648', 'https://images.unsplash.com/photo-1563379926898-05f4575a45d8?auto=format&fit=crop', '{"en":"Garlic Prawn Noodles"}'::jsonb, 0)
+on conflict (id) do update set url = excluded.url, alt = excluded.alt, sort_order = excluded.sort_order;
+insert into public.product_variants (id, shop_id, product_id, sku, options, price, sort_order) values ('2239c9c0-2643-5caf-988d-adcf6712b95c', '0b0c2ece-539a-58c0-a7d2-a66c5cc9896c', 'fd2cc7ed-385d-562f-9db6-7d697f78f648', 'QB-GPN-REG', '{"size":"Regular"}'::jsonb, null, 0)
+on conflict (shop_id, sku) do update set options = excluded.options, price = excluded.price, sort_order = excluded.sort_order;
+insert into public.inventory (variant_id, shop_id, quantity) values ('2239c9c0-2643-5caf-988d-adcf6712b95c', '0b0c2ece-539a-58c0-a7d2-a66c5cc9896c', 999)
+on conflict (variant_id) do update set quantity = excluded.quantity;
+
+insert into public.products (id, shop_id, category_id, slug, name, description, price, compare_at_price, is_featured, is_new, is_on_sale)
+values ('8b640e4b-1661-519d-b9f5-7da3ec47a7a5', '0b0c2ece-539a-58c0-a7d2-a66c5cc9896c', '3126f4c2-ac46-51cd-9d83-c614c4b8d042', 'penne-arrabbiata', '{"en":"Penne Arrabbiata"}'::jsonb, '{"en":"Penne in a fiery tomato and garlic sauce, finished with parmesan."}'::jsonb, 25900, null, false, false, false)
+on conflict (shop_id, slug) do update set name = excluded.name, description = excluded.description, price = excluded.price,
+  compare_at_price = excluded.compare_at_price, is_featured = excluded.is_featured, is_new = excluded.is_new, is_on_sale = excluded.is_on_sale;
+insert into public.product_images (id, shop_id, product_id, url, alt, sort_order) values ('da3ce2c1-d147-51ce-a894-e3b2502d0ab1', '0b0c2ece-539a-58c0-a7d2-a66c5cc9896c', '8b640e4b-1661-519d-b9f5-7da3ec47a7a5', 'https://images.unsplash.com/photo-1621996346565-e3dbc646d9a9?auto=format&fit=crop', '{"en":"Penne Arrabbiata"}'::jsonb, 0)
+on conflict (id) do update set url = excluded.url, alt = excluded.alt, sort_order = excluded.sort_order;
+insert into public.product_variants (id, shop_id, product_id, sku, options, price, sort_order) values ('cba7df75-2fac-5a67-a5f4-16f3f5176b22', '0b0c2ece-539a-58c0-a7d2-a66c5cc9896c', '8b640e4b-1661-519d-b9f5-7da3ec47a7a5', 'QB-PEN-REG', '{"size":"Regular"}'::jsonb, null, 0)
+on conflict (shop_id, sku) do update set options = excluded.options, price = excluded.price, sort_order = excluded.sort_order;
+insert into public.inventory (variant_id, shop_id, quantity) values ('cba7df75-2fac-5a67-a5f4-16f3f5176b22', '0b0c2ece-539a-58c0-a7d2-a66c5cc9896c', 999)
+on conflict (variant_id) do update set quantity = excluded.quantity;
+
+insert into public.products (id, shop_id, category_id, slug, name, description, price, compare_at_price, is_featured, is_new, is_on_sale)
+values ('a93be5d5-2a8a-5c35-a19f-1b210de9aa6a', '0b0c2ece-539a-58c0-a7d2-a66c5cc9896c', 'd59ebe63-358e-55db-ae97-d03a6f8fab64', 'paneer-power-bowl', '{"en":"Paneer Power Bowl"}'::jsonb, '{"en":"Grilled paneer, quinoa, crunchy greens, sweet corn and a lemon-herb dressing."}'::jsonb, 23900, null, false, true, false)
+on conflict (shop_id, slug) do update set name = excluded.name, description = excluded.description, price = excluded.price,
+  compare_at_price = excluded.compare_at_price, is_featured = excluded.is_featured, is_new = excluded.is_new, is_on_sale = excluded.is_on_sale;
+insert into public.product_images (id, shop_id, product_id, url, alt, sort_order) values ('ddfd5517-b209-59a9-beb3-0ff43a3cb86f', '0b0c2ece-539a-58c0-a7d2-a66c5cc9896c', 'a93be5d5-2a8a-5c35-a19f-1b210de9aa6a', 'https://images.unsplash.com/photo-1546069901-ba9599a7e63c?auto=format&fit=crop', '{"en":"Paneer Power Bowl"}'::jsonb, 0)
+on conflict (id) do update set url = excluded.url, alt = excluded.alt, sort_order = excluded.sort_order;
+insert into public.product_images (id, shop_id, product_id, url, alt, sort_order) values ('84384dea-d5e8-52a1-a129-99b2a32efa07', '0b0c2ece-539a-58c0-a7d2-a66c5cc9896c', 'a93be5d5-2a8a-5c35-a19f-1b210de9aa6a', 'https://images.unsplash.com/photo-1512621776951-a57141f2eefd?auto=format&fit=crop', '{"en":"Paneer Power Bowl"}'::jsonb, 1)
+on conflict (id) do update set url = excluded.url, alt = excluded.alt, sort_order = excluded.sort_order;
+insert into public.product_variants (id, shop_id, product_id, sku, options, price, sort_order) values ('119e1076-8268-52c8-9c28-9c3dfc585a89', '0b0c2ece-539a-58c0-a7d2-a66c5cc9896c', 'a93be5d5-2a8a-5c35-a19f-1b210de9aa6a', 'QB-PPB-REG', '{"size":"Regular"}'::jsonb, null, 0)
+on conflict (shop_id, sku) do update set options = excluded.options, price = excluded.price, sort_order = excluded.sort_order;
+insert into public.inventory (variant_id, shop_id, quantity) values ('119e1076-8268-52c8-9c28-9c3dfc585a89', '0b0c2ece-539a-58c0-a7d2-a66c5cc9896c', 999)
+on conflict (variant_id) do update set quantity = excluded.quantity;
+
+insert into public.products (id, shop_id, category_id, slug, name, description, price, compare_at_price, is_featured, is_new, is_on_sale)
+values ('f92a9d15-d2af-54cf-8371-241dd54475ed', '0b0c2ece-539a-58c0-a7d2-a66c5cc9896c', '7002e24f-75a7-5382-8a73-28d42099a414', 'chocolate-truffle-cake', '{"en":"Chocolate Truffle Cake"}'::jsonb, '{"en":"Layers of dark chocolate sponge and silky ganache. Serves 4–6."}'::jsonb, 54900, null, false, false, false)
+on conflict (shop_id, slug) do update set name = excluded.name, description = excluded.description, price = excluded.price,
+  compare_at_price = excluded.compare_at_price, is_featured = excluded.is_featured, is_new = excluded.is_new, is_on_sale = excluded.is_on_sale;
+insert into public.product_images (id, shop_id, product_id, url, alt, sort_order) values ('b3e799b0-40e3-589c-8436-cb0ee915d7a0', '0b0c2ece-539a-58c0-a7d2-a66c5cc9896c', 'f92a9d15-d2af-54cf-8371-241dd54475ed', 'https://images.unsplash.com/photo-1578985545062-69928b1d9587?auto=format&fit=crop', '{"en":"Chocolate Truffle Cake"}'::jsonb, 0)
+on conflict (id) do update set url = excluded.url, alt = excluded.alt, sort_order = excluded.sort_order;
+insert into public.product_variants (id, shop_id, product_id, sku, options, price, sort_order) values ('5d90f9d3-c733-5f35-957a-29996ebc494b', '0b0c2ece-539a-58c0-a7d2-a66c5cc9896c', 'f92a9d15-d2af-54cf-8371-241dd54475ed', 'QB-CTC-500', '{"size":"500 g"}'::jsonb, null, 0)
+on conflict (shop_id, sku) do update set options = excluded.options, price = excluded.price, sort_order = excluded.sort_order;
+insert into public.inventory (variant_id, shop_id, quantity) values ('5d90f9d3-c733-5f35-957a-29996ebc494b', '0b0c2ece-539a-58c0-a7d2-a66c5cc9896c', 12)
+on conflict (variant_id) do update set quantity = excluded.quantity;
+
+insert into public.products (id, shop_id, category_id, slug, name, description, price, compare_at_price, is_featured, is_new, is_on_sale)
+values ('3617eb10-32cd-5ed7-a658-3d394a1aa267', '0b0c2ece-539a-58c0-a7d2-a66c5cc9896c', '7002e24f-75a7-5382-8a73-28d42099a414', 'glazed-donuts', '{"en":"Glazed Donuts"}'::jsonb, '{"en":"Pillowy donuts with chocolate and sprinkle glazes."}'::jsonb, 17900, null, false, false, false)
+on conflict (shop_id, slug) do update set name = excluded.name, description = excluded.description, price = excluded.price,
+  compare_at_price = excluded.compare_at_price, is_featured = excluded.is_featured, is_new = excluded.is_new, is_on_sale = excluded.is_on_sale;
+insert into public.product_images (id, shop_id, product_id, url, alt, sort_order) values ('c942e85b-7258-5f88-8025-76567cea3674', '0b0c2ece-539a-58c0-a7d2-a66c5cc9896c', '3617eb10-32cd-5ed7-a658-3d394a1aa267', 'https://images.unsplash.com/photo-1551024601-bec78aea704b?auto=format&fit=crop', '{"en":"Glazed Donuts"}'::jsonb, 0)
+on conflict (id) do update set url = excluded.url, alt = excluded.alt, sort_order = excluded.sort_order;
+insert into public.product_variants (id, shop_id, product_id, sku, options, price, sort_order) values ('31a80cc2-b88a-5127-9446-6e989f97c04c', '0b0c2ece-539a-58c0-a7d2-a66c5cc9896c', '3617eb10-32cd-5ed7-a658-3d394a1aa267', 'QB-DNT-3', '{"size":"Box of 3"}'::jsonb, null, 0)
+on conflict (shop_id, sku) do update set options = excluded.options, price = excluded.price, sort_order = excluded.sort_order;
+insert into public.inventory (variant_id, shop_id, quantity) values ('31a80cc2-b88a-5127-9446-6e989f97c04c', '0b0c2ece-539a-58c0-a7d2-a66c5cc9896c', 30)
+on conflict (variant_id) do update set quantity = excluded.quantity;
+
+insert into public.products (id, shop_id, category_id, slug, name, description, price, compare_at_price, is_featured, is_new, is_on_sale)
+values ('7e0e922e-5073-5e8c-98c3-83da88cfe7cb', '0b0c2ece-539a-58c0-a7d2-a66c5cc9896c', '7002e24f-75a7-5382-8a73-28d42099a414', 'choco-chip-cookies', '{"en":"Choco-Chip Cookies"}'::jsonb, '{"en":"Chewy, brown-butter cookies loaded with dark chocolate chips."}'::jsonb, 14900, null, false, false, false)
+on conflict (shop_id, slug) do update set name = excluded.name, description = excluded.description, price = excluded.price,
+  compare_at_price = excluded.compare_at_price, is_featured = excluded.is_featured, is_new = excluded.is_new, is_on_sale = excluded.is_on_sale;
+insert into public.product_images (id, shop_id, product_id, url, alt, sort_order) values ('16881946-7049-515a-838c-4c62c220fdd6', '0b0c2ece-539a-58c0-a7d2-a66c5cc9896c', '7e0e922e-5073-5e8c-98c3-83da88cfe7cb', 'https://images.unsplash.com/photo-1558961363-fa8fdf82db35?auto=format&fit=crop', '{"en":"Choco-Chip Cookies"}'::jsonb, 0)
+on conflict (id) do update set url = excluded.url, alt = excluded.alt, sort_order = excluded.sort_order;
+insert into public.product_variants (id, shop_id, product_id, sku, options, price, sort_order) values ('24407f34-f801-523f-b895-285217f133c8', '0b0c2ece-539a-58c0-a7d2-a66c5cc9896c', '7e0e922e-5073-5e8c-98c3-83da88cfe7cb', 'QB-CCC-6', '{"size":"6 pcs"}'::jsonb, null, 0)
+on conflict (shop_id, sku) do update set options = excluded.options, price = excluded.price, sort_order = excluded.sort_order;
+insert into public.inventory (variant_id, shop_id, quantity) values ('24407f34-f801-523f-b895-285217f133c8', '0b0c2ece-539a-58c0-a7d2-a66c5cc9896c', 40)
+on conflict (variant_id) do update set quantity = excluded.quantity;
+
+insert into public.products (id, shop_id, category_id, slug, name, description, price, compare_at_price, is_featured, is_new, is_on_sale)
+values ('ff84fbfc-91ac-53a6-bbf7-e853380d3a12', '0b0c2ece-539a-58c0-a7d2-a66c5cc9896c', '8106e15b-60b7-58d0-8f2e-be1409977fc8', 'lemon-iced-tea', '{"en":"Lemon Iced Tea"}'::jsonb, '{"en":"Fresh-brewed black tea with lemon and a hint of mint, poured over ice."}'::jsonb, 9900, null, false, false, false)
+on conflict (shop_id, slug) do update set name = excluded.name, description = excluded.description, price = excluded.price,
+  compare_at_price = excluded.compare_at_price, is_featured = excluded.is_featured, is_new = excluded.is_new, is_on_sale = excluded.is_on_sale;
+insert into public.product_images (id, shop_id, product_id, url, alt, sort_order) values ('7805cc12-1b23-5452-9dfc-27d7ec728cb0', '0b0c2ece-539a-58c0-a7d2-a66c5cc9896c', 'ff84fbfc-91ac-53a6-bbf7-e853380d3a12', 'https://images.unsplash.com/photo-1556679343-c7306c1976bc?auto=format&fit=crop', '{"en":"Lemon Iced Tea"}'::jsonb, 0)
+on conflict (id) do update set url = excluded.url, alt = excluded.alt, sort_order = excluded.sort_order;
+insert into public.product_variants (id, shop_id, product_id, sku, options, price, sort_order) values ('1fc8bf26-b543-5c38-b315-3d923101ad81', '0b0c2ece-539a-58c0-a7d2-a66c5cc9896c', 'ff84fbfc-91ac-53a6-bbf7-e853380d3a12', 'QB-LIT-REG', '{"size":"Regular"}'::jsonb, null, 0)
+on conflict (shop_id, sku) do update set options = excluded.options, price = excluded.price, sort_order = excluded.sort_order;
+insert into public.inventory (variant_id, shop_id, quantity) values ('1fc8bf26-b543-5c38-b315-3d923101ad81', '0b0c2ece-539a-58c0-a7d2-a66c5cc9896c', 999)
+on conflict (variant_id) do update set quantity = excluded.quantity;
+insert into public.product_variants (id, shop_id, product_id, sku, options, price, sort_order) values ('cd6686a1-21b0-5132-a1aa-f3b33795b4ac', '0b0c2ece-539a-58c0-a7d2-a66c5cc9896c', 'ff84fbfc-91ac-53a6-bbf7-e853380d3a12', 'QB-LIT-LRG', '{"size":"Large"}'::jsonb, 12900, 1)
+on conflict (shop_id, sku) do update set options = excluded.options, price = excluded.price, sort_order = excluded.sort_order;
+insert into public.inventory (variant_id, shop_id, quantity) values ('cd6686a1-21b0-5132-a1aa-f3b33795b4ac', '0b0c2ece-539a-58c0-a7d2-a66c5cc9896c', 999)
+on conflict (variant_id) do update set quantity = excluded.quantity;
+
+insert into public.coupons (id, shop_id, code, description, discount_type, discount_value, min_order, max_discount, is_public)
+values ('7a36570a-9c7b-5058-b58c-87ad302b10a1', '0b0c2ece-539a-58c0-a7d2-a66c5cc9896c', 'BITE20', '{"en":"20% off your order, up to ₹120"}'::jsonb, 'percent', 20, 29900, 12000, true)
+on conflict (shop_id, code) do update set description = excluded.description, discount_value = excluded.discount_value,
+  min_order = excluded.min_order, max_discount = excluded.max_discount, is_public = excluded.is_public;
+insert into public.banners (id, shop_id, placement, title, subtitle, image_url, link_url, sort_order)
+values ('ff0ee51d-0c93-567a-a386-f316718e55d9', '0b0c2ece-539a-58c0-a7d2-a66c5cc9896c', 'hero', '{"en":"Hungry? We’re 30 minutes away"}'::jsonb, '{"en":"Free delivery on orders above ₹399"}'::jsonb, 'https://images.unsplash.com/photo-1504674900247-0877df9cc836?auto=format&fit=crop', '/products', 0)
+on conflict (id) do update set title = excluded.title, subtitle = excluded.subtitle, image_url = excluded.image_url, link_url = excluded.link_url;
 
 -- ── thottam-fresh ───────────────────────────────────────────────
 insert into public.shops (id, slug, status, config) values ('d37c85a2-d37d-545d-8b07-e8d8a5a3388b', 'thottam-fresh', 'active', '{"schemaVersion":1,"slug":"thottam-fresh","name":{"en":"Thottam Fresh","ta":"தோட்டம் ஃப்ரெஷ்","ml":"തോട്ടം ഫ്രഷ്"},"tagline":{"en":"Farm-fresh groceries, spices and Kerala essentials, delivered","ta":"பண்ணை-புதிய மளிகைப் பொருட்கள், மசாலாக்கள் மற்றும் கேரள அத்தியாவசியங்கள், வீட்டு வாசலில்","ml":"ഫാം-ഫ്രഷ് പലചരക്ക്, സുഗന്ധവ്യഞ്ജനങ്ങൾ, കേരള അവശ്യസാധനങ്ങൾ — വീട്ടുപടിക്കൽ"},"branding":{"logoUrl":"/shops/thottam-fresh/logo.svg","faviconUrl":"/shops/thottam-fresh/favicon.svg"},"theme":{"colors":{"primary":"#1E6B45","primaryContrast":"#FFFFFF","accent":"#F2A900","accentContrast":"#1F1A06","background":"#F6F9F4","surface":"#FFFFFF","text":"#17231C","textMuted":"#5B6B61","border":"#DDE7DF","success":"#1E6B45","warning":"#B7791F","danger":"#B42318"},"radius":"1rem","fonts":{"heading":"Outfit","body":"Inter","googleFontsHref":"https://fonts.googleapis.com/css2?family=Outfit:wght@500;700&family=Inter:wght@400;500;600&display=swap"}},"i18n":{"defaultLanguage":"ml","enabledLanguages":["ml","en","ta"]},"contact":{"phone":"+91 90000 00002","email":"hello@thottam-fresh.example","whatsapp":"919000000002","address":{"en":"45 Market Road, Ernakulam, Kochi, Kerala 682011","ta":"45 மார்க்கெட் சாலை, எர்ணாகுளம், கொச்சி, கேரளா 682011","ml":"45 മാർക്കറ്റ് റോഡ്, എറണാകുളം, കൊച്ചി, കേരളം 682011"},"hours":{"en":"Every day, 7 am – 9 pm","ta":"தினமும், காலை 7 – இரவு 9","ml":"എല്ലാ ദിവസവും, രാവിലെ 7 – രാത്രി 9"},"mapEmbedUrl":"https://www.google.com/maps/embed?pb=!1m14!1m12!1m3!1d15716!2d76.2875!3d9.9816!2m3!1f0!2f0!3f0!3m2!1i1024!2i768!4f13.1!5e0!3m2!1sen!2sin","geo":{"lat":9.9816,"lng":76.2875}},"social":{"facebook":"https://facebook.com/thottam-fresh.example"},"payments":{"razorpay":{"keyId":"","mode":"test"}},"shipping":{"currency":"INR","freeShippingThreshold":49900,"options":[{"id":"next-day","label":{"en":"Next-day delivery","ta":"அடுத்த நாள் டெலிவரி","ml":"അടുത്ത ദിവസം ഡെലിവറി"},"fee":4000,"freeAboveThreshold":true,"etaDays":{"min":1,"max":1}},{"id":"same-day","label":{"en":"Same-day delivery","ta":"அதே நாள் டெலிவரி","ml":"അതേ ദിവസം ഡെലിവറി"},"description":{"en":"Order before 2 pm","ta":"மதியம் 2 மணிக்கு முன் ஆர்டர் செய்யவும்","ml":"ഉച്ചയ്ക്ക് 2 മണിക്ക് മുമ്പ് ഓർഡർ ചെയ്യുക"},"fee":8000,"freeAboveThreshold":false,"etaDays":{"min":0,"max":0}}],"serviceablePincodes":["682","683"]},"layout":{"preset":"compact-catalog"},"features":{"reviews":true,"wishlist":true,"bulkQuote":false,"deliveryZoneCheck":true},"auth":{"methods":{"emailPassword":false,"whatsappOtp":true},"guestCheckout":true},"storefront":{"showFooterCredit":true},"seo":{"title":{"en":"Thottam Fresh — groceries delivered in Kochi","ta":"தோட்டம் ஃப்ரெஷ் — கொச்சியில் மளிகை டெலிவரி","ml":"തോട്ടം ഫ്രഷ് — കൊച്ചിയിൽ പലചരക്ക് ഡെലിവറി"},"description":{"en":"Order fresh vegetables, rice, spices and Kerala essentials online with secure UPI and card payments.","ta":"புதிய காய்கறிகள், அரிசி, மசாலாக்கள் மற்றும் கேரள அத்தியாவசியங்களைப் பாதுகாப்பான UPI மற்றும் கார்டு கட்டணத்துடன் ஆன்லைனில் ஆர்டர் செய்யுங்கள்.","ml":"പുതിയ പച്ചക്കറികൾ, അരി, സുഗന്ധവ്യഞ്ജനങ്ങൾ, കേരള അവശ്യസാധനങ്ങൾ എന്നിവ സുരക്ഷിതമായ UPI, കാർഡ് പേയ്‌മെന്റുകളോടെ ഓൺലൈനായി ഓർഡർ ചെയ്യൂ."}}}'::jsonb)
@@ -158,23 +1395,23 @@ on conflict (slug) do update set config = excluded.config, status = excluded.sta
 insert into public.shop_secrets (shop_id, whatsapp) values ('d37c85a2-d37d-545d-8b07-e8d8a5a3388b', '{"provider":"log"}'::jsonb)
 on conflict (shop_id) do nothing;
 
-insert into public.categories (id, shop_id, slug, name, sort_order) values ('e15058af-2bcb-5fe5-8093-94a01eaa4968', 'd37c85a2-d37d-545d-8b07-e8d8a5a3388b', 'vegetables-fruits', '{"en":"Vegetables & Fruits","ta":"காய்கறிகள் & பழங்கள்","ml":"പച്ചക്കറികളും പഴങ്ങളും"}'::jsonb, 0)
-on conflict (shop_id, slug) do update set name = excluded.name, sort_order = excluded.sort_order;
-insert into public.categories (id, shop_id, slug, name, sort_order) values ('5d5ce1d1-f242-5c68-9f09-d46ac89b4e26', 'd37c85a2-d37d-545d-8b07-e8d8a5a3388b', 'rice-grains', '{"en":"Rice & Grains","ta":"அரிசி & தானியங்கள்","ml":"അരിയും ധാന്യങ്ങളും"}'::jsonb, 1)
-on conflict (shop_id, slug) do update set name = excluded.name, sort_order = excluded.sort_order;
-insert into public.categories (id, shop_id, slug, name, sort_order) values ('bec5f69a-979a-5b1b-920f-3592bfde04e7', 'd37c85a2-d37d-545d-8b07-e8d8a5a3388b', 'spices', '{"en":"Spices","ta":"மசாலாப் பொருட்கள்","ml":"സുഗന്ധവ്യഞ്ജനങ്ങൾ"}'::jsonb, 2)
-on conflict (shop_id, slug) do update set name = excluded.name, sort_order = excluded.sort_order;
-insert into public.categories (id, shop_id, slug, name, sort_order) values ('b62e28ca-6ef4-57c7-b085-ab28a6041b69', 'd37c85a2-d37d-545d-8b07-e8d8a5a3388b', 'oils-ghee', '{"en":"Oils & Ghee","ta":"எண்ணெய் & நெய்","ml":"എണ്ണയും നെയ്യും"}'::jsonb, 3)
-on conflict (shop_id, slug) do update set name = excluded.name, sort_order = excluded.sort_order;
-insert into public.categories (id, shop_id, slug, name, sort_order) values ('0ff70c2c-f79a-5df0-80d5-64e3fff94554', 'd37c85a2-d37d-545d-8b07-e8d8a5a3388b', 'snacks', '{"en":"Snacks","ta":"சிற்றுண்டிகள்","ml":"ലഘുഭക്ഷണങ്ങൾ"}'::jsonb, 4)
-on conflict (shop_id, slug) do update set name = excluded.name, sort_order = excluded.sort_order;
+insert into public.categories (id, shop_id, parent_id, slug, name, image_url, sort_order) values ('e15058af-2bcb-5fe5-8093-94a01eaa4968', 'd37c85a2-d37d-545d-8b07-e8d8a5a3388b', null, 'vegetables-fruits', '{"en":"Vegetables & Fruits","ta":"காய்கறிகள் & பழங்கள்","ml":"പച്ചക്കറികളും പഴങ്ങളും"}'::jsonb, null, 0)
+on conflict (shop_id, slug) do update set name = excluded.name, parent_id = excluded.parent_id, image_url = excluded.image_url, sort_order = excluded.sort_order;
+insert into public.categories (id, shop_id, parent_id, slug, name, image_url, sort_order) values ('5d5ce1d1-f242-5c68-9f09-d46ac89b4e26', 'd37c85a2-d37d-545d-8b07-e8d8a5a3388b', null, 'rice-grains', '{"en":"Rice & Grains","ta":"அரிசி & தானியங்கள்","ml":"അരിയും ധാന്യങ്ങളും"}'::jsonb, null, 1)
+on conflict (shop_id, slug) do update set name = excluded.name, parent_id = excluded.parent_id, image_url = excluded.image_url, sort_order = excluded.sort_order;
+insert into public.categories (id, shop_id, parent_id, slug, name, image_url, sort_order) values ('bec5f69a-979a-5b1b-920f-3592bfde04e7', 'd37c85a2-d37d-545d-8b07-e8d8a5a3388b', null, 'spices', '{"en":"Spices","ta":"மசாலாப் பொருட்கள்","ml":"സുഗന്ധവ്യഞ്ജനങ്ങൾ"}'::jsonb, null, 2)
+on conflict (shop_id, slug) do update set name = excluded.name, parent_id = excluded.parent_id, image_url = excluded.image_url, sort_order = excluded.sort_order;
+insert into public.categories (id, shop_id, parent_id, slug, name, image_url, sort_order) values ('b62e28ca-6ef4-57c7-b085-ab28a6041b69', 'd37c85a2-d37d-545d-8b07-e8d8a5a3388b', null, 'oils-ghee', '{"en":"Oils & Ghee","ta":"எண்ணெய் & நெய்","ml":"എണ്ണയും നെയ്യും"}'::jsonb, null, 3)
+on conflict (shop_id, slug) do update set name = excluded.name, parent_id = excluded.parent_id, image_url = excluded.image_url, sort_order = excluded.sort_order;
+insert into public.categories (id, shop_id, parent_id, slug, name, image_url, sort_order) values ('0ff70c2c-f79a-5df0-80d5-64e3fff94554', 'd37c85a2-d37d-545d-8b07-e8d8a5a3388b', null, 'snacks', '{"en":"Snacks","ta":"சிற்றுண்டிகள்","ml":"ലഘുഭക്ഷണങ്ങൾ"}'::jsonb, null, 4)
+on conflict (shop_id, slug) do update set name = excluded.name, parent_id = excluded.parent_id, image_url = excluded.image_url, sort_order = excluded.sort_order;
 
 insert into public.products (id, shop_id, category_id, slug, name, description, price, compare_at_price, is_featured, is_new, is_on_sale)
 values ('753714f5-2143-5468-8028-41f61cd9d484', 'd37c85a2-d37d-545d-8b07-e8d8a5a3388b', '5d5ce1d1-f242-5c68-9f09-d46ac89b4e26', 'kerala-matta-rice', '{"en":"Kerala Matta Rice","ta":"கேரள மட்டா அரிசி","ml":"കേരള മട്ട അരി"}'::jsonb, '{"en":"Parboiled red rice from Palakkad — hearty, nutty and filling.","ta":"பாலக்காட்டிலிருந்து புழுங்கல் சிவப்பு அரிசி — சத்தானது, சுவையானது.","ml":"പാലക്കാട്ടുനിന്നുള്ള പുഴുങ്ങിയ ചുവന്ന അരി — പോഷകസമൃദ്ധവും രുചികരവും."}'::jsonb, 8900, null, true, false, false)
 on conflict (shop_id, slug) do update set name = excluded.name, description = excluded.description, price = excluded.price,
   compare_at_price = excluded.compare_at_price, is_featured = excluded.is_featured, is_new = excluded.is_new, is_on_sale = excluded.is_on_sale;
 insert into public.product_images (id, shop_id, product_id, url, alt, sort_order) values ('1c350991-8eb5-57e2-ac00-85475bccf3b0', 'd37c85a2-d37d-545d-8b07-e8d8a5a3388b', '753714f5-2143-5468-8028-41f61cd9d484', '/shops/thottam-fresh/placeholder.svg', '{"en":"Kerala Matta Rice","ta":"கேரள மட்டா அரிசி","ml":"കേരള മട്ട അരി"}'::jsonb, 0)
-on conflict (id) do nothing;
+on conflict (id) do update set url = excluded.url, alt = excluded.alt, sort_order = excluded.sort_order;
 insert into public.product_variants (id, shop_id, product_id, sku, options, price, sort_order) values ('11122335-630d-52c3-a4a2-cade92d313bb', 'd37c85a2-d37d-545d-8b07-e8d8a5a3388b', '753714f5-2143-5468-8028-41f61cd9d484', 'TF-KMR-1KG', '{"weight":"1 kg"}'::jsonb, null, 0)
 on conflict (shop_id, sku) do update set options = excluded.options, price = excluded.price, sort_order = excluded.sort_order;
 insert into public.inventory (variant_id, shop_id, quantity) values ('11122335-630d-52c3-a4a2-cade92d313bb', 'd37c85a2-d37d-545d-8b07-e8d8a5a3388b', 80)
@@ -189,7 +1426,7 @@ values ('02996edd-cb14-5809-b8dc-2c4b06119eb1', 'd37c85a2-d37d-545d-8b07-e8d8a5a
 on conflict (shop_id, slug) do update set name = excluded.name, description = excluded.description, price = excluded.price,
   compare_at_price = excluded.compare_at_price, is_featured = excluded.is_featured, is_new = excluded.is_new, is_on_sale = excluded.is_on_sale;
 insert into public.product_images (id, shop_id, product_id, url, alt, sort_order) values ('7eb01e3e-6b12-5cd0-b690-ffe13c59c3b0', 'd37c85a2-d37d-545d-8b07-e8d8a5a3388b', '02996edd-cb14-5809-b8dc-2c4b06119eb1', '/shops/thottam-fresh/placeholder.svg', '{"en":"Ponni Raw Rice","ta":"பொன்னி பச்சரிசி","ml":"പൊന്നി പച്ചരി"}'::jsonb, 0)
-on conflict (id) do nothing;
+on conflict (id) do update set url = excluded.url, alt = excluded.alt, sort_order = excluded.sort_order;
 insert into public.product_variants (id, shop_id, product_id, sku, options, price, sort_order) values ('556dafa6-3032-587b-a8e8-57f51b11c33e', 'd37c85a2-d37d-545d-8b07-e8d8a5a3388b', '02996edd-cb14-5809-b8dc-2c4b06119eb1', 'TF-PRR-1KG', '{"weight":"1 kg"}'::jsonb, null, 0)
 on conflict (shop_id, sku) do update set options = excluded.options, price = excluded.price, sort_order = excluded.sort_order;
 insert into public.inventory (variant_id, shop_id, quantity) values ('556dafa6-3032-587b-a8e8-57f51b11c33e', 'd37c85a2-d37d-545d-8b07-e8d8a5a3388b', 60)
@@ -204,7 +1441,7 @@ values ('bd717a75-6ed5-5830-a0e0-13d5c451d265', 'd37c85a2-d37d-545d-8b07-e8d8a5a
 on conflict (shop_id, slug) do update set name = excluded.name, description = excluded.description, price = excluded.price,
   compare_at_price = excluded.compare_at_price, is_featured = excluded.is_featured, is_new = excluded.is_new, is_on_sale = excluded.is_on_sale;
 insert into public.product_images (id, shop_id, product_id, url, alt, sort_order) values ('483d5c25-a723-5ac0-b75e-f23b557252ab', 'd37c85a2-d37d-545d-8b07-e8d8a5a3388b', 'bd717a75-6ed5-5830-a0e0-13d5c451d265', '/shops/thottam-fresh/placeholder.svg', '{"en":"Wayanad Black Pepper","ta":"வயநாடு கருமிளகு","ml":"വയനാട് കുരുമുളക്"}'::jsonb, 0)
-on conflict (id) do nothing;
+on conflict (id) do update set url = excluded.url, alt = excluded.alt, sort_order = excluded.sort_order;
 insert into public.product_variants (id, shop_id, product_id, sku, options, price, sort_order) values ('c0f446b3-f682-50ed-918b-0705151bbe3a', 'd37c85a2-d37d-545d-8b07-e8d8a5a3388b', 'bd717a75-6ed5-5830-a0e0-13d5c451d265', 'TF-WBP-100G', '{"weight":"100 g"}'::jsonb, null, 0)
 on conflict (shop_id, sku) do update set options = excluded.options, price = excluded.price, sort_order = excluded.sort_order;
 insert into public.inventory (variant_id, shop_id, quantity) values ('c0f446b3-f682-50ed-918b-0705151bbe3a', 'd37c85a2-d37d-545d-8b07-e8d8a5a3388b', 40)
@@ -219,7 +1456,7 @@ values ('9ae3e17a-efed-54e6-9299-dc31c956c88d', 'd37c85a2-d37d-545d-8b07-e8d8a5a
 on conflict (shop_id, slug) do update set name = excluded.name, description = excluded.description, price = excluded.price,
   compare_at_price = excluded.compare_at_price, is_featured = excluded.is_featured, is_new = excluded.is_new, is_on_sale = excluded.is_on_sale;
 insert into public.product_images (id, shop_id, product_id, url, alt, sort_order) values ('55442585-d8e4-5e2f-bf52-380a743a5457', 'd37c85a2-d37d-545d-8b07-e8d8a5a3388b', '9ae3e17a-efed-54e6-9299-dc31c956c88d', '/shops/thottam-fresh/placeholder.svg', '{"en":"Green Cardamom","ta":"பச்சை ஏலக்காய்","ml":"പച്ച ഏലം"}'::jsonb, 0)
-on conflict (id) do nothing;
+on conflict (id) do update set url = excluded.url, alt = excluded.alt, sort_order = excluded.sort_order;
 insert into public.product_variants (id, shop_id, product_id, sku, options, price, sort_order) values ('312da159-e695-544b-99bc-835093efe040', 'd37c85a2-d37d-545d-8b07-e8d8a5a3388b', '9ae3e17a-efed-54e6-9299-dc31c956c88d', 'TF-GCD-50G', '{"weight":"50 g"}'::jsonb, null, 0)
 on conflict (shop_id, sku) do update set options = excluded.options, price = excluded.price, sort_order = excluded.sort_order;
 insert into public.inventory (variant_id, shop_id, quantity) values ('312da159-e695-544b-99bc-835093efe040', 'd37c85a2-d37d-545d-8b07-e8d8a5a3388b', 25)
@@ -234,7 +1471,7 @@ values ('43fb0613-90d6-5f1a-8749-efc22a30ce8c', 'd37c85a2-d37d-545d-8b07-e8d8a5a
 on conflict (shop_id, slug) do update set name = excluded.name, description = excluded.description, price = excluded.price,
   compare_at_price = excluded.compare_at_price, is_featured = excluded.is_featured, is_new = excluded.is_new, is_on_sale = excluded.is_on_sale;
 insert into public.product_images (id, shop_id, product_id, url, alt, sort_order) values ('8b1c12e0-c1ae-54e7-81ae-341b79d24fd3', 'd37c85a2-d37d-545d-8b07-e8d8a5a3388b', '43fb0613-90d6-5f1a-8749-efc22a30ce8c', '/shops/thottam-fresh/placeholder.svg', '{"en":"Cold-pressed Coconut Oil","ta":"செக்கு தேங்காய் எண்ணெய்","ml":"ഉരുക്കു വെളിച്ചെണ്ണ"}'::jsonb, 0)
-on conflict (id) do nothing;
+on conflict (id) do update set url = excluded.url, alt = excluded.alt, sort_order = excluded.sort_order;
 insert into public.product_variants (id, shop_id, product_id, sku, options, price, sort_order) values ('ef6c67a3-9068-5771-8fff-52ef0585861f', 'd37c85a2-d37d-545d-8b07-e8d8a5a3388b', '43fb0613-90d6-5f1a-8749-efc22a30ce8c', 'TF-CCO-500ML', '{"volume":"500 ml"}'::jsonb, null, 0)
 on conflict (shop_id, sku) do update set options = excluded.options, price = excluded.price, sort_order = excluded.sort_order;
 insert into public.inventory (variant_id, shop_id, quantity) values ('ef6c67a3-9068-5771-8fff-52ef0585861f', 'd37c85a2-d37d-545d-8b07-e8d8a5a3388b', 35)
@@ -249,7 +1486,7 @@ values ('a36f23c3-bacd-5042-a93c-996b6e5369e7', 'd37c85a2-d37d-545d-8b07-e8d8a5a
 on conflict (shop_id, slug) do update set name = excluded.name, description = excluded.description, price = excluded.price,
   compare_at_price = excluded.compare_at_price, is_featured = excluded.is_featured, is_new = excluded.is_new, is_on_sale = excluded.is_on_sale;
 insert into public.product_images (id, shop_id, product_id, url, alt, sort_order) values ('38c2360d-5a77-59f1-ad7c-c554c5a2b2f3', 'd37c85a2-d37d-545d-8b07-e8d8a5a3388b', 'a36f23c3-bacd-5042-a93c-996b6e5369e7', '/shops/thottam-fresh/placeholder.svg', '{"en":"Nendran Banana Chips","ta":"நேந்திரன் வாழைக்காய் சிப்ஸ்","ml":"നേന്ത്രക്കായ ചിപ്സ്"}'::jsonb, 0)
-on conflict (id) do nothing;
+on conflict (id) do update set url = excluded.url, alt = excluded.alt, sort_order = excluded.sort_order;
 insert into public.product_variants (id, shop_id, product_id, sku, options, price, sort_order) values ('52f5aa5f-19b1-529c-9147-15f8320905df', 'd37c85a2-d37d-545d-8b07-e8d8a5a3388b', 'a36f23c3-bacd-5042-a93c-996b6e5369e7', 'TF-NBC-200G', '{"weight":"200 g"}'::jsonb, null, 0)
 on conflict (shop_id, sku) do update set options = excluded.options, price = excluded.price, sort_order = excluded.sort_order;
 insert into public.inventory (variant_id, shop_id, quantity) values ('52f5aa5f-19b1-529c-9147-15f8320905df', 'd37c85a2-d37d-545d-8b07-e8d8a5a3388b', 50)
@@ -264,7 +1501,7 @@ values ('0ef805d8-2f54-5d5e-bdf1-435924a5cb26', 'd37c85a2-d37d-545d-8b07-e8d8a5a
 on conflict (shop_id, slug) do update set name = excluded.name, description = excluded.description, price = excluded.price,
   compare_at_price = excluded.compare_at_price, is_featured = excluded.is_featured, is_new = excluded.is_new, is_on_sale = excluded.is_on_sale;
 insert into public.product_images (id, shop_id, product_id, url, alt, sort_order) values ('feb174fe-c448-588c-ba87-dcd8545d5ac8', 'd37c85a2-d37d-545d-8b07-e8d8a5a3388b', '0ef805d8-2f54-5d5e-bdf1-435924a5cb26', '/shops/thottam-fresh/placeholder.svg', '{"en":"Fresh Nendran Banana","ta":"புதிய நேந்திரன் வாழைப்பழம்","ml":"പുതിയ നേന്ത്രപ്പഴം"}'::jsonb, 0)
-on conflict (id) do nothing;
+on conflict (id) do update set url = excluded.url, alt = excluded.alt, sort_order = excluded.sort_order;
 insert into public.product_variants (id, shop_id, product_id, sku, options, price, sort_order) values ('9a2225f4-7244-5c2d-9e1a-e300437635ac', 'd37c85a2-d37d-545d-8b07-e8d8a5a3388b', '0ef805d8-2f54-5d5e-bdf1-435924a5cb26', 'TF-FNB-1KG', '{"weight":"1 kg"}'::jsonb, null, 0)
 on conflict (shop_id, sku) do update set options = excluded.options, price = excluded.price, sort_order = excluded.sort_order;
 insert into public.inventory (variant_id, shop_id, quantity) values ('9a2225f4-7244-5c2d-9e1a-e300437635ac', 'd37c85a2-d37d-545d-8b07-e8d8a5a3388b', 45)
@@ -275,7 +1512,7 @@ values ('2d81b229-cd37-5882-99e4-dfe0adcc3127', 'd37c85a2-d37d-545d-8b07-e8d8a5a
 on conflict (shop_id, slug) do update set name = excluded.name, description = excluded.description, price = excluded.price,
   compare_at_price = excluded.compare_at_price, is_featured = excluded.is_featured, is_new = excluded.is_new, is_on_sale = excluded.is_on_sale;
 insert into public.product_images (id, shop_id, product_id, url, alt, sort_order) values ('91035abc-aab4-570d-9cd8-11e55871e4c8', 'd37c85a2-d37d-545d-8b07-e8d8a5a3388b', '2d81b229-cd37-5882-99e4-dfe0adcc3127', '/shops/thottam-fresh/placeholder.svg', '{"en":"Kudampuli (Malabar Tamarind)","ta":"குடம்புளி","ml":"കുടംപുളി"}'::jsonb, 0)
-on conflict (id) do nothing;
+on conflict (id) do update set url = excluded.url, alt = excluded.alt, sort_order = excluded.sort_order;
 insert into public.product_variants (id, shop_id, product_id, sku, options, price, sort_order) values ('e77fa766-2d45-5f54-9fe0-7a82eab65c1a', 'd37c85a2-d37d-545d-8b07-e8d8a5a3388b', '2d81b229-cd37-5882-99e4-dfe0adcc3127', 'TF-KMT-250G', '{"weight":"250 g"}'::jsonb, null, 0)
 on conflict (shop_id, sku) do update set options = excluded.options, price = excluded.price, sort_order = excluded.sort_order;
 insert into public.inventory (variant_id, shop_id, quantity) values ('e77fa766-2d45-5f54-9fe0-7a82eab65c1a', 'd37c85a2-d37d-545d-8b07-e8d8a5a3388b', 22)
@@ -291,4 +1528,4 @@ on conflict (shop_id, code) do update set description = excluded.description, di
   min_order = excluded.min_order, max_discount = excluded.max_discount, is_public = excluded.is_public;
 insert into public.banners (id, shop_id, placement, title, subtitle, image_url, link_url, sort_order)
 values ('2fceb8a8-621b-583a-80cb-32466925d0d4', 'd37c85a2-d37d-545d-8b07-e8d8a5a3388b', 'hero', '{"en":"Fresh from Kerala farms","ta":"கேரளப் பண்ணைகளிலிருந்து புதியவை","ml":"കേരളത്തിലെ കൃഷിയിടങ്ങളിൽ നിന്ന് പുതുമയോടെ"}'::jsonb, '{"en":"Same-day delivery in Kochi","ta":"கொச்சியில் அதே நாள் டெலிவரி","ml":"കൊച്ചിയിൽ അതേ ദിവസം ഡെലിവറി"}'::jsonb, '/shops/thottam-fresh/hero.svg', '/products?category=vegetables-fruits', 0)
-on conflict (id) do update set title = excluded.title, subtitle = excluded.subtitle, link_url = excluded.link_url;
+on conflict (id) do update set title = excluded.title, subtitle = excluded.subtitle, image_url = excluded.image_url, link_url = excluded.link_url;

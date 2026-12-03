@@ -2,7 +2,8 @@
 /**
  * Generates supabase/seed.sql from:
  *   • src/shops/<slug>.json      (shop configs — the single source of truth)
- *   • supabase/seed/catalog.mjs  (sample categories, products, coupons, banners)
+ *   • supabase/seed/catalog.mjs  (sample categories, products, coupons, banners;
+ *                                 the six demo brands come from seed/demo-brands.mjs)
  *
  * IDs are deterministic (UUID derived from a stable key), so re-running the
  * seed upserts instead of duplicating. Usage: npm run db:seed:build
@@ -52,10 +53,15 @@ for (const file of shopFiles) {
     '',
   );
 
+  // Parents must be listed before their children (composite FK on (shop_id, parent_id)).
   data.categories.forEach((c, i) => {
+    const parentId = c.parent ? q(uuid(`cat:${slug}:${c.parent}`)) : 'null';
+    if (c.parent && !data.categories.slice(0, i).some((x) => x.slug === c.parent)) {
+      throw new Error(`${slug}: category "${c.slug}" lists parent "${c.parent}" before it is defined`);
+    }
     out.push(
-      `insert into public.categories (id, shop_id, slug, name, sort_order) values (${q(uuid(`cat:${slug}:${c.slug}`))}, ${q(shopId)}, ${q(c.slug)}, ${j(c.name)}, ${i})`,
-      `on conflict (shop_id, slug) do update set name = excluded.name, sort_order = excluded.sort_order;`,
+      `insert into public.categories (id, shop_id, parent_id, slug, name, image_url, sort_order) values (${q(uuid(`cat:${slug}:${c.slug}`))}, ${q(shopId)}, ${parentId}, ${q(c.slug)}, ${j(c.name)}, ${q(c.image ?? null)}, ${i})`,
+      `on conflict (shop_id, slug) do update set name = excluded.name, parent_id = excluded.parent_id, image_url = excluded.image_url, sort_order = excluded.sort_order;`,
     );
   });
   out.push('');
@@ -68,9 +74,16 @@ for (const file of shopFiles) {
       `values (${q(pid)}, ${q(shopId)}, ${q(uuid(`cat:${slug}:${p.category}`))}, ${q(p.slug)}, ${j(p.name)}, ${j(p.description)}, ${p.price}, ${p.compareAt ?? 'null'}, ${b(f.featured)}, ${b(f.new)}, ${b(f.sale)})`,
       `on conflict (shop_id, slug) do update set name = excluded.name, description = excluded.description, price = excluded.price,`,
       `  compare_at_price = excluded.compare_at_price, is_featured = excluded.is_featured, is_new = excluded.is_new, is_on_sale = excluded.is_on_sale;`,
-      `insert into public.product_images (id, shop_id, product_id, url, alt, sort_order) values (${q(uuid(`img:${slug}:${p.slug}`))}, ${q(shopId)}, ${q(pid)}, ${q(`/shops/${slug}/placeholder.svg`)}, ${j(p.name)}, 0)`,
-      `on conflict (id) do nothing;`,
     );
+    // Real photos where the catalog provides them, otherwise the shop's placeholder.
+    // The first image keeps its historical id, so re-seeding replaces the placeholder in place.
+    const images = p.images?.length ? p.images : [`/shops/${slug}/placeholder.svg`];
+    images.forEach((url, i) => {
+      out.push(
+        `insert into public.product_images (id, shop_id, product_id, url, alt, sort_order) values (${q(uuid(i === 0 ? `img:${slug}:${p.slug}` : `img:${slug}:${p.slug}:${i}`))}, ${q(shopId)}, ${q(pid)}, ${q(url)}, ${j(p.name)}, ${i})`,
+        `on conflict (id) do update set url = excluded.url, alt = excluded.alt, sort_order = excluded.sort_order;`,
+      );
+    });
     p.variants.forEach((v, i) => {
       const vid = uuid(`variant:${slug}:${v.sku}`);
       out.push(
@@ -94,8 +107,8 @@ for (const file of shopFiles) {
   (data.banners ?? []).forEach((bn, i) => {
     out.push(
       `insert into public.banners (id, shop_id, placement, title, subtitle, image_url, link_url, sort_order)`,
-      `values (${q(uuid(`banner:${slug}:${i}`))}, ${q(shopId)}, 'hero', ${j(bn.title)}, ${j(bn.subtitle)}, ${q(`/shops/${slug}/hero.svg`)}, ${q(bn.linkUrl)}, ${i})`,
-      `on conflict (id) do update set title = excluded.title, subtitle = excluded.subtitle, link_url = excluded.link_url;`,
+      `values (${q(uuid(`banner:${slug}:${i}`))}, ${q(shopId)}, 'hero', ${j(bn.title)}, ${j(bn.subtitle)}, ${q(bn.image ?? `/shops/${slug}/hero.svg`)}, ${q(bn.linkUrl)}, ${i})`,
+      `on conflict (id) do update set title = excluded.title, subtitle = excluded.subtitle, image_url = excluded.image_url, link_url = excluded.link_url;`,
     );
   });
   out.push('');

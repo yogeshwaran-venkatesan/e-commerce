@@ -1,0 +1,116 @@
+{
+  "schemaVersion": 1,
+  "slug": "brewhaus",
+  "name": {
+    "en": "Brewhaus"
+  },
+  "tagline": {
+    "en": "One brewer. Café-quality coffee at home."
+  },
+  "branding": {
+    "logoUrl": "/shops/brewhaus/logo.svg",
+    "faviconUrl": "/shops/brewhaus/favicon.svg"
+  },
+  "theme": {
+    "colors": {
+      "primary": "#1c1917",
+      "primaryContrast": "#f5f5f0",
+      "accent": "#e7d5b8",
+      "accentContrast": "#1c1917",
+      "background": "#f5f5f0",
+      "surface": "#ffffff",
+      "text": "#1c1917",
+      "textMuted": "#57534e",
+      "border": "#e7e0d4",
+      "success": "#15803d",
+      "warning": "#b45309",
+      "danger": "#dc2626"
+    },
+    "radius": "0.75rem",
+    "buttonRadius": "9999px",
+    "fonts": {
+      "heading": "Fraunces",
+      "body": "Inter",
+      "googleFontsHref": "https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600;9..144,700&family=Inter:wght@400;500;600&display=swap"
+    }
+  },
+  "i18n": {
+    "defaultLanguage": "en",
+    "enabledLanguages": [
+      "en",
+      "ta",
+      "ml"
+    ]
+  },
+  "contact": {
+    "phone": "+91 90000 00015",
+    "email": "brew@brewhaus.example",
+    "whatsapp": "919000000015",
+    "address": {
+      "en": "9 Race Course Road, Coimbatore, Tamil Nadu 641018"
+    },
+    "hours": {
+      "en": "Mon–Sat, 9 am – 7 pm"
+    },
+    "geo": {
+      "lat": 11.0005,
+      "lng": 76.9661
+    }
+  },
+  "social": {
+    "instagram": "https://instagram.com/brewhaus.example",
+    "youtube": "https://youtube.com/@brewhaus.example"
+  },
+  "payments": {
+    "razorpay": {
+      "keyId": "",
+      "mode": "test"
+    }
+  },
+  "shipping": {
+    "currency": "INR",
+    "freeShippingThreshold": 149900,
+    "options": [
+      {
+        "id": "standard",
+        "label": {
+          "en": "Standard delivery"
+        },
+        "fee": 9900,
+        "freeAboveThreshold": true,
+        "etaDays": {
+          "min": 2,
+          "max": 5
+        }
+      }
+    ],
+    "serviceablePincodes": null
+  },
+  "layout": {
+    "preset": "single-product-d2c"
+  },
+  "features": {
+    "reviews": true,
+    "wishlist": false,
+    "bulkQuote": false,
+    "deliveryZoneCheck": false
+  },
+  "auth": {
+    "methods": {
+      "emailPassword": true,
+      "whatsappOtp": true
+    },
+    "guestCheckout": true
+  },
+  "storefront": {
+    "showFooterCredit": true
+  },
+  "seo": {
+    "title": {
+      "en": "Brewhaus — the ultimate home coffee brewer"
+    },
+    "description": {
+      "en": "Brew café-quality pour-over at home with the Brewhaus One, plus fresh South Indian estate coffee."
+    }
+  }
+}

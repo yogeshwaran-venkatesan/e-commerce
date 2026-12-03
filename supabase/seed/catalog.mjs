@@ -3,11 +3,16 @@
  * writes supabase/seed.sql. Prices are in PAISE. Names are {en, ta, ml}.
  * Shop configs themselves come from src/shops/<slug>.json (single source).
  *
- * NOTE: product photos are placeholders until real photography is supplied.
+ * Kaveri Silks and Thottam Fresh have full en/ta/ml product text; their product photos
+ * are placeholders until real photography is supplied. The six Layout Layer demo
+ * brands live in ./demo-brands.mjs (English product text, real photos).
  */
+import { demoBrands } from './demo-brands.mjs';
+
 const t = (en, ta, ml) => ({ en, ta, ml });
 
 export const catalog = {
+  ...demoBrands,
   'kaveri-silks': {
     categories: [
       { slug: 'silk-sarees', name: t('Silk Sarees', 'பட்டுப் புடவைகள்', 'പട്ടുസാരികൾ') },

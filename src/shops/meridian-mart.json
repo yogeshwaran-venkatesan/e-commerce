@@ -1,0 +1,127 @@
+{
+  "schemaVersion": 1,
+  "slug": "meridian-mart",
+  "name": {
+    "en": "Meridian Mart"
+  },
+  "tagline": {
+    "en": "Phones, laptops and audio gear with genuine warranty"
+  },
+  "branding": {
+    "logoUrl": "/shops/meridian-mart/logo.svg",
+    "faviconUrl": "/shops/meridian-mart/favicon.svg"
+  },
+  "theme": {
+    "colors": {
+      "primary": "#0f172a",
+      "primaryContrast": "#ffffff",
+      "accent": "#2563eb",
+      "accentContrast": "#ffffff",
+      "background": "#f8fafc",
+      "surface": "#ffffff",
+      "text": "#0f172a",
+      "textMuted": "#64748b",
+      "border": "#e2e8f0",
+      "success": "#15803d",
+      "warning": "#b45309",
+      "danger": "#dc2626"
+    },
+    "radius": "0.5rem",
+    "fonts": {
+      "heading": "Manrope",
+      "body": "Inter",
+      "googleFontsHref": "https://fonts.googleapis.com/css2?family=Manrope:wght@500;600;700;800&family=Inter:wght@400;500;600&display=swap"
+    }
+  },
+  "i18n": {
+    "defaultLanguage": "en",
+    "enabledLanguages": [
+      "en",
+      "ta",
+      "ml"
+    ]
+  },
+  "contact": {
+    "phone": "+91 90000 00011",
+    "email": "care@meridian-mart.example",
+    "whatsapp": "919000000011",
+    "address": {
+      "en": "48 Cross Cut Road, Gandhipuram, Coimbatore, Tamil Nadu 641012"
+    },
+    "hours": {
+      "en": "Every day, 10 am – 9 pm"
+    },
+    "geo": {
+      "lat": 11.0168,
+      "lng": 76.9558
+    }
+  },
+  "social": {
+    "instagram": "https://instagram.com/meridian-mart.example",
+    "youtube": "https://youtube.com/@meridian-mart.example"
+  },
+  "payments": {
+    "razorpay": {
+      "keyId": "",
+      "mode": "test"
+    }
+  },
+  "shipping": {
+    "currency": "INR",
+    "freeShippingThreshold": 99900,
+    "options": [
+      {
+        "id": "standard",
+        "label": {
+          "en": "Standard delivery"
+        },
+        "fee": 7900,
+        "freeAboveThreshold": true,
+        "etaDays": {
+          "min": 3,
+          "max": 5
+        }
+      },
+      {
+        "id": "express",
+        "label": {
+          "en": "Express delivery"
+        },
+        "fee": 14900,
+        "freeAboveThreshold": false,
+        "etaDays": {
+          "min": 1,
+          "max": 2
+        }
+      }
+    ],
+    "serviceablePincodes": null
+  },
+  "layout": {
+    "preset": "classic-retail"
+  },
+  "features": {
+    "reviews": true,
+    "wishlist": true,
+    "bulkQuote": false,
+    "deliveryZoneCheck": false
+  },
+  "auth": {
+    "methods": {
+      "emailPassword": true,
+      "whatsappOtp": true
+    },
+    "guestCheckout": false
+  },
+  "storefront": {
+    "showFooterCredit": true
+  },
+  "seo": {
+    "title": {
+      "en": "Meridian Mart — electronics and gadgets"
+    },
+    "description": {
+      "en": "Shop smartphones, laptops, headphones and smartwatches with genuine warranty and fast delivery across India."
+    }
+  }
+}

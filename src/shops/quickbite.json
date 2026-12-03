@@ -1,0 +1,135 @@
+{
+  "schemaVersion": 1,
+  "slug": "quickbite",
+  "name": {
+    "en": "QuickBite"
+  },
+  "tagline": {
+    "en": "Hot food from our kitchen to your door in 30 minutes"
+  },
+  "branding": {
+    "logoUrl": "/shops/quickbite/logo.svg",
+    "faviconUrl": "/shops/quickbite/favicon.svg"
+  },
+  "theme": {
+    "colors": {
+      "primary": "#f97316",
+      "primaryContrast": "#ffffff",
+      "accent": "#facc15",
+      "accentContrast": "#1c1917",
+      "background": "#ffffff",
+      "surface": "#ffffff",
+      "text": "#1c1917",
+      "textMuted": "#57534e",
+      "border": "#ece7e2",
+      "success": "#16a34a",
+      "warning": "#d97706",
+      "danger": "#dc2626"
+    },
+    "radius": "0.75rem",
+    "buttonRadius": "9999px",
+    "fonts": {
+      "heading": "Sora",
+      "body": "Inter",
+      "googleFontsHref": "https://fonts.googleapis.com/css2?family=Sora:wght@500;600;700;800&family=Inter:wght@400;500;600&display=swap"
+    }
+  },
+  "i18n": {
+    "defaultLanguage": "en",
+    "enabledLanguages": [
+      "en",
+      "ta",
+      "ml"
+    ]
+  },
+  "contact": {
+    "phone": "+91 90000 00013",
+    "email": "hello@quickbite.example",
+    "whatsapp": "919000000013",
+    "address": {
+      "en": "21 Broadway, Ernakulam, Kochi, Kerala 682031"
+    },
+    "hours": {
+      "en": "Every day, 11 am – 11 pm"
+    },
+    "geo": {
+      "lat": 9.9816,
+      "lng": 76.2817
+    }
+  },
+  "social": {
+    "instagram": "https://instagram.com/quickbite.example"
+  },
+  "payments": {
+    "razorpay": {
+      "keyId": "",
+      "mode": "test"
+    }
+  },
+  "shipping": {
+    "currency": "INR",
+    "freeShippingThreshold": 39900,
+    "options": [
+      {
+        "id": "delivery",
+        "label": {
+          "en": "Delivery"
+        },
+        "description": {
+          "en": "20–30 minutes"
+        },
+        "fee": 3500,
+        "freeAboveThreshold": true,
+        "etaDays": {
+          "min": 0,
+          "max": 0
+        }
+      },
+      {
+        "id": "pickup",
+        "label": {
+          "en": "Pick up"
+        },
+        "description": {
+          "en": "Ready in 15 minutes"
+        },
+        "fee": 0,
+        "freeAboveThreshold": false,
+        "etaDays": {
+          "min": 0,
+          "max": 0
+        }
+      }
+    ],
+    "serviceablePincodes": [
+      "682"
+    ]
+  },
+  "layout": {
+    "preset": "hyperlocal-quick-commerce"
+  },
+  "features": {
+    "reviews": true,
+    "wishlist": false,
+    "bulkQuote": false,
+    "deliveryZoneCheck": true
+  },
+  "auth": {
+    "methods": {
+      "emailPassword": false,
+      "whatsappOtp": true
+    },
+    "guestCheckout": true
+  },
+  "storefront": {
+    "showFooterCredit": true
+  },
+  "seo": {
+    "title": {
+      "en": "QuickBite — food delivery in Kochi"
+    },
+    "description": {
+      "en": "Burgers, pizzas, biryani and desserts cooked fresh and delivered hot across Kochi in about 30 minutes."
+    }
+  }
+}

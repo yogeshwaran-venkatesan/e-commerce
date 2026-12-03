@@ -1,0 +1,132 @@
+{
+  "schemaVersion": 1,
+  "slug": "greenbasket",
+  "name": {
+    "en": "GreenBasket"
+  },
+  "tagline": {
+    "en": "Fresh produce and daily essentials, priced by the kilo"
+  },
+  "branding": {
+    "logoUrl": "/shops/greenbasket/logo.svg",
+    "faviconUrl": "/shops/greenbasket/favicon.svg"
+  },
+  "theme": {
+    "colors": {
+      "primary": "#14532d",
+      "primaryContrast": "#ffffff",
+      "accent": "#ea580c",
+      "accentContrast": "#ffffff",
+      "background": "#f6f8f5",
+      "surface": "#ffffff",
+      "text": "#132a1c",
+      "textMuted": "#4b5e52",
+      "border": "#dfe7e1",
+      "success": "#15803d",
+      "warning": "#b45309",
+      "danger": "#dc2626"
+    },
+    "radius": "0.375rem",
+    "fonts": {
+      "heading": "Plus Jakarta Sans",
+      "body": "Inter",
+      "googleFontsHref": "https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@500;600;700;800&family=Inter:wght@400;500;600&display=swap"
+    }
+  },
+  "i18n": {
+    "defaultLanguage": "en",
+    "enabledLanguages": [
+      "en",
+      "ta",
+      "ml"
+    ]
+  },
+  "contact": {
+    "phone": "+91 90000 00012",
+    "email": "orders@greenbasket.example",
+    "whatsapp": "919000000012",
+    "address": {
+      "en": "7 Market Street, T. Nagar, Chennai, Tamil Nadu 600017"
+    },
+    "hours": {
+      "en": "Every day, 6 am – 10 pm"
+    },
+    "geo": {
+      "lat": 13.0418,
+      "lng": 80.2341
+    }
+  },
+  "social": {
+    "instagram": "https://instagram.com/greenbasket.example"
+  },
+  "payments": {
+    "razorpay": {
+      "keyId": "",
+      "mode": "test"
+    }
+  },
+  "shipping": {
+    "currency": "INR",
+    "freeShippingThreshold": 59900,
+    "options": [
+      {
+        "id": "slot",
+        "label": {
+          "en": "Scheduled slot"
+        },
+        "description": {
+          "en": "Pick a 3-hour window"
+        },
+        "fee": 3000,
+        "freeAboveThreshold": true,
+        "etaDays": {
+          "min": 0,
+          "max": 1
+        }
+      },
+      {
+        "id": "express",
+        "label": {
+          "en": "90-minute express"
+        },
+        "fee": 6000,
+        "freeAboveThreshold": false,
+        "etaDays": {
+          "min": 0,
+          "max": 0
+        }
+      }
+    ],
+    "serviceablePincodes": [
+      "600",
+      "603"
+    ]
+  },
+  "layout": {
+    "preset": "compact-catalog"
+  },
+  "features": {
+    "reviews": false,
+    "wishlist": true,
+    "bulkQuote": true,
+    "deliveryZoneCheck": true
+  },
+  "auth": {
+    "methods": {
+      "emailPassword": true,
+      "whatsappOtp": true
+    },
+    "guestCheckout": true
+  },
+  "storefront": {
+    "showFooterCredit": true
+  },
+  "seo": {
+    "title": {
+      "en": "GreenBasket — groceries delivered in Chennai"
+    },
+    "description": {
+      "en": "Order fruits, vegetables, dairy and staples online with scheduled delivery slots across Chennai."
+    }
+  }
+}

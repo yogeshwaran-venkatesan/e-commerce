@@ -1,0 +1,126 @@
+{
+  "schemaVersion": 1,
+  "slug": "maison-noir",
+  "name": {
+    "en": "Maison Noir"
+  },
+  "tagline": {
+    "en": "Considered clothing and accessories, made to last"
+  },
+  "branding": {
+    "logoUrl": "/shops/maison-noir/logo.svg",
+    "faviconUrl": "/shops/maison-noir/favicon.svg"
+  },
+  "theme": {
+    "colors": {
+      "primary": "#18181b",
+      "primaryContrast": "#ffffff",
+      "accent": "#9f1239",
+      "accentContrast": "#ffffff",
+      "background": "#ffffff",
+      "surface": "#f5f5f4",
+      "text": "#18181b",
+      "textMuted": "#57534e",
+      "border": "#e7e5e4",
+      "success": "#15803d",
+      "warning": "#b45309",
+      "danger": "#dc2626"
+    },
+    "radius": "0",
+    "fonts": {
+      "heading": "Playfair Display",
+      "body": "Nunito Sans",
+      "googleFontsHref": "https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,500;0,600;0,700;1,500&family=Nunito+Sans:wght@400;600;700&display=swap"
+    }
+  },
+  "i18n": {
+    "defaultLanguage": "en",
+    "enabledLanguages": [
+      "en",
+      "ta",
+      "ml"
+    ]
+  },
+  "contact": {
+    "phone": "+91 90000 00014",
+    "email": "studio@maison-noir.example",
+    "whatsapp": "919000000014",
+    "address": {
+      "en": "3 Khader Nawaz Khan Road, Nungambakkam, Chennai, Tamil Nadu 600006"
+    },
+    "hours": {
+      "en": "Tue–Sun, 11 am – 8 pm"
+    },
+    "geo": {
+      "lat": 13.0569,
+      "lng": 80.2425
+    }
+  },
+  "social": {
+    "instagram": "https://instagram.com/maison-noir.example"
+  },
+  "payments": {
+    "razorpay": {
+      "keyId": "",
+      "mode": "test"
+    }
+  },
+  "shipping": {
+    "currency": "INR",
+    "freeShippingThreshold": 299900,
+    "options": [
+      {
+        "id": "standard",
+        "label": {
+          "en": "Standard delivery"
+        },
+        "fee": 14900,
+        "freeAboveThreshold": true,
+        "etaDays": {
+          "min": 3,
+          "max": 6
+        }
+      },
+      {
+        "id": "express",
+        "label": {
+          "en": "Express delivery"
+        },
+        "fee": 29900,
+        "freeAboveThreshold": false,
+        "etaDays": {
+          "min": 1,
+          "max": 2
+        }
+      }
+    ],
+    "serviceablePincodes": null
+  },
+  "layout": {
+    "preset": "modern-editorial"
+  },
+  "features": {
+    "reviews": true,
+    "wishlist": true,
+    "bulkQuote": false,
+    "deliveryZoneCheck": false
+  },
+  "auth": {
+    "methods": {
+      "emailPassword": true,
+      "whatsappOtp": true
+    },
+    "guestCheckout": false
+  },
+  "storefront": {
+    "showFooterCredit": true
+  },
+  "seo": {
+    "title": {
+      "en": "Maison Noir — contemporary fashion"
+    },
+    "description": {
+      "en": "Dresses, outerwear, denim and accessories in a considered, editorial edit. Free delivery above ₹2,999."
+    }
+  }
+}

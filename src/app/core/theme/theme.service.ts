@@ -41,13 +41,22 @@ export function buildThemeCss(theme: ThemeConfig, lang: Language = 'en'): string
     '--warning': c.warning,
     '--danger': c.danger,
     '--radius': theme.radius,
+    '--radius-button': theme.buttonRadius ?? theme.radius,
+    // Layout Layer token names (PROJECT_GUIDE.md §5a). Same values, so skins written
+    // against the TenantConfig spec and the Tailwind utilities always agree.
+    '--color-primary': c.primary,
+    '--color-accent': c.accent,
+    '--color-bg': c.background,
+    '--color-surface': c.surface,
+    '--radius-card': theme.radius,
+    '--radius-btn': theme.buttonRadius ?? theme.radius,
   };
   const body = Object.entries(vars)
     .map(([k, v]) => `${k}:${safe(v)};`)
     .join('');
-  const fonts =
-    `--shop-font-heading:'${safe(theme.fonts.heading)}', ${scriptFallback}ui-serif, Georgia, serif;` +
-    `--shop-font-body:'${safe(theme.fonts.body)}', ${scriptFallback}ui-sans-serif, system-ui, sans-serif;`;
+  const heading = `'${safe(theme.fonts.heading)}', ${scriptFallback}ui-serif, Georgia, serif`;
+  const bodyFont = `'${safe(theme.fonts.body)}', ${scriptFallback}ui-sans-serif, system-ui, sans-serif`;
+  const fonts = `--shop-font-heading:${heading};--shop-font-body:${bodyFont};--font-heading:${heading};--font-body:${bodyFont};`;
   return `:root{${body}${fonts}}`;
 }
 

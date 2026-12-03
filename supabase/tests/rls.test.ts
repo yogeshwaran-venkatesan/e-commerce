@@ -4,8 +4,16 @@
  * the shipped migrations + seed. These are the "can a hacker read or change
  * someone else's data" checks.
  */
+import { readdirSync } from 'node:fs';
+import { join } from 'node:path';
 import { beforeAll, describe, expect, it } from 'vitest';
 import { createTestDb, type TestDb } from './harness';
+
+/** Every shop in src/shops/*.json is seeded (2 sample shops + 6 Layout Layer demo brands). */
+const SEEDED_SLUGS = readdirSync(join(import.meta.dirname, '../../src/shops'))
+  .filter((f) => f.endsWith('.json'))
+  .map((f) => f.replace(/\.json$/, ''))
+  .sort();
 
 const ALICE = '00000000-0000-4000-8000-00000000a11c'; // customer, kaveri-silks
 const BOB = '00000000-0000-4000-8000-000000000b0b'; // customer, kaveri-silks
@@ -66,8 +74,12 @@ beforeAll(async () => {
 describe('anonymous visitor', () => {
   it('can browse the active catalog of every active shop', async () => {
     const rows = await db.asAnon<{ shop_id: string }>(`select shop_id from public.products`);
-    expect(rows.length).toBe(16);
-    expect(new Set(rows.map((r) => r.shop_id))).toEqual(new Set([kaveri, thottam]));
+    const [{ n }] = await db.asOwner<{ n: number }>(
+      `select count(*)::int as n from public.products p join public.shops s on s.id = p.shop_id where p.is_active and s.status = 'active'`,
+    );
+    expect(rows.length).toBe(n);
+    expect(new Set(rows.map((r) => r.shop_id)).size).toBe(SEEDED_SLUGS.length);
+    expect(rows.some((r) => r.shop_id === kaveri) && rows.some((r) => r.shop_id === thottam)).toBe(true);
     expect((await db.asAnon(`select * from public.inventory`)).length).toBeGreaterThan(0);
   });
 
@@ -94,7 +106,10 @@ describe('anonymous visitor', () => {
 
   it('sees only public coupons', async () => {
     const codes = (await db.asAnon<{ code: string }>(`select code from public.coupons`)).map((r) => r.code).sort();
-    expect(codes).toEqual(['FESTIVE10', 'FRESH50']);
+    const expected = (await db.asOwner<{ code: string }>(`select code from public.coupons where is_public`)).map((r) => r.code).sort();
+    expect(codes).toEqual(expected);
+    expect(codes).toEqual(expect.arrayContaining(['FESTIVE10', 'FRESH50']));
+    expect(codes).not.toContain('WELCOME100');
   });
 
   it('cannot call admin-only or customer-only functions', async () => {
@@ -287,7 +302,11 @@ describe('cross-shop admin isolation', () => {
 
   it('admin sees only the private coupons of their own shop', async () => {
     const codes = (await db.asUser<{ code: string }>(DAVE, `select code from public.coupons`)).map((r) => r.code).sort();
-    expect(codes).toEqual(['FESTIVE10', 'FRESH50', 'WELCOME100']);
+    const expected = (
+      await db.asOwner<{ code: string }>(`select code from public.coupons where is_public or shop_id = $1`, [thottam])
+    ).map((r) => r.code).sort();
+    expect(codes).toEqual(expected);
+    expect(codes).toContain('WELCOME100');
     const carols = (await db.asUser<{ code: string }>(CAROL, `select code from public.coupons`)).map((r) => r.code);
     expect(carols).not.toContain('WELCOME100');
   });
@@ -339,7 +358,7 @@ describe('reviews', () => {
 describe('seed integrity', () => {
   it('every shop config row matches its slug and has no secret fields', async () => {
     const shops = await db.asAnon<{ slug: string; config: Record<string, unknown> }>(`select slug, config from public.shops`);
-    expect(shops.map((s) => s.slug).sort()).toEqual(['kaveri-silks', 'thottam-fresh']);
+    expect(shops.map((s) => s.slug).sort()).toEqual(SEEDED_SLUGS);
     for (const s of shops) {
       // Secret-looking KEYS (the boolean flag "emailPassword" is fine).
       expect(JSON.stringify(s.config)).not.toMatch(/"(\w*secret\w*|accessToken|password|serviceRole\w*)"\s*:/i);

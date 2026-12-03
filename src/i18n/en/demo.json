@@ -1,0 +1,22 @@
+{
+  "open": "Layouts",
+  "title": "Demo layout switcher",
+  "close": "Close layout switcher",
+  "layouts": "Layouts",
+  "loadFailed": "Couldn’t load the demo shops.",
+  "noShop": "No shop uses this layout yet.",
+  "pages": "Jump to page",
+  "page": {
+    "home": "Home",
+    "list": "Product list",
+    "detail": "Product detail"
+  },
+  "preset": {
+    "classic-retail": "Classic Retail",
+    "modern-editorial": "Modern Editorial",
+    "compact-catalog": "Compact Catalog",
+    "single-product-d2c": "Single-Product D2C",
+    "subscription-service": "Subscription Service",
+    "hyperlocal-quick-commerce": "Quick Commerce"
+  }
+}

@@ -24,6 +24,9 @@
   --color-danger: var(--danger);
 
   --radius-shop: var(--radius);
+  /* rounded-card / rounded-btn: the Layout Layer's card and button radii. */
+  --radius-card: var(--radius);
+  --radius-btn: var(--radius-button);
 
   --font-heading: var(--shop-font-heading);
   --font-body: var(--shop-font-body);
@@ -44,6 +47,7 @@
   --warning: #b45309;
   --danger: #b91c1c;
   --radius: 0.75rem;
+  --radius-button: 0.75rem;
   --shop-font-heading: ui-serif, Georgia, serif;
   --shop-font-body: ui-sans-serif, system-ui, sans-serif;
 }
@@ -71,6 +75,46 @@
   :focus-visible {
     outline: 2px solid var(--accent);
     outline-offset: 2px;
+  }
+}
+
+@layer utilities {
+  /* Loading placeholder with a soft shimmer (disabled for reduced motion below). */
+  .skeleton {
+    background: linear-gradient(
+      100deg,
+      color-mix(in oklab, var(--border) 70%, transparent) 30%,
+      color-mix(in oklab, var(--border) 35%, transparent) 50%,
+      color-mix(in oklab, var(--border) 70%, transparent) 70%
+    );
+    background-size: 200% 100%;
+    animation: angadi-shimmer 1.4s ease-in-out infinite;
+  }
+  /* Horizontal scrollers (category pills) without a visible scrollbar. */
+  .no-scrollbar {
+    scrollbar-width: none;
+  }
+  .no-scrollbar::-webkit-scrollbar {
+    display: none;
+  }
+}
+
+/* Drawers sliding in from the right (cart drawer, modifier drawer). */
+@keyframes angadi-slide-in {
+  from {
+    transform: translateX(100%);
+  }
+  to {
+    transform: translateX(0);
+  }
+}
+
+@keyframes angadi-shimmer {
+  from {
+    background-position: 200% 0;
+  }
+  to {
+    background-position: -200% 0;
   }
 }
 

@@ -128,6 +128,10 @@ export function discountPercent(price: number, compareAt: number | null): number
 
 export function toProductSummary(row: ProductRow): ProductSummary {
   const images = sortByOrder(row.product_images);
+  const variants = sortByOrder(row.product_variants).filter((v) => v.is_active);
+  // Default = first variant that is in stock, else the first one (cards show "out of stock").
+  const variantModels = variants.map((v) => toVariant(v, row.price));
+  const defaultVariant = variantModels.find((v) => v.stock.status !== 'out_of_stock') ?? variantModels[0] ?? null;
   return {
     id: row.id,
     slug: row.slug,
@@ -137,6 +141,9 @@ export function toProductSummary(row: ProductRow): ProductSummary {
     compareAtPrice: row.compare_at_price,
     discountPercent: discountPercent(row.price, row.compare_at_price),
     image: images[0] ? toImage(images[0]) : null,
+    secondaryImage: images[1] ? toImage(images[1]) : null,
+    defaultVariant,
+    variantCount: variantModels.length,
     flags: { featured: row.is_featured, new: row.is_new, sale: row.is_on_sale },
     rating: { average: Number(row.rating_avg) || 0, count: row.rating_count ?? 0 },
     createdAt: row.created_at,

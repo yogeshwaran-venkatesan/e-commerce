@@ -1,0 +1,114 @@
+{
+  "schemaVersion": 1,
+  "slug": "cratecraft",
+  "name": {
+    "en": "CrateCraft"
+  },
+  "tagline": {
+    "en": "A curated crate of small-batch treats, delivered on your schedule"
+  },
+  "branding": {
+    "logoUrl": "/shops/cratecraft/logo.svg",
+    "faviconUrl": "/shops/cratecraft/favicon.svg"
+  },
+  "theme": {
+    "colors": {
+      "primary": "#2e2a85",
+      "primaryContrast": "#ffffff",
+      "accent": "#f97316",
+      "accentContrast": "#ffffff",
+      "background": "#f8fafc",
+      "surface": "#ffffff",
+      "text": "#1e1b4b",
+      "textMuted": "#64748b",
+      "border": "#e2e8f0",
+      "success": "#15803d",
+      "warning": "#b45309",
+      "danger": "#dc2626"
+    },
+    "radius": "0.75rem",
+    "fonts": {
+      "heading": "Space Grotesk",
+      "body": "Inter",
+      "googleFontsHref": "https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Inter:wght@400;500;600&display=swap"
+    }
+  },
+  "i18n": {
+    "defaultLanguage": "en",
+    "enabledLanguages": [
+      "en",
+      "ta",
+      "ml"
+    ]
+  },
+  "contact": {
+    "phone": "+91 90000 00016",
+    "email": "hello@cratecraft.example",
+    "whatsapp": "919000000016",
+    "address": {
+      "en": "14 Statue Junction, Thiruvananthapuram, Kerala 695001"
+    },
+    "hours": {
+      "en": "Mon–Fri, 10 am – 6 pm"
+    },
+    "geo": {
+      "lat": 8.4977,
+      "lng": 76.9475
+    }
+  },
+  "social": {
+    "instagram": "https://instagram.com/cratecraft.example"
+  },
+  "payments": {
+    "razorpay": {
+      "keyId": "",
+      "mode": "test"
+    }
+  },
+  "shipping": {
+    "currency": "INR",
+    "freeShippingThreshold": 0,
+    "options": [
+      {
+        "id": "subscription",
+        "label": {
+          "en": "Subscription delivery"
+        },
+        "fee": 0,
+        "freeAboveThreshold": true,
+        "etaDays": {
+          "min": 2,
+          "max": 4
+        }
+      }
+    ],
+    "serviceablePincodes": null
+  },
+  "layout": {
+    "preset": "subscription-service"
+  },
+  "features": {
+    "reviews": true,
+    "wishlist": false,
+    "bulkQuote": false,
+    "deliveryZoneCheck": false
+  },
+  "auth": {
+    "methods": {
+      "emailPassword": true,
+      "whatsappOtp": true
+    },
+    "guestCheckout": false
+  },
+  "storefront": {
+    "showFooterCredit": true
+  },
+  "seo": {
+    "title": {
+      "en": "CrateCraft — curated subscription crates"
+    },
+    "description": {
+      "en": "Chocolates, teas, candles and self-care picks from small Indian makers, in a crate delivered weekly or monthly."
+    }
+  }
+}

@@ -16,11 +16,13 @@ export interface RuntimeConfig {
   configSource: 'file' | 'database';
   supabaseUrl: string;
   supabaseAnonKey: string;
+  /** Show the floating Demo Layout Switcher (showcase deployments only — ANGADI_DEMO_SWITCHER=true). */
+  demoSwitcher: boolean;
 }
 
 const RUNTIME_CONFIG_KEY = makeStateKey<RuntimeConfig>('angadi.runtime');
 
-const EMPTY: RuntimeConfig = { shopSlug: null, tenancyMode: 'separate', configSource: 'file', supabaseUrl: '', supabaseAnonKey: '' };
+const EMPTY: RuntimeConfig = { shopSlug: null, tenancyMode: 'separate', configSource: 'file', supabaseUrl: '', supabaseAnonKey: '', demoSwitcher: false };
 
 export const RUNTIME_CONFIG = new InjectionToken<RuntimeConfig>('RUNTIME_CONFIG', {
   providedIn: 'root',

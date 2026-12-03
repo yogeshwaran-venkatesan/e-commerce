@@ -12,6 +12,22 @@ describe('buildThemeCss', () => {
     expect(css).toContain("--shop-font-heading:'Fraunces'");
   });
 
+  it('also emits the Layout Layer token names with the same values', () => {
+    const css = buildThemeCss(theme);
+    expect(css).toContain('--color-primary:#7A1F3D;');
+    expect(css).toContain(`--color-bg:${theme.colors.background};`);
+    expect(css).toContain(`--color-surface:${theme.colors.surface};`);
+    expect(css).toContain(`--radius-card:${theme.radius};`);
+    expect(css).toContain("--font-heading:'Fraunces'");
+  });
+
+  it('uses buttonRadius for buttons and falls back to radius', () => {
+    expect(buildThemeCss(theme)).toContain(`--radius-btn:${theme.radius};`);
+    const pill = buildThemeCss({ ...theme, buttonRadius: '9999px' });
+    expect(pill).toContain('--radius-btn:9999px;');
+    expect(pill).toContain('--radius-button:9999px;');
+  });
+
   it('adds the script font for Tamil and Malayalam', () => {
     expect(buildThemeCss(theme, 'ta')).toContain("'Noto Sans Tamil'");
     expect(buildThemeCss(theme, 'ml')).toContain("'Noto Sans Malayalam'");

@@ -28,6 +28,8 @@ const allowOverride = env.ANGADI_ALLOW_SHOP_OVERRIDE === 'true';
 const SHOP_COOKIE = 'angadi_shop';
 const supabaseUrl = env['SUPABASE_URL'] ?? '';
 const supabaseAnonKey = env['SUPABASE_ANON_KEY'] ?? '';
+/** Floating layout switcher for the sales showcase. Never enable on a real shop's deployment. */
+const demoSwitcher = env['ANGADI_DEMO_SWITCHER'] === 'true';
 
 const configSource = (env['ANGADI_CONFIG_SOURCE'] ?? 'file').trim().toLowerCase();
 if (configSource !== 'file' && configSource !== 'database') {
@@ -96,6 +98,7 @@ app.use(async (req, res, next) => {
     configSource,
     supabaseUrl,
     supabaseAnonKey,
+    demoSwitcher,
   };
 
   angularApp

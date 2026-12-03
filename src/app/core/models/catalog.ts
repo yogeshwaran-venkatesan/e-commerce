@@ -48,6 +48,12 @@ export interface ProductSummary {
   /** Whole-percent discount vs compareAtPrice, or null. */
   discountPercent: number | null;
   image: ProductImage | null;
+  /** Second photo (hover swap in editorial layouts), or null. */
+  secondaryImage: ProductImage | null;
+  /** First in-stock active variant (else the first active one) — lets list cards add to cart directly. */
+  defaultVariant: ProductVariant | null;
+  /** Number of active variants. >1 means the shopper should pick options on the detail page. */
+  variantCount: number;
   flags: { featured: boolean; new: boolean; sale: boolean };
   rating: { average: number; count: number };
   createdAt: string;

@@ -5,7 +5,7 @@
 > the project up from this file alone. **It is updated in the same change as
 > every code change.**
 
-_Last updated: 2026-12-03 — Batch 1 done (database live, Edge Functions for WhatsApp OTP, Angular data/auth/cart services). Next: Layout Layer Step 1._
+_Last updated: 2026-12-03 — Layout Layer Step 1 done (TenantConfig adapter, preset registry + base skin, headless stores, 6 demo brands seeded, Demo Layout Switcher). Next: Layout Layer Step 2 — Layout A `classic-retail`._
 
 ---
 
@@ -37,7 +37,7 @@ delivery-partner integrations.
 |---|---|---|
 | **0 — Foundation** | Guide, repo, Angular 22 + SSR + Tailwind 4 + ngx-translate, Supabase client, `.env` template, per-shop config schema + 2 sample shops, shop resolver, theme tokens, i18n checker, tests | ✅ **Done** |
 | **1 — Data & services** | SQL schema + RLS + RPCs + seed (live on the hosted project); DB-backed config source + `shop_domains` lookup; Edge Functions `whatsapp-otp-request` + `auth-send-sms-hook`; shared pricing/phone modules; TS models + mappers; `CatalogService`, `OrderService`, `AuthService` (email+password and WhatsApp OTP), `CartService`; route guards; server render modes | ✅ **Done** (Edge Functions deployed, Send SMS hook + secrets set — see §13a) |
-| **L — Layout Layer** | Swappable storefront skins (§5a): Step 1 infra (TenantConfig adapter, preset registry, headless stores, 6 demo brands, Demo Layout Switcher) → layouts A, C, F → B, D, E | ⏳ Next |
+| **L — Layout Layer** | Swappable storefront skins (§5a): Step 1 infra (TenantConfig adapter, preset registry, headless stores, 6 demo brands, Demo Layout Switcher) → layouts A, C, F → B, D, E | 🔄 Step 1 ✅ · Step 2 (A) next |
 | 2 — Storefront browsing | Layout/header/footer, home, listing (search/filter/sort), product detail | ⏳ |
 | 3 — Cart/checkout/account | Cart, checkout + Razorpay Edge Functions, order confirmation, account pages | ⏳ |
 | 4 — Admin | Admin layout, dashboard, products, orders, categories, coupons, banners, settings | ⏳ |
@@ -52,11 +52,19 @@ logic = 77) ✅ · `npm run build` ✅ · live seed re-applied (configs carry `l
 `serviceablePincodes`; 16 public products) ✅ · SSR smoke test with `ANGADI_CONFIG_SOURCE=database`
 (Kaveri → Tamil, Thottam via `?shop=` → Malayalam, unknown shop → 404) ✅.
 
-**Bundle budget:** the initial-bundle warning budget is 650 kB (≈142 kB gzipped today), because
-`supabase-js` is needed at boot to restore the session and the server cart. Revisit in Batch 5.
+**Verified at end of Layout Step 1:** `npm test` (84) ✅ · `npm run test:db` (77) ✅ · `npm run check:i18n`
+(3 namespaces) ✅ · `npm run build` ✅ · live seed re-applied (8 shops, 91 products, 110 images, 46 categories) ✅ ·
+SSR smoke test of all 8 shops (home, `/products`, `/products/<slug>` → 200 with the right `<title>`;
+unknown product → 404; search filters; Kaveri renders Tamil, Thottam Malayalam; switcher present) ✅ ·
+headless-Chrome screenshots checked (hero photo, equal-height cards, ₹ prices, Tamil detail page) ✅.
 
-**Temporary:** `src/app/features/storefront/home/home.page.ts` is a branded
-"opening soon" preview that proves the foundation; it is replaced in Batch 2.
+**Bundle budget:** the initial-bundle warning budget is 650 kB (632.77 kB ≈ 157 kB gzipped after Step 1),
+because `supabase-js` is needed at boot to restore the session and the server cart. Lucide icons are
+kept out of the initial bundle (see §5a). Revisit in Batch 5.
+
+**Known gaps (to close in later layout steps):** Kaveri Silks and Thottam Fresh still use placeholder
+product images (real photos come with layouts B and C); variant option *names* (e.g. "Length") are
+product data and are not translated yet; checkout is a placeholder ("coming soon") until Batch 3.
 
 ---
 
@@ -90,6 +98,9 @@ logic = 77) ✅ · `npm run build` ✅ · live seed re-applied (configs carry `l
   demo brands are **seeded into Supabase** like real shops (only layout-only extras stay mock);
   **Kaveri Silks → B `modern-editorial`**, **Thottam Fresh → C `compact-catalog`**. The layout
   layer reads the existing `ShopConfig` through a `TenantConfig` adapter, so there is one source of truth.
+- **Demo Layout Switcher (2026-12-03):** picking a layout **jumps to the demo brand** that uses it
+  (`/?shop=<slug>`), so the colours, fonts and products always match the layout. Demo brand product data
+  is **English only** (UI chrome is still translated; Kaveri/Thottam data stays trilingual).
 - **GitHub:** `https://github.com/yogeshwaran-venkatesan/e-commerce`, branch `main`. (Branch `master`
   holds an unrelated older micro-frontend experiment and is left untouched.)
 
@@ -112,7 +123,8 @@ logic = 77) ✅ · `npm run build` ✅ · live seed re-applied (configs carry `l
 ├── supabase/
 │   ├── config.jsonc          ← CLI 3.5 config (phone auth, send_sms hook, functions — LOCAL stack)
 │   ├── migrations/           ← tables → functions → RLS
-│   ├── seed/catalog.mjs      ← demo catalog source; seed.sql is generated from it
+│   ├── seed/catalog.mjs      ← demo catalog source (Kaveri, Thottam + demo-brands.mjs); seed.sql is generated from it
+│   ├── seed/demo-brands.mjs  ← the 6 demo brands' categories, products (Unsplash photos), coupons, banners
 │   ├── tests/                ← PGlite harness + RLS/attack tests
 │   └── functions/
 │       ├── _shared/          ← dependency-free TS shared with Angular: pricing.ts, phone.ts;
@@ -120,14 +132,14 @@ logic = 77) ✅ · `npm run build` ✅ · live seed re-applied (configs carry `l
 │       ├── whatsapp-otp-request/ ← validates + rate-limits an OTP request, records it
 │       └── auth-send-sms-hook/   ← Supabase Auth "Send SMS" hook → WhatsApp delivery
 ├── public/
-│   └── shops/<slug>/         ← per-shop static assets (logo.svg, favicon.svg, …)
+│   └── shops/<slug>/         ← per-shop static assets (logo.svg, favicon.svg, …) for all 8 shops
 └── src/
     ├── server.ts             ← Express SSR server: env → shop resolution → runtime config
     ├── main.ts / main.server.ts / index.html / styles.css
     ├── shops/                ← file-based shop configs (server-only)
     │   ├── index.ts          ← registry + FileShopConfigSource
-    │   ├── kaveri-silks.json
-    │   └── thottam-fresh.json
+    │   ├── kaveri-silks.json, thottam-fresh.json         ← real-style sample shops
+    │   └── meridian-mart, maison-noir, greenbasket, brewhaus, cratecraft, quickbite .json ← demo brands A–F
     ├── i18n/
     │   ├── index.ts          ← namespace registry (every namespace × 3 languages)
     │   ├── en/<ns>.json
@@ -144,10 +156,20 @@ logic = 77) ✅ · `npm run build` ✅ · live seed re-applied (configs carry `l
         │   ├── models/       ← catalog.ts, commerce.ts (UI-facing types)
         │   ├── data/         ← mappers.ts (DB row → model), CatalogService, OrderService
         │   ├── auth/         ← AuthService (email+password, WhatsApp OTP), guards.ts
-        │   └── cart/         ← cart-lines.ts (pure), CartService (guest localStorage / server cart)
-        ├── shared/components/← reusable presentational components (language-switcher, …)
+        │   ├── cart/         ← cart-lines.ts (pure), CartService (guest localStorage / server cart)
+        │   ├── tenant/       ← TenantConfig adapter (ShopConfig → spec-shaped config) + service
+        │   ├── stores/       ← headless CatalogStore, CartStore, CheckoutStore, SsrDataCache,
+        │   │                   catalog-query.ts, checkout-rules.ts, variant-selection.ts (pure helpers)
+        │   └── images/       ← angadiImageLoader (NgOptimizedImage loader)
+        ├── layouts/          ← the Layout Layer (§5a)
+        │   ├── layout-registry.ts ← preset → lazy skin; layout.service.ts
+        │   ├── shell/        ← StorefrontShell (NgComponentOutlet header/footer + router-outlet)
+        │   ├── base/         ← base skin (fallback for every preset until its own skin exists)
+        │   └── demo-switcher/← floating Demo Layout Switcher (runtime flag)
+        ├── shared/           ← components (product-image, rating-stars, quantity-stepper, language-switcher),
+        │                       pipes (money, localize), motion/reveal.directive, navigation/app-href.directive
         └── features/
-            ├── storefront/   ← customer pages (Batch 2–3)
+            ├── storefront/pages/ ← home, product-list, product-detail (load data, render the skin's page)
             └── admin/        ← shop-owner dashboard under /admin (Batch 4)
 ```
 
@@ -165,7 +187,8 @@ or fonts.
 
 - **Schema:** [src/app/core/config/shop-config.schema.ts](src/app/core/config/shop-config.schema.ts) (zod, strict — unknown keys are rejected).
 - **Types:** [src/app/core/config/shop-config.model.ts](src/app/core/config/shop-config.model.ts) (derived from the schema).
-- **Samples:** [src/shops/kaveri-silks.json](src/shops/kaveri-silks.json), [src/shops/thottam-fresh.json](src/shops/thottam-fresh.json).
+- **Samples:** [src/shops/kaveri-silks.json](src/shops/kaveri-silks.json), [src/shops/thottam-fresh.json](src/shops/thottam-fresh.json),
+  plus the six demo brands in [src/shops/](src/shops/) (one per layout preset; a schema test checks they cover each preset exactly once).
 - **Money is always integer paise** (₹1 = 100). `9900` = ₹99.
 - **Localized text** = `{ "en": "...", "ta": "...?", "ml": "...?" }`. `en` is required, and the others fall back to `en`.
 
@@ -178,7 +201,8 @@ or fonts.
 | `name`, `tagline` | LocalizedText | Shop name and one-line tagline. |
 | `branding.logoUrl`, `.faviconUrl`, `.ogImageUrl?` | `/path` or `https://` | No `javascript:`/`data:`/`http:`. |
 | `theme.colors.{primary, primaryContrast, accent, accentContrast, background, surface, text, textMuted, border, success, warning, danger}` | CSS colour | Hex or `rgb()/hsl()/oklch()` only. |
-| `theme.radius` | CSS length | e.g. `0.75rem`. |
+| `theme.radius` | CSS length | e.g. `0.75rem`. Cards and panels. |
+| `theme.buttonRadius?` | CSS length | Buttons/pills; defaults to `theme.radius`. `9999px` = pill buttons (QuickBite, Brewhaus). Allowed: `0` or a number with `px`/`rem`/`em`. |
 | `theme.fonts.heading`, `.body` | font family | Letters/digits/spaces/hyphens. |
 | `theme.fonts.googleFontsHref?` | URL | Must be `https://fonts.googleapis.com/css2?...`. |
 | `i18n.defaultLanguage` | `en`/`ta`/`ml` | Must be in `enabledLanguages`. |
@@ -216,7 +240,7 @@ shop's DB `id` is also known, and data services need it (`ShopConfigService.requ
 **After editing a JSON config, run `npm run db:seed:build` and re-apply the seed** (§12), or the DB
 copy goes stale.
 
-## 5a. Storefront layout presets (Layout Layer — next)
+## 5a. Storefront layout presets (Layout Layer)
 
 Each shop picks one skin with `layout.preset`. All skins use the same data services and stores,
 and only the presentation differs.
@@ -230,8 +254,64 @@ and only the presentation differs.
 | `subscription-service` | E | CrateCraft (demo) |
 | `hyperlocal-quick-commerce` | F | QuickBite (demo) |
 
-The implementation (TenantConfig adapter, preset registry, dynamic shell, CatalogStore/CartStore/
-CheckoutStore, Demo Layout Switcher) is documented here as it is built.
+Until a preset gets its own skin (Steps 2–7), it renders with the **base skin**.
+
+### TenantConfig adapter
+[core/tenant/tenant-config.ts](src/app/core/tenant/tenant-config.ts) turns the validated `ShopConfig` into the
+spec-shaped `TenantConfig` (`id, slug, name, tagline, logo_url, primary_color, accent_color, bg_color,
+surface_color, font_heading, font_body, radius_card, radius_button, layout.preset, features, currency,
+locale`). It is a **pure function** (`toTenantConfig(config, shopId, lang)`) and `TenantConfigService`
+exposes it as signals (`config`, `preset`, `features`). ShopConfig stays the only source of truth.
+
+### Preset registry + shell
+- [layouts/layout-registry.ts](src/app/layouts/layout-registry.ts): `LAYOUT_REGISTRY` maps each preset to a
+  lazy `() => import(...)` that returns a `LayoutSkin` `{ id, header, footer, home, list, detail, listPageSize }`.
+  `loadSkin()` falls back to `base` for unknown or missing presets (own-property check, so `toString` etc.
+  can't be abused).
+- `LayoutService.init()` runs in the app initializer after the config is loaded, so the skin is known
+  before the first render (SSR and hydration render the same skin).
+- `StorefrontShellComponent` renders `skin.header` / `skin.footer` with `NgComponentOutlet` around the
+  router outlet. Pages (`home`, `product-list`, `product-detail`) load data, then render `skin.home/list/detail`.
+  **No `@if (preset === …)` anywhere.**
+- **Add a preset skin:** create `src/app/layouts/<preset>/` with an `index.ts` exporting a `LayoutSkin`,
+  point its registry entry at it, and add i18n keys to the `storefront` namespace (all 3 languages).
+
+### Headless stores ([core/stores/](src/app/core/stores/))
+Skins only **read signals and call intents**. They never fetch data or touch Supabase.
+- **CatalogStore:** categories / category tree, banners, featured, new arrivals, list query + page +
+  products, active product + reviews + related, each with a `…State` (`loading`/`ready`/`error`/`not_found`).
+  Intents (`search`, `selectCategory`, `setSort`, `goToPage`, `clearFilters`) **only update the URL**.
+  The page component reacts to the URL, so back/forward and shared links work.
+- **CartStore:** facade over `CartService` plus UI state (drawer open, busy variant, "just added" for 2.5 s,
+  last error). `quickAdd(product)` returns `added` / `needs_options` (go to detail) / `unavailable` / `error`.
+- **CheckoutStore:** delivery pincode check (`serviceablePincodes`), address + validation, IST delivery
+  slots (browser only), payment placeholder. `placeOrder()` returns `NOT_AVAILABLE_YET` until Batch 3.
+- **SsrDataCache:** on the server, `get(key, load)` registers a `PendingTask` and stores the result in
+  `TransferState`. In the browser, the stores call `take(key)` **synchronously** before the first render,
+  so hydration sees the same data and nothing is fetched twice.
+
+### Shared building blocks
+- `app-product-image`: fixed aspect-ratio box, shimmer skeleton + fade (only after hydration),
+  `NgOptimizedImage` with **`angadiImageLoader`** (Unsplash URLs get `w`/`q`/`auto=format`; `/path` and
+  other `https://` pass through; anything else is dropped). The box is `relative` unless the caller
+  passes its own position (e.g. a hero's `absolute inset-0`).
+- Pipes: `money` (paise → `₹1,299`, Latin digits in every language), `localize` (LocalizedText → current language).
+- `appReveal` directive (GSAP, lazy-loaded, IntersectionObserver, off for `prefers-reduced-motion`).
+- `a[appHref]`: internal links use the router, `https://` opens in a new tab, anything else gets no `href`.
+- **Icons: Lucide only**, via `@lucide/angular` (the `lucide-angular` package doesn't support Angular 22).
+  `provideLucideConfig` is in the **shell's** providers, not `app.config`, so the icon library stays out of
+  the initial bundle. Lucide has no brand icons, so social links use text labels.
+
+### Demo brands + Demo Layout Switcher
+- Six demo brands (table above) are real shops in the DB, seeded from
+  [supabase/seed/demo-brands.mjs](supabase/seed/demo-brands.mjs): 75 products with **Unsplash** photos
+  (Unsplash License: free to use, no attribution required; every photo was checked and photos showing
+  real brand logos were left out), coupons and banners. Their product data is English only.
+- The switcher (`layouts/demo-switcher/`) is a floating pill that shows the current preset letter. Its panel
+  lists presets A–F, each with the shops that use it (read from the `shops` table, **no hard-coded
+  slugs**), and links to `/?shop=<slug>`, plus quick links to the home, list and detail pages.
+- It is shown only when **`ANGADI_DEMO_SWITCHER=true`** (runtime env, default `false`). It also needs
+  `ANGADI_ALLOW_SHOP_OVERRIDE=true` for the links to switch shops. **Never enable either for a real shop.**
 
 ### How a config becomes a branded page
 1. `server.ts` resolves the shop slug for the request (§6).
@@ -254,7 +334,12 @@ CheckoutStore, Demo Layout Switcher) is documented here as it is built.
 | `bg-canvas` | `--background` | `bg-surface` | `--surface` |
 | `text-ink` | `--text` | `text-muted` | `--text-muted` |
 | `border-line` | `--border` | `text-success/warning/danger` | `--success/…` |
-| `rounded-shop` | `--radius` | `font-heading`, `font-body` | `--shop-font-heading/body` |
+| `rounded-shop`, `rounded-card` | `--radius` | `font-heading`, `font-body` | `--shop-font-heading/body` |
+| `rounded-btn` | `--radius-button` | `.skeleton`, `.no-scrollbar` | shimmer placeholder, hidden scrollbar |
+
+ThemeService also writes the spec's token names (`--color-primary`, `--color-accent`, `--color-bg`,
+`--color-surface`, `--radius-card`, `--radius-btn`, `--font-heading`, `--font-body`) so layout code
+written against the spec works unchanged. Global keyframes: `angadi-slide-in`, `angadi-shimmer`.
 
 Tamil/Malayalam: when the language is `ta` or `ml`, ThemeService adds Noto Sans
 Tamil/Malayalam as a fallback in the font stack and loads it, and the base CSS
@@ -334,11 +419,12 @@ allowed). Other hosts get HTTP 400. In shared mode, add every shop domain.
 | Namespace | Used by |
 |---|---|
 | `common` | app shell (skip link, shop-not-found), language switcher |
+| `storefront` | header, footer, cart drawer, home, product list, product detail, product card, states |
+| `demo` | Demo Layout Switcher (preset names, page links) |
 
 Services return **error codes**, not text (for example `AuthService` returns `INVALID_CREDENTIALS`,
 `RATE_LIMITED`, `INVALID_CODE`, `NOT_AVAILABLE`, …). Components translate the code with i18n keys, so
 the services stay UI- and language-free.
-| `home` | temporary Batch 0 home preview (replaced in Batch 2) |
 
 ---
 
@@ -453,6 +539,7 @@ See [.env.example](.env.example) for the documented template.
 | `ANGADI_DEFAULT_SHOP_ID` | no | Shared mode fallback shop |
 | `ANGADI_ALLOW_SHOP_OVERRIDE` | no (`false`) | Allow `?shop=` switching (demo only) |
 | `ANGADI_ALLOWED_HOSTS` | yes in prod | Hosts SSR may answer for |
+| `ANGADI_DEMO_SWITCHER` | no (`false`) | Show the Demo Layout Switcher (showcase only) |
 | `PORT` | no (4000) | Port for the long-running Node server |
 
 **Edge Function secrets** (set with `npx supabase secrets set`, never in `.env`):
@@ -461,8 +548,10 @@ See [.env.example](.env.example) for the documented template.
 code to the function log instead of sending it). `SUPABASE_URL` and `SUPABASE_SERVICE_ROLE_KEY` are
 injected by Supabase automatically. Per-shop WhatsApp credentials live in `shop_secrets.whatsapp`.
 
-The local `.env` is set to **shared mode with the override on** and `ANGADI_CONFIG_SOURCE=database`, so both sample
-shops can be viewed locally: `/?shop=kaveri-silks`, `/?shop=thottam-fresh`.
+The local `.env` is set to **shared mode with the override on**, `ANGADI_CONFIG_SOURCE=database` and
+`ANGADI_DEMO_SWITCHER=true`, so all 8 shops can be viewed locally: `/?shop=kaveri-silks`, `/?shop=thottam-fresh`,
+`/?shop=meridian-mart`, `/?shop=maison-noir`, `/?shop=greenbasket`, `/?shop=brewhaus`, `/?shop=cratecraft`,
+`/?shop=quickbite`.
 `.env` is git-ignored.
 
 ---
@@ -492,17 +581,22 @@ shops can be viewed locally: `/?shop=kaveri-silks`, `/?shop=thottam-fresh`.
 | Spec | Covers |
 |---|---|
 | `core/config/shop-resolver.spec.ts` | Both tenancy modes, domain map, subdomains, override gating, malicious slugs, fail-fast misconfig |
-| `core/config/shop-config.schema.spec.ts` | Sample shops valid; rejects CSS/HTML injection, `javascript:`/`data:` URLs, foreign font/map hosts, extra (secret) fields, key/mode mismatch, non-integer paise |
+| `core/config/shop-config.schema.spec.ts` | All 8 shops valid; the 6 demo brands cover the 6 presets once each; `buttonRadius` validated; rejects CSS/HTML injection, `javascript:`/`data:` URLs, foreign font/map hosts, extra (secret) fields, key/mode mismatch, non-integer paise |
 | `core/theme/theme.service.spec.ts` | Token CSS output, Tamil/Malayalam font fallback, style-tag breakout stripped |
 | `app.spec.ts` | Shell shows "shop not found" when no shop resolves |
 | `core/data/mappers.spec.ts` | Row → model mapping: image order, inactive variants hidden, price fallback, stock states, discount %, option groups, order history order, search sanitising (PostgREST/LIKE syntax stripped) |
 | `core/cart/cart-lines.spec.ts` | Add/merge/set quantity, caps (stock, 99), hostile localStorage input |
 | `core/auth/auth.service.spec.ts` | Supabase auth error → app error code mapping, network failures |
+| `core/tenant/tenant-config.spec.ts` | ShopConfig → TenantConfig mapping (no invented values), button radius, English fallback for names, browser preset list in sync with the schema |
+| `core/stores/stores.spec.ts` | Catalog query parsing (hostile params), category tree, pincode check, IST delivery slots, address validation |
+| `core/stores/variant-selection.spec.ts` | Default selection, option availability, variant lookup |
+| `shared/pipes/money.pipe.spec.ts` | ₹ formatting in en/ta/ml, image loader (Unsplash params, unsafe URLs dropped) |
+| `layouts/layout-registry.spec.ts` | Every schema preset has a registry entry and resolves to a complete skin; unknown → base |
 | `scripts/check-i18n.mjs` | en/ta/ml key parity, empty values, placeholders, registry |
 
-Angular total: **50 tests**.
+Angular total: **84 tests**.
 
-| `supabase/tests/rls.test.ts` (29) | As anon / customer A / customer B / admin of this shop / admin of another shop: catalog visibility, secrets & OTP log unreadable, IDOR on addresses/carts/orders, price & total tampering, cross-shop variant planting (composite FK), order-status rules, admin cross-shop isolation, verified-purchase reviews, review-visibility abuse, private coupons hidden |
+| `supabase/tests/rls.test.ts` (29; expected shop/product counts are derived from the seed, not hard-coded) | As anon / customer A / customer B / admin of this shop / admin of another shop: catalog visibility, secrets & OTP log unreadable, IDOR on addresses/carts/orders, price & total tampering, cross-shop variant planting (composite FK), order-status rules, admin cross-shop isolation, verified-purchase reviews, review-visibility abuse, private coupons hidden |
 
 The DB tests run the shipped migrations in PGlite (real Postgres compiled to WASM) with
 Supabase's roles, `auth.uid()` and default grants reproduced in `supabase/tests/harness.ts`.
@@ -586,6 +680,10 @@ and is git-ignored.
 - WhatsApp OTP: requests are rate-limited per phone and per IP, the SMS hook only delivers codes
   that have a matching pending request, and phones are masked in logs. Codes never touch our DB.
 - Guards are UX only. RLS is the security boundary, and `account/checkout/admin` never render on the server.
+- Demo Layout Switcher is off unless `ANGADI_DEMO_SWITCHER=true`; it only links to active shops and never
+  exposes anything the public catalog doesn't already show.
+- `angadiImageLoader` and `a[appHref]` drop any URL that is not `/path` or `https://`, so DB-supplied
+  image/banner links can't inject `javascript:` or `data:` URLs.
 - Known demo-mode quirk: with the override on, `?shop=<unknown>` sets the cookie and the next
   visit shows 404 until another `?shop=` is used. This only applies to the showcase, never to real shops.
 

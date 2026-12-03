@@ -1,4 +1,14 @@
-import { discountPercent, optionGroups, sanitizeSearch, toOrder, toProduct, toStock, type OrderRow, type ProductRow } from './mappers';
+import {
+  discountPercent,
+  optionGroups,
+  sanitizeSearch,
+  toOrder,
+  toProduct,
+  toProductSummary,
+  toStock,
+  type OrderRow,
+  type ProductRow,
+} from './mappers';
 
 const productRow: ProductRow = {
   id: 'p1',
@@ -40,6 +50,25 @@ describe('catalog mappers', () => {
     expect(p.discountPercent).toBe(14);
     expect(p.optionGroups).toEqual([{ name: 'weight', values: ['100 g', '250 g'] }]);
     expect(p.category?.slug).toBe('spices');
+  });
+
+  it('summary carries the secondary image and an in-stock default variant for quick add', () => {
+    const s = toProductSummary(productRow);
+    expect(s.secondaryImage?.url).toBe('/b.jpg');
+    expect(s.variantCount).toBe(2); // inactive TF-OLD excluded
+    expect(s.defaultVariant?.sku).toBe('TF-100');
+  });
+
+  it('default variant skips out-of-stock variants, and is null without variants', () => {
+    const soldOutFirst: ProductRow = {
+      ...productRow,
+      product_variants: [
+        { id: 'a', sku: 'A', options: {}, price: null, is_active: true, sort_order: 0, inventory: { quantity: 0, low_stock_threshold: 1 } },
+        { id: 'b', sku: 'B', options: {}, price: null, is_active: true, sort_order: 1, inventory: { quantity: 9, low_stock_threshold: 1 } },
+      ],
+    };
+    expect(toProductSummary(soldOutFirst).defaultVariant?.sku).toBe('B');
+    expect(toProductSummary({ ...productRow, product_variants: null }).defaultVariant).toBeNull();
   });
 
   it('stock handles array, object and missing inventory', () => {

@@ -14,6 +14,13 @@ import { parseShopConfig } from '../app/core/config/shop-config.schema';
 const registry: Record<string, () => Promise<{ default: unknown }>> = {
   'kaveri-silks': () => import('./kaveri-silks.json'),
   'thottam-fresh': () => import('./thottam-fresh.json'),
+  // Layout Layer demo brands (one per storefront preset).
+  'meridian-mart': () => import('./meridian-mart.json'),
+  greenbasket: () => import('./greenbasket.json'),
+  quickbite: () => import('./quickbite.json'),
+  'maison-noir': () => import('./maison-noir.json'),
+  brewhaus: () => import('./brewhaus.json'),
+  cratecraft: () => import('./cratecraft.json'),
 };
 
 export const SAMPLE_SHOP_SLUGS = Object.keys(registry);

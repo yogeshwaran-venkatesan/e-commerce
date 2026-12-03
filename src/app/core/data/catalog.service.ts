@@ -15,14 +15,15 @@ import {
   type ProductRow,
 } from './mappers';
 
+const VARIANTS_SELECT = 'product_variants(id, sku, options, price, is_active, sort_order, inventory(quantity, low_stock_threshold))';
+
+/** Grid/list rows: images + variants (default variant, stock badge, quick add). */
 const SUMMARY_SELECT =
   'id, slug, name, category_id, price, compare_at_price, is_featured, is_new, is_on_sale, rating_avg, rating_count, created_at, ' +
-  'product_images(url, alt, sort_order, variant_id)';
+  'product_images(url, alt, sort_order, variant_id), ' +
+  VARIANTS_SELECT;
 
-const DETAIL_SELECT =
-  SUMMARY_SELECT +
-  ', description, categories(slug, name), ' +
-  'product_variants(id, sku, options, price, is_active, sort_order, inventory(quantity, low_stock_threshold))';
+const DETAIL_SELECT = SUMMARY_SELECT + ', description, categories(slug, name)';
 
 export const DEFAULT_PAGE_SIZE = 24;
 export const MAX_PAGE_SIZE = 60;

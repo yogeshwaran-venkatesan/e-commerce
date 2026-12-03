@@ -95,7 +95,10 @@ export const shopConfigSchema = z
         warning: colorSchema,
         danger: colorSchema,
       }),
+      /** Corner radius of cards, panels and inputs. */
       radius: cssLengthSchema,
+      /** Corner radius of buttons; defaults to `radius`. Use 9999px for pill buttons. */
+      buttonRadius: z.string().regex(/^(0|\d{1,4}(\.\d{1,3})?(px|rem|em))$/, 'invalid CSS length').optional(),
       fonts: z.object({
         heading: fontFamilySchema,
         body: fontFamilySchema,

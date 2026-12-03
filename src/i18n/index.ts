@@ -20,14 +20,19 @@ export const I18N_NAMESPACES: Record<string, Record<Lang, Loader>> = {
     ta: () => import('./ta/common.json'),
     ml: () => import('./ml/common.json'),
   },
-  home: {
-    en: () => import('./en/home.json'),
-    ta: () => import('./ta/home.json'),
-    ml: () => import('./ml/home.json'),
+  storefront: {
+    en: () => import('./en/storefront.json'),
+    ta: () => import('./ta/storefront.json'),
+    ml: () => import('./ml/storefront.json'),
+  },
+  demo: {
+    en: () => import('./en/demo.json'),
+    ta: () => import('./ta/demo.json'),
+    ml: () => import('./ml/demo.json'),
   },
 };
 
-/** Loads every namespace for `lang` into one object: { common: {...}, home: {...} }. */
+/** Loads every namespace for `lang` into one object: { common: {...}, storefront: {...}, … }. */
 export async function loadTranslations(lang: Lang): Promise<Dict> {
   const entries = await Promise.all(
     Object.entries(I18N_NAMESPACES).map(async ([ns, loaders]) => [ns, (await loaders[lang]()).default] as const),

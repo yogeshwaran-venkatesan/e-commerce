@@ -1,0 +1,113 @@
+{
+  "nav": {
+    "home": "Home",
+    "allProducts": "All products",
+    "categories": "Categories",
+    "openMenu": "Open menu",
+    "closeMenu": "Close menu"
+  },
+  "search": {
+    "label": "Search products",
+    "placeholder": "Search products…"
+  },
+  "cart": {
+    "open": "Open cart, {{count}} items",
+    "close": "Close cart",
+    "title": "Your cart",
+    "empty": "Your cart is empty",
+    "startShopping": "Start shopping",
+    "remove": "Remove item",
+    "freeShippingHint": "Add {{amount}} more for free delivery",
+    "subtotal": "Subtotal",
+    "delivery": "Delivery",
+    "free": "Free",
+    "total": "Total",
+    "checkout": "Checkout",
+    "checkoutSoon": "Online checkout is coming soon."
+  },
+  "home": {
+    "shopNow": "Shop now",
+    "shopByCategory": "Shop by category",
+    "featured": "Featured products",
+    "viewAll": "View all",
+    "newArrivals": "New arrivals"
+  },
+  "list": {
+    "resultsFor": "Results for “{{term}}”",
+    "count": "{{count}} products",
+    "sortBy": "Sort by",
+    "all": "All",
+    "pagination": "Pages",
+    "previous": "Previous",
+    "next": "Next",
+    "pageOf": "Page {{page}} of {{count}}",
+    "emptyTitle": "No products found",
+    "emptyBody": "Try another search or category.",
+    "clearFilters": "Clear filters"
+  },
+  "sort": {
+    "newest": "Newest",
+    "popular": "Most popular",
+    "rating": "Top rated",
+    "price_asc": "Price: low to high",
+    "price_desc": "Price: high to low"
+  },
+  "product": {
+    "ratingLabel": "Rated {{rating}} out of 5 from {{count}} reviews",
+    "decrease": "Decrease quantity",
+    "increase": "Increase quantity",
+    "quantity": "Quantity",
+    "percentOff": "{{percent}}% off",
+    "new": "New",
+    "outOfStock": "Out of stock",
+    "chooseOptions": "Choose options for {{name}}",
+    "addToCartNamed": "Add {{name}} to cart",
+    "notFoundTitle": "Product not found",
+    "notFoundBody": "This product may have been removed or the link is wrong.",
+    "backToProducts": "Back to products",
+    "breadcrumb": "Breadcrumb",
+    "showImage": "Show image {{n}}",
+    "taxIncluded": "Inclusive of all taxes",
+    "added": "Added to cart",
+    "addToCart": "Add to cart",
+    "description": "Description",
+    "reviews": "Customer reviews",
+    "noReviews": "No reviews yet.",
+    "related": "You may also like",
+    "unavailable": "This combination is not available",
+    "lowStock": "Only {{count}} left",
+    "inStock": "In stock",
+    "freeShippingAbove": "Free delivery on orders above {{amount}}"
+  },
+  "option": {
+    "colour": "Colour",
+    "size": "Size",
+    "weight": "Weight",
+    "storage": "Storage",
+    "connectivity": "Connectivity",
+    "strap": "Strap",
+    "memory": "Memory",
+    "pack": "Pack",
+    "grind": "Grind",
+    "bundle": "Bundle",
+    "frequency": "Delivery frequency"
+  },
+  "footer": {
+    "follow": "Follow us",
+    "social": {
+      "instagram": "Instagram",
+      "facebook": "Facebook",
+      "youtube": "YouTube",
+      "x": "X"
+    },
+    "shop": "Shop",
+    "contact": "Contact",
+    "whatsapp": "Chat on WhatsApp",
+    "copyright": "© {{year}} {{shop}}. All rights reserved.",
+    "credit": "Powered by Angadi"
+  },
+  "errors": {
+    "loadFailed": "We couldn’t load this right now.",
+    "retry": "Try again"
+  }
+}

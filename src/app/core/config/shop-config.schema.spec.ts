@@ -1,6 +1,12 @@
 import { parseShopConfig, shopConfigSchema } from './shop-config.schema';
 import kaveri from '../../../shops/kaveri-silks.json';
 import thottam from '../../../shops/thottam-fresh.json';
+import meridian from '../../../shops/meridian-mart.json';
+import greenbasket from '../../../shops/greenbasket.json';
+import quickbite from '../../../shops/quickbite.json';
+import maisonNoir from '../../../shops/maison-noir.json';
+import brewhaus from '../../../shops/brewhaus.json';
+import cratecraft from '../../../shops/cratecraft.json';
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 const clone = (v: unknown): any => JSON.parse(JSON.stringify(v));
@@ -9,6 +15,12 @@ describe('shop config schema', () => {
   it.each([
     ['kaveri-silks', kaveri],
     ['thottam-fresh', thottam],
+    ['meridian-mart', meridian],
+    ['greenbasket', greenbasket],
+    ['quickbite', quickbite],
+    ['maison-noir', maisonNoir],
+    ['brewhaus', brewhaus],
+    ['cratecraft', cratecraft],
   ])('sample shop %s is valid', (slug, cfg) => {
     expect(parseShopConfig(cfg).slug).toBe(slug);
   });
@@ -58,6 +70,20 @@ describe('shop config schema', () => {
     const cfg = clone(kaveri);
     cfg.i18n.enabledLanguages = ['en'];
     expect(() => parseShopConfig(cfg)).toThrow(/defaultLanguage/);
+  });
+
+  it('the six demo brands cover every layout preset exactly once', () => {
+    const presets = [meridian, greenbasket, quickbite, maisonNoir, brewhaus, cratecraft].map((c) => parseShopConfig(c).layout.preset);
+    expect(new Set(presets).size).toBe(6);
+  });
+
+  it('validates the optional button radius like any other CSS length', () => {
+    const ok = clone(kaveri);
+    ok.theme.buttonRadius = '9999px';
+    expect(shopConfigSchema.safeParse(ok).success).toBe(true);
+    const bad = clone(kaveri);
+    bad.theme.buttonRadius = '1px;}body{display:none';
+    expect(shopConfigSchema.safeParse(bad).success).toBe(false);
   });
 
   it('requires integer paise amounts', () => {
