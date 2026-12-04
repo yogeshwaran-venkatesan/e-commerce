@@ -174,9 +174,12 @@ describe('admin status changes', () => {
   });
 
   it('shoppers cannot read the outbox, counters or attempts', async () => {
-    for (const t of ['notifications', 'shop_order_counters', 'order_attempts']) {
+    for (const t of ['shop_order_counters', 'order_attempts']) {
       await expect(db.asUser(ALICE, `select * from public.${t}`)).rejects.toThrow(/permission denied/);
       await expect(db.asUser(CAROL, `select * from public.${t}`)).rejects.toThrow(/permission denied/);
     }
+    // The outbox is readable by the shop's admins (admin migration), never by shoppers.
+    expect(await db.asUser(ALICE, `select * from public.notifications`)).toHaveLength(0);
+    await expect(db.asUser(CAROL, `select * from public.notifications`)).resolves.toBeInstanceOf(Array);
   });
 });
