@@ -72,6 +72,8 @@ export function mapAuthError(e: Pick<AuthError, 'code' | 'status' | 'message'> |
   return 'UNKNOWN';
 }
 
+export type AdminRole = 'owner' | 'staff';
+
 const EMAIL = /^[^\s@]{1,64}@[^\s@]{1,190}\.[^\s@]{2,}$/;
 
 /**
@@ -92,7 +94,7 @@ export class AuthService {
 
   private readonly _session = signal<Session | null>(null);
   private readonly _customer = signal<Customer | null>(null);
-  private readonly _isAdmin = signal(false);
+  private readonly _adminRole = signal<AdminRole | null>(null);
   private readyResolve!: () => void;
 
   /** Resolves once the stored session (if any) has been restored and profile loaded. */
@@ -103,8 +105,11 @@ export class AuthService {
   readonly isSignedIn = computed(() => this._session() !== null);
   /** This user's customer record in the CURRENT shop. */
   readonly customer = this._customer.asReadonly();
+  /** This user's admin role in the CURRENT shop: 'owner', 'staff' or null. */
+  readonly adminRole = this._adminRole.asReadonly();
   /** Is this user an owner/staff admin of the CURRENT shop? */
-  readonly isAdmin = this._isAdmin.asReadonly();
+  readonly isAdmin = computed(() => this._adminRole() !== null);
+  readonly isOwner = computed(() => this._adminRole() === 'owner');
 
   /** Sign-in methods the current shop offers to customers. */
   readonly methods = computed(() => this.shop.config()?.auth.methods ?? { emailPassword: false, whatsappOtp: false });
@@ -246,7 +251,7 @@ export class AuthService {
     this._session.set(session);
     if (!session) {
       this._customer.set(null);
-      this._isAdmin.set(false);
+      this._adminRole.set(null);
       return;
     }
     if (!refreshProfile && prevUser === session.user.id && this._customer()) return;
@@ -256,10 +261,10 @@ export class AuthService {
     if (!slug || !shopId) return;
     const [customerRes, adminRes] = await Promise.all([
       (await this.supabase.db()).rpc('ensure_customer', { p_shop_slug: slug }),
-      (await this.supabase.db()).rpc('is_shop_admin', { p_shop_id: shopId }),
+      (await this.supabase.db()).rpc('my_admin_role', { p_shop_id: shopId }),
     ]);
     this._customer.set(customerRes.error || !customerRes.data ? null : toCustomer(customerRes.data as CustomerRow));
-    this._isAdmin.set(adminRes.data === true);
+    this._adminRole.set(adminRes.data === 'owner' || adminRes.data === 'staff' ? adminRes.data : null);
   }
 
   private origin(): string {

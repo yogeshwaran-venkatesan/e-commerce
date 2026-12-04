@@ -53,6 +53,11 @@ export const routes: Routes = [
         loadComponent: () => import('./features/account/auth-callback.page').then((m) => m.ResetPasswordPage),
       },
       {
+        path: 'account/orders/:id/invoice',
+        canActivate: [authGuard],
+        loadComponent: () => import('./features/account/invoice.page').then((m) => m.CustomerInvoicePage),
+      },
+      {
         path: 'account/orders/:id',
         canActivate: [authGuard],
         loadComponent: () => import('./features/checkout/order.page').then((m) => m.OrderPage),
@@ -64,6 +69,10 @@ export const routes: Routes = [
         loadComponent: () => import('./features/account/account.page').then((m) => m.AccountPage),
       },
     ],
+  },
+  {
+    path: 'admin',
+    loadChildren: () => import('./features/admin/admin.routes').then((m) => m.ADMIN_ROUTES),
   },
   { path: '**', redirectTo: '' },
 ];

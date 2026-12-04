@@ -3,7 +3,7 @@ import { DatePipe, isPlatformBrowser } from '@angular/common';
 import { Meta, Title } from '@angular/platform-browser';
 import { Router, RouterLink } from '@angular/router';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
-import { LucideChevronRight, LucideLoaderCircle, LucideLogOut, LucideMapPin, LucidePackage, LucideTrash2, LucideUserRound } from '@lucide/angular';
+import { LucideChevronRight, LucideLayoutDashboard, LucideLoaderCircle, LucideLogOut, LucideMapPin, LucidePackage, LucideTrash2, LucideUserRound } from '@lucide/angular';
 import { AuthService, type AuthErrorCode } from '../../core/auth/auth.service';
 import { ShopConfigService } from '../../core/config/shop-config.service';
 import { AddressService, type SavedAddress } from '../../core/data/address.service';
@@ -19,11 +19,11 @@ type Tab = 'orders' | 'addresses' | 'profile';
 /**
  * Route "/account" (signed-in customers; authGuard). Tabs: My orders (paged list →
  * /account/orders/:id), Saved addresses (make default / delete), Profile (name, phone).
- * Shop owners/staff also get a link to the admin panel.
+ * Shop owners/staff also get a link to the admin panel (/admin).
  */
 @Component({
   selector: 'app-account-page',
-  imports: [RouterLink, DatePipe, TranslatePipe, MoneyPipe, LucideChevronRight, LucideLoaderCircle, LucideLogOut, LucideMapPin, LucidePackage, LucideTrash2, LucideUserRound],
+  imports: [RouterLink, DatePipe, TranslatePipe, MoneyPipe, LucideChevronRight, LucideLayoutDashboard, LucideLoaderCircle, LucideLogOut, LucideMapPin, LucidePackage, LucideTrash2, LucideUserRound],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styles: `
     .field {
@@ -53,7 +53,11 @@ type Tab = 'orders' | 'addresses' | 'profile';
           </div>
         </div>
         <div class="flex flex-wrap gap-2">
-          <!-- The "Admin panel" link (storefront.account.adminPanel) returns with the /admin routes (Batch 4). -->
+          @if (auth.isAdmin()) {
+            <a routerLink="/admin" class="inline-flex h-10 items-center gap-2 rounded-btn bg-primary px-4 text-sm font-semibold text-primary-contrast hover:opacity-90">
+              <svg lucideLayoutDashboard [size]="16"></svg>{{ 'storefront.account.adminPanel' | translate }}
+            </a>
+          }
           <button type="button" class="inline-flex h-10 items-center gap-2 rounded-btn border border-line px-4 text-sm font-semibold text-ink hover:bg-canvas" (click)="signOut()">
             <svg lucideLogOut [size]="16"></svg>{{ 'storefront.account.signOut' | translate }}
           </button>

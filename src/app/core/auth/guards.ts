@@ -53,3 +53,12 @@ export const adminGuard: CanActivateFn = async (_route, state) => {
     ? true
     : router.createUrlTree(['/admin/login'], { queryParams: { returnUrl: state.url } });
 };
+
+/** Owner-only admin pages (coupons, banners, staff, settings): staff go to the dashboard. */
+export const ownerGuard: CanActivateFn = async () => {
+  if (onServer()) return true;
+  const auth = inject(AuthService);
+  const router = inject(Router);
+  await auth.ready;
+  return auth.isOwner() ? true : router.createUrlTree(['/admin']);
+};

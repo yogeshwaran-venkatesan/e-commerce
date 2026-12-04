@@ -3,7 +3,7 @@ import { DatePipe, isPlatformBrowser } from '@angular/common';
 import { Meta, Title } from '@angular/platform-browser';
 import { RouterLink } from '@angular/router';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
-import { LucideCircleCheck, LucideCircleX, LucideClock, LucideHouse, LucidePackage, LucideRefreshCw, LucideTruck } from '@lucide/angular';
+import { LucideCircleCheck, LucideCircleX, LucideClock, LucideHouse, LucidePackage, LucideRefreshCw, LucideTruck, LucideFileText, LucideExternalLink } from '@lucide/angular';
 import { AuthService } from '../../core/auth/auth.service';
 import { ShopConfigService } from '../../core/config/shop-config.service';
 import { CheckoutService } from '../../core/data/checkout.service';
@@ -24,7 +24,7 @@ const STEPS: readonly OrderStatus[] = ['new', 'packing', 'shipped', 'delivered']
  */
 @Component({
   selector: 'app-order-page',
-  imports: [RouterLink, DatePipe, TranslatePipe, LocalizePipe, MoneyPipe, LucideCircleCheck, LucideCircleX, LucideClock, LucideHouse, LucidePackage, LucideRefreshCw, LucideTruck],
+  imports: [RouterLink, DatePipe, TranslatePipe, LocalizePipe, MoneyPipe, LucideCircleCheck, LucideCircleX, LucideClock, LucideHouse, LucidePackage, LucideRefreshCw, LucideTruck, LucideFileText, LucideExternalLink],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="mx-auto max-w-4xl px-4 py-8 sm:px-6">
@@ -134,6 +134,19 @@ const STEPS: readonly OrderStatus[] = ['new', 'packing', 'shipped', 'delivered']
                     <dd class="font-medium tabular-nums text-ink">{{ slot.date }}, {{ slot.start }} – {{ slot.end }}</dd>
                   </div>
                 }
+                @if (trackingInfo(); as t) {
+                  <div class="sm:col-span-2">
+                    <dt class="text-muted">{{ 'storefront.orders.tracking' | translate }}</dt>
+                    <dd class="font-medium text-ink">
+                      {{ t.courier }}@if (t.courier && t.number) { · }{{ t.number }}
+                      @if (t.url) {
+                        <a [href]="t.url" target="_blank" rel="noopener noreferrer" class="ml-2 inline-flex items-center gap-1 text-primary hover:underline">
+                          {{ 'storefront.orders.trackParcel' | translate }}<svg lucideExternalLink [size]="13"></svg>
+                        </a>
+                      }
+                    </dd>
+                  </div>
+                }
               </dl>
             </section>
 
@@ -206,6 +219,11 @@ const STEPS: readonly OrderStatus[] = ['new', 'packing', 'shipped', 'delivered']
               @if (auth.customer()) {
                 <a routerLink="/account" class="inline-flex h-11 items-center rounded-btn border border-line px-5 text-sm font-semibold text-ink hover:bg-canvas">{{ 'storefront.orders.myOrders' | translate }}</a>
               }
+              @if (hasInvoice()) {
+                <a [routerLink]="['/account/orders', o.id, 'invoice']" class="inline-flex h-11 items-center gap-2 rounded-btn border border-line px-5 text-sm font-semibold text-ink hover:bg-canvas">
+                  <svg lucideFileText [size]="16"></svg>{{ 'storefront.invoice.view' | translate }}
+                </a>
+              }
             </div>
           }
         }
@@ -228,6 +246,17 @@ export class OrderPage {
   protected readonly order = signal<Order | null>(null);
   protected readonly state = signal<'loading' | 'ready' | 'not_found' | 'error'>('loading');
   protected readonly steps = STEPS;
+  /** A signed-in customer can open the invoice once the shop has issued one (RLS: own orders only). */
+  protected readonly hasInvoice = signal(false);
+  /** Courier details the shop added when shipping (links only if https). */
+  protected readonly trackingInfo = computed(() => {
+    const t = this.order()?.tracking as { courier?: unknown; number?: unknown; url?: unknown } | null | undefined;
+    if (!t) return null;
+    const text = (v: unknown) => (typeof v === 'string' && v.trim() ? v.trim() : '');
+    const url = text(t.url);
+    const info = { courier: text(t.courier), number: text(t.number), url: /^https:\/\/[^\s"'<>]+$/.test(url) ? url : '' };
+    return info.courier || info.number || info.url ? info : null;
+  });
   protected readonly stepIndex = computed(() => STEPS.indexOf(this.order()?.status ?? 'new'));
 
   constructor() {
@@ -272,6 +301,7 @@ export class OrderPage {
       }
       this.order.set(found);
       this.state.set(found ? 'ready' : 'not_found');
+      if (found && customer) this.hasInvoice.set(await this.orders.hasInvoice(found.id).catch(() => false));
     } catch {
       this.state.set('error');
     }

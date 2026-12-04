@@ -935,7 +935,7 @@ the review commit; everything listed is tested unless marked otherwise.
 | XSS output encoding | ✓ Angular escapes all bindings; no `innerHTML`; the only `bypassSecurityTrust…` is an OpenStreetMap URL built from numbers; emails escape all user text; image/link URLs allow only `/path` or `https://` | `angadiImageLoader`, `a[appHref]`, `notify.ts` |
 | Content-Security-Policy | **Added**: per-request nonce + template script hash, no inline/eval scripts, `object-src 'none'`, `frame-ancestors 'self'`, connections only to Supabase + Razorpay. Verified in Chrome on all layouts | `src/security-headers.ts` |
 | Strict CORS | **Fixed**: Edge Functions answered `*`; now only `ALLOWED_ORIGINS` + registered shop domains, other sites get 403; webhook / auth hook refuse browser calls | `_shared/http.ts` (`withCors`, tested) |
-| File uploads | ✓ Storage bucket: 5 MB, JPEG/PNG/WebP/AVIF only (no SVG), uploads only into the admin's own shop folder with a safe file name (tested). The admin editor will also re-encode images in the browser (strips metadata) | migration `…05000100_admin` |
+| File uploads | ✓ Storage bucket: 5 MB, JPEG/PNG/WebP/AVIF only (no SVG), uploads only into the admin's own shop folder with a random file name, per-shop file quota (tested). **Added:** the admin panel checks the real file type from its first bytes and re-encodes every photo to WebP in the browser (strips EXIF/GPS and anything appended) | migrations `…05000100_admin`, `…05000300_shop_plans`; `features/admin/data/media.ts` |
 | Secret management | ✓ `.env`, `supabase/.env` and private notes are git-ignored; only the anon key and the Razorpay key id reach the browser; service-role key, Razorpay secrets, WhatsApp and Resend keys live only in Supabase (function secrets / `shop_secrets`) | `.gitignore`, §5 |
 
 ### 13.3 E-commerce and payment integrity
@@ -956,7 +956,11 @@ the review commit; everything listed is tested unless marked otherwise.
 | Security headers | **Added**: HSTS (HTTPS only), COOP; existing nosniff, Referrer-Policy, X-Frame-Options, Permissions-Policy; static files via `vercel.json` | `src/security-headers.ts`, `vercel.json` |
 | Dependency audit | ✓ `npm audit`: 0 vulnerabilities (2026-12-04) | — |
 
+**Admin panel (added 2026-12-04):** owner/staff checks are enforced by RLS and by the admin Edge Functions
+(token + role on every call, per-user rate limits, CORS allow-list); settings edits are validated with the same
+zod schema as the storefront and cannot touch slug/theme/branding/layout; plan limits are enforced by database
+triggers for every writer; refunds run server-side only (Razorpay secret never leaves Supabase).
+
 **Still open (not code):** set `ALLOWED_ORIGINS` and the password policy on the hosted project when deploying;
-consider Supabase's leaked-password protection (paid plan); HttpOnly-cookie sessions only if the CSP is ever
-relaxed.
+consider Supabase's leaked-password protection (paid plan); HttpOnly-cookie sessions (server-side sign-in and refresh) — agreed for after the admin panel.
 

@@ -69,6 +69,32 @@ export async function createRazorpayOrder(
   return { id: body.id };
 }
 
+/**
+ * POST /v1/payments/{id}/refund — full refund of a captured payment (amount in paise).
+ * Razorpay refuses a second full refund of the same payment, so a repeated click cannot pay out twice.
+ */
+export async function createRazorpayRefund(
+  input: { keyId: string; keySecret: string; paymentId: string; amount: number; notes: Record<string, string> },
+  fetchFn: typeof fetch = fetch,
+): Promise<{ id: string }> {
+  if (!/^pay_[A-Za-z0-9]{6,40}$/.test(input.paymentId)) throw new RazorpayError('Razorpay: bad payment id');
+  const res = await fetchFn(`https://api.razorpay.com/v1/payments/${input.paymentId}/refund`, {
+    method: 'POST',
+    headers: {
+      Authorization: `Basic ${btoa(`${input.keyId}:${input.keySecret}`)}`,
+      'Content-Type': 'application/json',
+    },
+    body: JSON.stringify({ amount: input.amount, speed: 'normal', notes: input.notes }),
+  });
+  if (!res.ok) {
+    const text = (await res.text().catch(() => '')).slice(0, 300);
+    throw new RazorpayError(`Razorpay ${res.status}: ${text}`);
+  }
+  const body = (await res.json()) as { id?: unknown };
+  if (typeof body.id !== 'string' || !/^rfnd_[A-Za-z0-9]{6,40}$/.test(body.id)) throw new RazorpayError('Razorpay: bad refund id');
+  return { id: body.id };
+}
+
 // ── verify-payment ────────────────────────────────────────────────────────────
 const RZP_ORDER = /^order_[A-Za-z0-9]{6,40}$/;
 const RZP_PAYMENT = /^pay_[A-Za-z0-9]{6,40}$/;

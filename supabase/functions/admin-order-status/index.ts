@@ -1,5 +1,6 @@
 /**
- * POST /functions/v1/admin-order-status   { orderId, status, note? }   (Bearer: the admin's token)
+ * POST /functions/v1/admin-order-status   { orderId, status, note?, tracking? }   (Bearer: the admin's token)
+ * tracking = { courier?, number?, url? (https) } — stored only when the new status is 'shipped'.
  * Runs the DB function admin_update_order_status AS THE CALLER (so is_shop_admin and the
  * allowed transitions are enforced by the database), then notifies the customer.
  * → 200 { order: { id, status, payment_status } }
@@ -8,6 +9,7 @@
 import { createClient } from 'npm:@supabase/supabase-js@2';
 import { clientIp, json, readJson, withCors } from '../_shared/http.ts';
 import { allowRequest, notifyOrder, serviceClient, shopOrigins } from '../_shared/db.ts';
+import { parseTracking } from '../_shared/admin-input.ts';
 
 const admin = serviceClient();
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -28,6 +30,8 @@ Deno.serve(withCors(async (req) => {
     return json(400, { error: 'INVALID_INPUT' });
   }
   if (note !== undefined && note !== null && (typeof note !== 'string' || note.length > 500)) return json(400, { error: 'INVALID_INPUT' });
+  const tracking = parseTracking(body?.['tracking']);
+  if (tracking === 'invalid') return json(400, { error: 'INVALID_INPUT' });
 
   try {
     const asCaller = createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE_ANON_KEY')!, {
@@ -38,9 +42,11 @@ Deno.serve(withCors(async (req) => {
       p_order_id: orderId,
       p_status: status,
       p_note: typeof note === 'string' && note.trim() ? note.trim() : null,
+      p_tracking: status === 'shipped' ? tracking : null,
     });
     if (error) {
       if (error.code === 'P0002' || /order not found/.test(error.message)) return json(404, { error: 'NOT_FOUND' });
+      if (/invalid tracking/.test(error.message)) return json(400, { error: 'INVALID_INPUT' });
       if (error.code === '22023' || /invalid status change/.test(error.message)) return json(422, { error: 'INVALID_STATUS' });
       if (/JWT|jwt|not authenticated/.test(error.message)) return json(401, { error: 'UNAUTHORIZED' });
       throw new Error(error.message);

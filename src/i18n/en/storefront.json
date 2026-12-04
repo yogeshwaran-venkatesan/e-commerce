@@ -278,7 +278,9 @@
       "paid": "Paid",
       "failed": "Payment failed",
       "refunded": "Refunded"
-    }
+    },
+    "tracking": "Tracking",
+    "trackParcel": "Track parcel"
   },
   "auth": {
     "subtitle": "to {{shop}}",
@@ -325,5 +327,43 @@
       "UNKNOWN": "Something went wrong. Please try again.",
       "NAME_REQUIRED": "Please enter your name."
     }
+  },
+  "invoice": {
+    "taxInvoice": "Tax invoice",
+    "billOfSupply": "Bill of supply",
+    "number": "Invoice no.",
+    "date": "Invoice date",
+    "gstin": "GSTIN",
+    "billTo": "Bill to",
+    "order": "Order",
+    "orderDate": "Order date",
+    "payment": "Payment",
+    "cod": "Cash on delivery",
+    "online": "Paid online",
+    "supply": "Supply",
+    "intraState": "Within the state (CGST + SGST)",
+    "interState": "To another state (IGST)",
+    "item": "Item",
+    "hsn": "HSN",
+    "qty": "Qty",
+    "price": "Price",
+    "discount": "Discount",
+    "taxable": "Taxable value",
+    "rate": "GST",
+    "cgst": "CGST",
+    "sgst": "SGST",
+    "igst": "IGST",
+    "amount": "Amount",
+    "delivery": "Delivery charge",
+    "taxableTotal": "Total taxable value",
+    "total": "Total",
+    "inclusiveNote": "Prices include GST. The tax shown is the part of each price that is GST.",
+    "bosNote": "Bill of supply: the seller is not registered for GST, so no tax is charged separately.",
+    "computerGenerated": "This is a computer-generated document and needs no signature.",
+    "view": "Invoice",
+    "backToOrder": "Back to order",
+    "print": "Print / save as PDF",
+    "notIssued": "The shop hasn't issued an invoice for this order yet.",
+    "loading": "Loading invoice"
   }
 }

@@ -46,6 +46,13 @@ export async function allowRequest(admin: SupabaseClient, bucket: string, max: n
   return data === true;
 }
 
+/** The caller's role in a shop ('owner' | 'staff'), or null. */
+export async function adminRole(admin: SupabaseClient, shopId: string, userId: string): Promise<'owner' | 'staff' | null> {
+  const { data, error } = await admin.from('admin_users').select('role').eq('shop_id', shopId).eq('user_id', userId).maybeSingle();
+  if (error) throw error;
+  return (data?.role as 'owner' | 'staff' | undefined) ?? null;
+}
+
 let originCache: { at: number; origins: string[] } | null = null;
 /** https://<domain> for every active shop domain (CORS allow-list), cached for 5 minutes. */
 export async function shopOrigins(admin: SupabaseClient): Promise<string[]> {

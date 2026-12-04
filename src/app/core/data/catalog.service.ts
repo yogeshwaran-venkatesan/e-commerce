@@ -15,6 +15,9 @@ import {
   type ProductRow,
 } from './mappers';
 
+/** PostgREST filter: started (or no start) AND not ended (or no end). One `or=` param. */
+const liveBetween = (now: string) => `and(or(starts_at.is.null,starts_at.lte."${now}"),or(ends_at.is.null,ends_at.gt."${now}"))`;
+
 const VARIANTS_SELECT = 'product_variants(id, sku, options, price, is_active, sort_order, inventory(quantity, low_stock_threshold))';
 
 /** Grid/list rows: images + variants (default variant, stock badge, quick add). */
@@ -166,11 +169,15 @@ export class CatalogService {
   }
 
   async getBanners(placement: Banner['placement'] = 'hero'): Promise<Banner[]> {
+    const now = new Date().toISOString();
     const { data, error } = await (await this.db())
       .from('banners')
       .select('id, placement, title, subtitle, image_url, link_url')
       .eq('shop_id', this.shop.requireShopId())
       .eq('placement', placement)
+      // RLS shows admins every banner; the storefront must show only live ones (admins browse it too).
+      .eq('is_active', true)
+      .or(liveBetween(now))
       .order('sort_order');
     if (error) throw error;
     return (data as BannerRow[]).map(toBanner);
@@ -178,11 +185,14 @@ export class CatalogService {
 
   /** Coupons the shop chose to advertise (offers page). Private codes are never listed. */
   async getPublicCoupons(): Promise<PublicCoupon[]> {
+    const now = new Date().toISOString();
     const { data, error } = await (await this.db())
       .from('coupons')
       .select('code, description, discount_type, discount_value, min_order, max_discount, ends_at')
       .eq('shop_id', this.shop.requireShopId())
       .eq('is_public', true)
+      .eq('is_active', true)
+      .or(liveBetween(now))
       .order('min_order');
     if (error) throw error;
     return (data as CouponRow[]).map(toCoupon);

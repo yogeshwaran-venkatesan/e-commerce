@@ -63,6 +63,38 @@ export const I18N_NAMESPACES: Record<string, Record<Lang, Loader>> = {
 };
 
 /**
+ * Admin panel namespaces. NOT part of loadTranslations: shoppers never download them;
+ * the /admin routes merge them in with loadAdminTranslations (AdminI18n).
+ */
+export const ADMIN_NAMESPACES: Record<string, Record<Lang, Loader>> = {
+  admin: {
+    en: () => import('./en/admin.json'),
+    ta: () => import('./ta/admin.json'),
+    ml: () => import('./ml/admin.json'),
+  },
+  adminCatalog: {
+    en: () => import('./en/admin-catalog.json'),
+    ta: () => import('./ta/admin-catalog.json'),
+    ml: () => import('./ml/admin-catalog.json'),
+  },
+  adminMarketing: {
+    en: () => import('./en/admin-marketing.json'),
+    ta: () => import('./ta/admin-marketing.json'),
+    ml: () => import('./ml/admin-marketing.json'),
+  },
+  adminSettings: {
+    en: () => import('./en/admin-settings.json'),
+    ta: () => import('./ta/admin-settings.json'),
+    ml: () => import('./ml/admin-settings.json'),
+  },
+};
+
+export async function loadAdminTranslations(lang: Lang): Promise<Dict> {
+  const entries = await Promise.all(Object.entries(ADMIN_NAMESPACES).map(async ([ns, loaders]) => [ns, (await loaders[lang]()).default] as const));
+  return Object.fromEntries(entries);
+}
+
+/**
  * Each layout preset's own namespace. Only the active shop's skin namespace is loaded,
  * so a shop never downloads the other five layouts' text.
  */

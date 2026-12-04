@@ -57,4 +57,11 @@ export class OrderService {
     if (error) throw error;
     return data ? toOrder(data as unknown as OrderRow) : null;
   }
+
+  /** Has the shop issued an invoice for this order? (RLS: the order's customer or the shop's admins.) */
+  async hasInvoice(orderId: string): Promise<boolean> {
+    const { data, error } = await (await this.supabase.db()).from('invoices').select('id').eq('order_id', orderId).maybeSingle();
+    if (error) throw error;
+    return !!data;
+  }
 }

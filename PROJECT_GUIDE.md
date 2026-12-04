@@ -40,7 +40,7 @@ delivery-partner integrations.
 | **L — Layout Layer** | Swappable storefront skins (§5a): Step 1 infra (TenantConfig adapter, preset registry, headless stores, 6 demo brands, Demo Layout Switcher) → layouts A, C, F → B, D, E | ✅ |
 | 2 — Storefront browsing | Layout/header/footer, home, listing (search/filter/sort), product detail | ⏳ |
 | 3 — Cart/checkout/account | Cart, checkout + Razorpay Edge Functions, order confirmation, account pages; **+ Cash on Delivery, order notifications (WhatsApp/email)** (GST invoice PDF moved to Batch 4, with admin) | 🔶 **Built and tested locally — not yet deployed** (migration + 5 Edge Functions need pushing; see §13a "Checkout setup") |
-| 4 — Admin | Admin layout, dashboard, products (incl. photo upload), orders, categories, coupons, banners, settings; **+ cancel / return requests with Razorpay refunds** | ⏳ |
+| 4 — Admin | Admin layout, dashboard, products (incl. photo upload), orders, categories, coupons, banners, settings; **+ refunds (manual or Razorpay, per plan), GST invoices, staff, per-shop plan limits** | 🔶 **Built and tested locally** — deploy with Batch 3 (see §13a "Admin setup") |
 | 5 — Reskin + security + deploy | Theme polish, full payment E2E + vulnerability + attack testing, deploy guides | ⏳ |
 
 **Verified at end of Batch 0:** `npm run check:i18n` ✅ · `npm test` (28 tests) ✅ ·
@@ -699,21 +699,53 @@ offers 3-hour IST slots for that option.
 `core/data/address.service.ts`, `core/payments/razorpay-checkout.ts` (loads `checkout.js` on demand),
 `core/stores/checkout.store.ts`, `features/checkout/*`, `features/account/*`.
 
-### Admin panel (Batch 4 — database layer done, functions + screens in progress)
+### Admin panel (Batch 4 — built and tested locally)
 Decisions (owner, 2026-12-04): all modules in the first batch; **owner vs staff** — staff handle orders,
 products, stock, categories and reviews; owner only: coupons, banners, payments/refunds, settings, staff;
 **refunds** both ways (one-click Razorpay API or "mark refunded"), chosen per shop by the platform operator's
-plan flag — never by the shop; **GST**: prices include GST, invoices per order.
-Migration `20261205000100_admin.sql`: `is_shop_owner` / `my_admin_role`; owner-only policies for coupons,
-banners, payments and the team list; `admin_save_product` (product + variants + stock + images in one
+plan — never by the shop; **GST**: prices include GST, invoices per order; **plan limits** — base plan
+**50 products + 50 photos** per shop; at the limit the panel blocks adding and says "contact us to upgrade"
+(the operator takes payment offline and raises the limit; no in-app payment).
+
+**Screens** (`src/app/features/admin/`, lazy `/admin/**`, own shell, `noindex`; text in the lazy namespaces
+`admin`, `adminCatalog`, `adminMarketing`, `adminSettings`, never downloaded by shoppers — `AdminI18n`):
+`/admin/login` (e-mail + password, always available; non-admins are signed out again) · dashboard (today,
+7-day chart, to-do counts, low stock; sales only for the owner) · orders (filters in the URL, search by number)
+→ order detail (next status steps, courier tracking when shipping, refund card, invoice, history) → printable
+invoice · products (list, plan usage) → product editor (en/ta/ml text, variants + stock, HSN/GST, photos) ·
+categories · reviews (publish/hide/delete) · owner only (`ownerGuard`): coupons, banners, staff, settings.
+Customers: `/account` shows "Admin panel" to admins; `/account/orders/:id` shows courier tracking and, once the
+shop issued one, an **Invoice** link (`/account/orders/:id/invoice`, print / save as PDF). Guests don't get invoices.
+
+**Photo uploads** (`data/media.ts`): the first bytes must be a real JPEG/PNG/WebP/AVIF; the browser re-encodes
+to WebP (≤1600 px products, ≤2000 px banners), which strips EXIF/GPS and anything appended; uploaded to Storage
+`shop-media/<shop_id>/<products|banners>/<uuid>.webp`; files no longer used are deleted after a save.
+
+**Database:** migration `20261205000100_admin.sql`: `is_shop_owner` / `my_admin_role`; owner-only policies for
+coupons, banners, payments and the team list; `admin_save_product` (product + variants + stock + images in one
 transaction); `products.hsn_code` + `gst_rate` (0/0.25/1.5/3/5/12/18/28/40) snapshotted on order items;
 `issue_invoice` (numbers `2026-27/00001` per shop per Indian financial year, *bill of supply* without a GSTIN,
 CGST+SGST in the shop's state else IGST, coupon discount shared across lines, delivery taxed at the highest
-item rate); `orders.refund_due` + `record_refund` (service role); tracking `{courier, number, url}` when
-shipping; `admin_dashboard` (sales only for the owner; also expires abandoned online orders);
-Storage bucket `shop-media` (public, 5 MB, JPEG/PNG/WebP/AVIF; uploads only into `<shop_id>/products|banners/`,
-banners owner-only). Migration `20261205000200_rate_limits.sql`: `hit_rate_limit`. Tests:
-`supabase/tests/admin.test.ts`.
+item rate; seller details from config `business`); `orders.refund_due` + `record_refund` (service role);
+tracking `{courier, number, url}` when shipping; `admin_dashboard` (sales only for the owner; also expires
+abandoned online orders); Storage bucket `shop-media` (public, 5 MB, JPEG/PNG/WebP/AVIF; uploads only into
+`<shop_id>/products|banners/`, banners owner-only). `20261205000200_rate_limits.sql`: `hit_rate_limit`.
+`20261205000300_shop_plans.sql`: **`shop_plans`** (`max_products` 50, `max_photos` 50, `refund_mode`
+`manual|razorpay`; no row = defaults; readable by the shop's admins, writable only by the service role / SQL
+editor), triggers that refuse the 51st product / photo (`PLAN_LIMIT_PRODUCTS` / `PLAN_LIMIT_PHOTOS`, every
+writer), `admin_plan_usage`, and a Storage file quota (photo limit + 20 spare; banners 30).
+Change a shop's plan (SQL editor):
+`insert into shop_plans (shop_id, max_products, max_photos, refund_mode) values ('<shop id>', 200, 400, 'razorpay') on conflict (shop_id) do update set max_products = excluded.max_products, max_photos = excluded.max_photos, refund_mode = excluded.refund_mode;`
+
+**Edge Functions** (all check the caller's token + role themselves, rate-limited per user, CORS allow-list):
+`admin-order-status` (status + tracking; notifies the customer), `admin-refund` (owner; manual → `record_refund`,
+razorpay → Razorpay `POST /v1/payments/{id}/refund` for the captured amount, then `record_refund`; notifies),
+`admin-staff` (owner; list / add staff — unknown e-mails get a Supabase invite that opens "set password" /
+remove staff, never owners; max 20), `admin-settings` (owner; replaces whole owner sections — name, tagline,
+contact, social, payments, shipping, features, auth, i18n, seo, business — and validates the merged config with
+the **same zod schema** as the storefront, now in `supabase/functions/_shared/shop-config.schema.ts`; slug,
+theme, branding and layout stay platform-managed). Storefront picks up settings within the 60 s config cache.
+Logic + tests: `_shared/admin-settings.ts`, `_shared/admin-input.ts`.
 
 ---
 
@@ -735,6 +767,7 @@ See [.env.example](.env.example) for the documented template.
 | `ANGADI_ALLOW_SHOP_OVERRIDE` | no (`false`) | Allow `?shop=` switching (demo only) |
 | `ANGADI_ALLOWED_HOSTS` | yes in prod | Hosts SSR may answer for |
 | `ANGADI_DEMO_SWITCHER` | no (`false`) | Show the Demo Layout Switcher (showcase only) |
+| `ANGADI_PLATFORM_WHATSAPP` / `ANGADI_PLATFORM_EMAIL` | no | The platform operator's contact, shown in the admin panel when a shop hits its plan limit ("upgrade on WhatsApp / by e-mail"). Digits only for WhatsApp (e.g. `919876543210`). Empty = generic "contact your platform provider" text |
 | `PORT` | no (4000) | Port for the long-running Node server |
 
 **Edge Function secrets** (set with `npx supabase secrets set`, never in `.env`):
@@ -743,7 +776,7 @@ See [.env.example](.env.example) for the documented template.
 code to the function log instead of sending it). `SUPABASE_URL` and `SUPABASE_SERVICE_ROLE_KEY` are
 injected by Supabase automatically. Per-shop WhatsApp credentials live in `shop_secrets.whatsapp`.
 `ALLOWED_ORIGINS` (comma-separated, e.g. `https://e-commerce-bice-five-46.vercel.app,http://localhost:4200`;
-`https://*.vercel.app` allowed for previews) lists the sites whose browsers may call the Edge Functions — shop
+do **not** use `https://*.vercel.app` — that would admit every site hosted on Vercel) lists the sites whose browsers may call the Edge Functions — shop
 domains in `shop_domains` are allowed automatically. Checkout adds `RESEND_API_KEY` and `NOTIFY_FROM_EMAIL` (e.g. `Orders <orders@yourdomain>`, a domain verified in
 Resend) for order emails; without them emails are recorded as `skipped`. Razorpay key secrets and webhook
 secrets are **per shop** in `shop_secrets` (`razorpay_key_secret`, `razorpay_webhook_secret`) — never env vars.
@@ -837,6 +870,15 @@ pushed (verified over the REST API: 16 public products, 2 public coupons, secret
 use. **The hosted project's Auth settings (phone provider, Send SMS hook, site URL) are set in the
 Dashboard later, not pushed from this file.** `supabase/.env` holds a random local-only hook secret
 and is git-ignored.
+
+**Admin setup on the hosted project** (with the checkout setup below; ask before each push/deploy):
+1. `npx supabase db push` — migrations `…05000100_admin`, `…05000200_rate_limits`, `…05000300_shop_plans`.
+2. `npx supabase functions deploy admin-order-status admin-refund admin-staff admin-settings`.
+3. Make the owner an admin of their shop: SQL editor → `select grant_shop_admin('<slug>', '<owner e-mail>', 'owner');`
+   (the e-mail must have signed up first). Staff are then added by the owner in Admin → Staff.
+4. Auth → URL configuration: add `<site>/account/reset-password` (staff invites and password resets land there).
+5. Optional: plan per shop in `shop_plans` (see §10 "Admin panel"); `ANGADI_PLATFORM_WHATSAPP` / `ANGADI_PLATFORM_EMAIL`
+   on Vercel for the "upgrade" buttons.
 
 **Checkout setup on the hosted project** (owner action — not done yet; ask before each push/deploy):
 1. `npx supabase db push` (migration `20261204000100_checkout.sql`) and re-apply the seed (configs now carry
@@ -979,3 +1021,5 @@ and is git-ignored.
 - Supabase region: the project is in **Tokyo**. **Mumbai (ap-south-1)** is much closer to
   Tamil Nadu/Kerala customers. Since the project is empty, recreating it there now costs nothing.
 - Native-speaker review of the Tamil and Malayalam strings before the first real shop launches.
+- Platform contact for the admin panel's "upgrade your plan" buttons (`ANGADI_PLATFORM_WHATSAPP` / `ANGADI_PLATFORM_EMAIL`).
+- HttpOnly-cookie sessions (server-side sign-in + refresh): agreed to do **after** the admin panel (2026-12-04).
