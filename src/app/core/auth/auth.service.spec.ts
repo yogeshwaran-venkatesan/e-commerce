@@ -1,4 +1,4 @@
-import { mapAuthError } from './auth.service';
+import { isStrongPassword, mapAuthError } from './auth.service';
 
 describe('mapAuthError', () => {
   it.each([
@@ -18,5 +18,15 @@ describe('mapAuthError', () => {
   it('detects network failures', () => {
     expect(mapAuthError({ code: undefined, status: 0, message: 'Failed to fetch' } as never)).toBe('NETWORK');
     expect(mapAuthError(null)).toBe('UNKNOWN');
+  });
+});
+
+describe('isStrongPassword', () => {
+  it('needs 8–72 characters with letters and digits', () => {
+    expect(isStrongPassword('abcd1234')).toBe(true);
+    expect(isStrongPassword('Pässwörd9x')).toBe(true);
+    for (const weak of ['abc123', 'abcdefgh', '12345678', '', 'a1'.repeat(37)]) {
+      expect(isStrongPassword(weak)).toBe(false);
+    }
   });
 });

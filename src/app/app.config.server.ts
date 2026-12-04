@@ -1,4 +1,4 @@
-import { mergeApplicationConfig, ApplicationConfig, inject } from '@angular/core';
+import { mergeApplicationConfig, ApplicationConfig, CSP_NONCE, REQUEST_CONTEXT, inject } from '@angular/core';
 import { provideServerRendering, withRoutes } from '@angular/ssr';
 import { appConfig } from './app.config';
 import { serverRoutes } from './app.routes.server';
@@ -10,6 +10,11 @@ import { FileShopConfigSource } from '../shops';
 const serverConfig: ApplicationConfig = {
   providers: [
     provideServerRendering(withRoutes(serverRoutes)),
+    // Per-request CSP nonce from server.ts (Angular adds it to the inline scripts it generates).
+    {
+      provide: CSP_NONCE,
+      useFactory: () => (inject(REQUEST_CONTEXT, { optional: true }) as { cspNonce?: string } | null)?.cspNonce ?? null,
+    },
     // Server-only: the browser receives the resolved shop via TransferState.
     {
       provide: SHOP_CONFIG_SOURCE,

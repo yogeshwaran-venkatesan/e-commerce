@@ -341,3 +341,14 @@ describe('storage uploads', () => {
     expect(b.allowed_mime_types).not.toContain('image/svg+xml');
   });
 });
+
+describe('rate limiter', () => {
+  it('allows up to the limit per bucket, then refuses; buckets are separate; service role only', async () => {
+    const hit = (bucket: string) =>
+      db.asServiceRole<{ ok: boolean }>(`select public.hit_rate_limit($1, 3, 600) as ok`, [bucket]).then((r) => r[0].ok);
+    expect([await hit('t:1'), await hit('t:1'), await hit('t:1'), await hit('t:1')]).toEqual([true, true, true, false]);
+    expect(await hit('t:2')).toBe(true);
+    await expectDenied(db.asUser(OWNER, `select public.hit_rate_limit('t:3', 3, 600)`), /permission/);
+    await expectDenied(db.asAnon(`select * from public.rate_limit_hits`), /permission/);
+  });
+});

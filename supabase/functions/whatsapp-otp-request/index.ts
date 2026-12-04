@@ -8,15 +8,15 @@
  * Logic + tests: ../_shared/otp.ts
  */
 import { createClient } from 'npm:@supabase/supabase-js@2';
-import { clientIp, corsHeaders, json, readJson } from '../_shared/http.ts';
+import { clientIp, json, readJson, withCors } from '../_shared/http.ts';
+import { shopOrigins } from '../_shared/db.ts';
 import { handleOtpRequest } from '../_shared/otp.ts';
 
 const admin = createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!, {
   auth: { persistSession: false, autoRefreshToken: false },
 });
 
-Deno.serve(async (req) => {
-  if (req.method === 'OPTIONS') return new Response('ok', { headers: corsHeaders });
+Deno.serve(withCors(async (req) => {
   if (req.method !== 'POST') return json(405, { error: 'METHOD_NOT_ALLOWED' });
 
   try {
@@ -49,4 +49,4 @@ Deno.serve(async (req) => {
     console.error('whatsapp-otp-request failed:', (e as Error).message);
     return json(500, { error: 'OTP_FAILED' });
   }
-});
+}, () => shopOrigins(admin)));

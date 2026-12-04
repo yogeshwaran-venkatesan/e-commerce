@@ -11,11 +11,12 @@
  */
 import { AngularNodeAppEngine, createNodeRequestHandler, isMainModule, writeResponseToNodeResponse } from '@angular/ssr/node';
 import express from 'express';
-import { existsSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import type { RuntimeConfig } from './app/core/config/runtime-config';
 import { getTenancyMode, isValidShopSlug, normalizeHost, resolveShop, type ShopResolverEnv } from './app/core/config/shop-resolver';
 import { lookupShopByDomain } from './app/core/config/supabase-rest';
+import { baselineHeaders, buildCsp, inlineScriptHashes, newNonce } from './security-headers';
 
 // Local development convenience: load .env if present (hosts inject env vars natively).
 if (existsSync('.env')) {
@@ -48,14 +49,23 @@ const allowedHosts = (env['ANGADI_ALLOWED_HOSTS'] ?? '')
 const browserDistFolder = join(import.meta.dirname, '../browser');
 const app = express();
 app.disable('x-powered-by');
+// Behind one proxy hop (Vercel, Render, nginx): trust X-Forwarded-Proto so req.secure is true
+// over HTTPS — needed for Secure cookies and HSTS.
+app.set('trust proxy', 1);
 const angularApp = new AngularNodeAppEngine({ allowedHosts });
 
-/** Baseline security headers for every response. CSP is added in Batch 5 once Razorpay origins are final. */
-app.use((_req, res, next) => {
-  res.setHeader('X-Content-Type-Options', 'nosniff');
-  res.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
-  res.setHeader('X-Frame-Options', 'SAMEORIGIN');
-  res.setHeader('Permissions-Policy', 'camera=(), microphone=(), geolocation=()');
+/**
+ * Inline scripts baked into the built template (Angular's event-dispatch contract) are allowed
+ * by hash. If the template can't be read (dev server), the CSP is sent as Report-Only so local
+ * development is never blocked; production builds always enforce it.
+ */
+const templatePath = join(import.meta.dirname, 'index.server.html');
+const templateScriptHashes = existsSync(templatePath) ? inlineScriptHashes(readFileSync(templatePath, 'utf8')) : null;
+const cspHeader = templateScriptHashes ? 'Content-Security-Policy' : 'Content-Security-Policy-Report-Only';
+
+/** Baseline security headers for every response (static files included). */
+app.use((req, res, next) => {
+  for (const [k, v] of Object.entries(baselineHeaders(req.secure))) res.setHeader(k, v);
   next();
 });
 
@@ -63,7 +73,12 @@ app.use(express.static(browserDistFolder, { maxAge: '1y', index: false, redirect
 
 function readCookie(header: string | undefined, name: string): string | null {
   const match = header?.match(new RegExp(`(?:^|;\\s*)${name}=([^;]+)`));
-  return match ? decodeURIComponent(match[1]) : null;
+  if (!match) return null;
+  try {
+    return decodeURIComponent(match[1]);
+  } catch {
+    return null; // malformed cookie → ignore it
+  }
 }
 
 app.use(async (req, res, next) => {
@@ -101,10 +116,27 @@ app.use(async (req, res, next) => {
     demoSwitcher,
   };
 
+  // Fresh nonce per page: Angular puts it on its inline bootstrap script (CSP_NONCE).
+  const cspNonce = newNonce();
+  res.setHeader(
+    cspHeader,
+    buildCsp({ nonce: cspNonce, scriptHashes: templateScriptHashes ?? [], supabaseUrl, https: req.secure }),
+  );
+
   angularApp
-    .handle(req, { runtimeConfig })
+    .handle(req, { runtimeConfig, cspNonce })
     .then((response) => (response ? writeResponseToNodeResponse(response, res) : next()))
     .catch(next);
+});
+
+/** Last resort: log the details on the server, show the visitor nothing internal (no stack traces). */
+app.use((err: unknown, _req: express.Request, res: express.Response, next: express.NextFunction) => {
+  console.error('SSR request failed:', err instanceof Error ? err.message : err);
+  if (res.headersSent) {
+    next(err);
+    return;
+  }
+  res.status(500).type('text/plain').send('Something went wrong. Please try again.');
 });
 
 if (isMainModule(import.meta.url) || process.env['pm_id']) {

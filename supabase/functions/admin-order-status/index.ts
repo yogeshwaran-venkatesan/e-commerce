@@ -6,16 +6,16 @@
  * → 401 UNAUTHORIZED | 404 NOT_FOUND | 422 INVALID_STATUS
  */
 import { createClient } from 'npm:@supabase/supabase-js@2';
-import { corsHeaders, json, readJson } from '../_shared/http.ts';
-import { notifyOrder, serviceClient } from '../_shared/db.ts';
+import { clientIp, json, readJson, withCors } from '../_shared/http.ts';
+import { allowRequest, notifyOrder, serviceClient, shopOrigins } from '../_shared/db.ts';
 
 const admin = serviceClient();
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const STATUSES = ['packing', 'shipped', 'delivered', 'cancelled'];
 
-Deno.serve(async (req) => {
-  if (req.method === 'OPTIONS') return new Response('ok', { headers: corsHeaders });
+Deno.serve(withCors(async (req) => {
   if (req.method !== 'POST') return json(405, { error: 'METHOD_NOT_ALLOWED' });
+  if (!(await allowRequest(admin, `admin-status:${clientIp(req) ?? 'unknown'}`, 300, 600))) return json(429, { error: 'RATE_LIMITED' });
 
   const auth = req.headers.get('authorization') ?? '';
   if (!auth.startsWith('Bearer ')) return json(401, { error: 'UNAUTHORIZED' });
@@ -52,4 +52,4 @@ Deno.serve(async (req) => {
     console.error('admin-order-status failed:', (e as Error).message);
     return json(500, { error: 'STATUS_FAILED' });
   }
-});
+}, () => shopOrigins(admin)));

@@ -5,13 +5,14 @@
  * (Razorpay sends no Supabase token) — the HMAC signature is the authentication.
  * Logic + tests: ../_shared/razorpay.ts
  */
-import { json } from '../_shared/http.ts';
+import { json, withCors } from '../_shared/http.ts';
 import { handleRazorpayWebhook } from '../_shared/razorpay.ts';
 import { getShopSecrets, notifyOrder, serviceClient } from '../_shared/db.ts';
 
 const admin = serviceClient();
 
-Deno.serve(async (req) => {
+// Server-to-server only: browser calls (with an Origin header) are refused by withCors.
+Deno.serve(withCors(async (req) => {
   if (req.method !== 'POST') return json(405, { error: 'METHOD_NOT_ALLOWED' });
   try {
     const raw = await req.text();
@@ -48,4 +49,4 @@ Deno.serve(async (req) => {
     console.error('razorpay-webhook failed:', (e as Error).message);
     return json(500, { error: 'WEBHOOK_FAILED' });
   }
-});
+}));

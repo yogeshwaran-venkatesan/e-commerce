@@ -7,6 +7,15 @@ import type { Customer } from '../models/commerce';
 import { toCustomer, type CustomerRow } from '../data/mappers';
 import { normalizePhone } from '../../../../supabase/functions/_shared/phone';
 
+/**
+ * Same rule as Supabase Auth (minimum_password_length 8 + password_requirements letters_digits):
+ * 8–72 characters with at least one letter and one digit. Checked here for instant feedback;
+ * Supabase enforces it again (and hashes passwords with bcrypt — we never see or store them).
+ */
+export function isStrongPassword(pw: string): boolean {
+  return pw.length >= 8 && pw.length <= 72 && /[A-Za-z]/.test(pw) && /[0-9]/.test(pw);
+}
+
 /** Stable error codes; the UI translates them (keys: auth.errors.<CODE>). */
 export type AuthErrorCode =
   | 'METHOD_DISABLED'
@@ -122,7 +131,7 @@ export class AuthService {
     if (!this.methods().emailPassword) return fail('METHOD_DISABLED');
     const email = input.email.trim().toLowerCase();
     if (!EMAIL.test(email)) return fail('INVALID_EMAIL');
-    if (input.password.length < 8) return fail('WEAK_PASSWORD');
+    if (!isStrongPassword(input.password)) return fail('WEAK_PASSWORD');
     const { data, error } = await (await this.supabase.db()).auth.signUp({
       email,
       password: input.password,
@@ -160,7 +169,7 @@ export class AuthService {
   }
 
   async updatePassword(newPassword: string): Promise<AuthResult> {
-    if (newPassword.length < 8) return fail('WEAK_PASSWORD');
+    if (!isStrongPassword(newPassword)) return fail('WEAK_PASSWORD');
     const { error } = await (await this.supabase.db()).auth.updateUser({ password: newPassword });
     return error ? fail(mapAuthError(error)) : ok(undefined);
   }

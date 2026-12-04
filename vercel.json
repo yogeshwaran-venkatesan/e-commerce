@@ -13,6 +13,17 @@
     }
   },
   "routes": [
+    {
+      "src": "/(.*)",
+      "headers": {
+        "X-Content-Type-Options": "nosniff",
+        "Referrer-Policy": "strict-origin-when-cross-origin",
+        "X-Frame-Options": "SAMEORIGIN",
+        "Strict-Transport-Security": "max-age=63072000; includeSubDomains",
+        "Cross-Origin-Opener-Policy": "same-origin-allow-popups"
+      },
+      "continue": true
+    },
     { "src": "/", "dest": "/api/ssr" },
     { "src": "/index(.csr)?.html", "dest": "/api/ssr" },
     { "handle": "filesystem" },

@@ -8,19 +8,20 @@
  * → 4xx { error: <CheckoutErrorCode>, … }
  * Logic + tests: ../_shared/checkout.ts
  */
-import { clientIp, corsHeaders, json, readJson } from '../_shared/http.ts';
+import { clientIp, json, readJson, withCors } from '../_shared/http.ts';
 import { handleCreateOrder } from '../_shared/checkout.ts';
 import { createRazorpayOrder, randomTokenHex, sha256Hex } from '../_shared/razorpay.ts';
-import { callerFromRequest, getCoupon, getCustomerId, getShop, getShopSecrets, getVariants, notifyOrder, saveAddress, serviceClient } from '../_shared/db.ts';
+import { callerFromRequest, getCoupon, getCustomerId, getShop, getShopSecrets, getVariants, notifyOrder, saveAddress, serviceClient, shopOrigins } from '../_shared/db.ts';
 
 const admin = serviceClient();
 
-Deno.serve(async (req) => {
-  if (req.method === 'OPTIONS') return new Response('ok', { headers: corsHeaders });
+Deno.serve(withCors(async (req) => {
   if (req.method !== 'POST') return json(405, { error: 'METHOD_NOT_ALLOWED' });
 
   try {
     const user = await callerFromRequest(admin, req);
+    // An expired/forged session must sign in again — never silently become a guest order.
+    if (user === 'invalid') return json(401, { error: 'SIGN_IN_REQUIRED' });
     const result = await handleCreateOrder(await readJson(req, 16_384), { userId: user?.id ?? null, email: user?.email ?? null, ip: clientIp(req) }, {
       getShop: (slug) => getShop(admin, slug),
       getCustomerId: (shopId, userId) => getCustomerId(admin, shopId, userId),
@@ -71,4 +72,4 @@ Deno.serve(async (req) => {
     console.error('create-order failed:', (e as Error).message);
     return json(500, { error: 'ORDER_FAILED' });
   }
-});
+}, () => shopOrigins(admin)));

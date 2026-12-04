@@ -699,6 +699,22 @@ offers 3-hour IST slots for that option.
 `core/data/address.service.ts`, `core/payments/razorpay-checkout.ts` (loads `checkout.js` on demand),
 `core/stores/checkout.store.ts`, `features/checkout/*`, `features/account/*`.
 
+### Admin panel (Batch 4 — database layer done, functions + screens in progress)
+Decisions (owner, 2026-12-04): all modules in the first batch; **owner vs staff** — staff handle orders,
+products, stock, categories and reviews; owner only: coupons, banners, payments/refunds, settings, staff;
+**refunds** both ways (one-click Razorpay API or "mark refunded"), chosen per shop by the platform operator's
+plan flag — never by the shop; **GST**: prices include GST, invoices per order.
+Migration `20261205000100_admin.sql`: `is_shop_owner` / `my_admin_role`; owner-only policies for coupons,
+banners, payments and the team list; `admin_save_product` (product + variants + stock + images in one
+transaction); `products.hsn_code` + `gst_rate` (0/0.25/1.5/3/5/12/18/28/40) snapshotted on order items;
+`issue_invoice` (numbers `2026-27/00001` per shop per Indian financial year, *bill of supply* without a GSTIN,
+CGST+SGST in the shop's state else IGST, coupon discount shared across lines, delivery taxed at the highest
+item rate); `orders.refund_due` + `record_refund` (service role); tracking `{courier, number, url}` when
+shipping; `admin_dashboard` (sales only for the owner; also expires abandoned online orders);
+Storage bucket `shop-media` (public, 5 MB, JPEG/PNG/WebP/AVIF; uploads only into `<shop_id>/products|banners/`,
+banners owner-only). Migration `20261205000200_rate_limits.sql`: `hit_rate_limit`. Tests:
+`supabase/tests/admin.test.ts`.
+
 ---
 
 ## 11. Environment variables
@@ -726,7 +742,9 @@ See [.env.example](.env.example) for the documented template.
 `ALLOW_LOG_OTP_PROVIDER` (`true` only for demos: lets shops with WhatsApp provider `log` print the
 code to the function log instead of sending it). `SUPABASE_URL` and `SUPABASE_SERVICE_ROLE_KEY` are
 injected by Supabase automatically. Per-shop WhatsApp credentials live in `shop_secrets.whatsapp`.
-Checkout adds `RESEND_API_KEY` and `NOTIFY_FROM_EMAIL` (e.g. `Orders <orders@yourdomain>`, a domain verified in
+`ALLOWED_ORIGINS` (comma-separated, e.g. `https://e-commerce-bice-five-46.vercel.app,http://localhost:4200`;
+`https://*.vercel.app` allowed for previews) lists the sites whose browsers may call the Edge Functions — shop
+domains in `shop_domains` are allowed automatically. Checkout adds `RESEND_API_KEY` and `NOTIFY_FROM_EMAIL` (e.g. `Orders <orders@yourdomain>`, a domain verified in
 Resend) for order emails; without them emails are recorded as `skipped`. Razorpay key secrets and webhook
 secrets are **per shop** in `shop_secrets` (`razorpay_key_secret`, `razorpay_webhook_secret`) — never env vars.
 
@@ -834,6 +852,9 @@ and is git-ignored.
 5. Supabase → Authentication → URL configuration: add `<site>/account/callback` and `<site>/account/reset-password`
    for every shop domain (and `http://localhost:4200/**` for local work).
 6. Email: `npx supabase secrets set RESEND_API_KEY=… NOTIFY_FROM_EMAIL="Orders <orders@domain>"`.
+   Browser origins: `npx supabase secrets set ALLOWED_ORIGINS="https://<demo>.vercel.app,http://localhost:4200"`
+   (without it, browser calls from those sites get 403). Password rule: Dashboard → Authentication → Policies →
+   minimum 8, "letters and digits".
 7. WhatsApp (real shops): approve three Meta templates and name them in `shop_secrets.whatsapp.orderTemplates`:
    - `orderPlaced` (customer) — body params: {{1}} name, {{2}} order number, {{3}} total, {{4}} shop.
    - `orderStatus` (customer) — {{1}} name, {{2}} order number, {{3}} new status, {{4}} shop.
@@ -903,8 +924,35 @@ and is git-ignored.
   `<style>`/`<link>`/meta tags. ThemeService also strips unsafe characters (defence in depth).
 - Host-header allow-list (`ANGADI_ALLOWED_HOSTS`), shop slug allow-list regex, and a
   shop override that is off by default.
-- Baseline headers: `X-Content-Type-Options`, `Referrer-Policy`, `X-Frame-Options`,
-  `Permissions-Policy`, and no `X-Powered-By`. CSP comes in Batch 5 once the Razorpay origins are final.
+- **Security headers** ([src/security-headers.ts](src/security-headers.ts), tested in `src/security-headers.test.ts`):
+  every response gets `X-Content-Type-Options`, `Referrer-Policy`, `X-Frame-Options`, `Permissions-Policy`,
+  `Cross-Origin-Opener-Policy` and, over HTTPS, `Strict-Transport-Security` (2 years); no `X-Powered-By`.
+  Static files on Vercel get the same via the first route in `vercel.json`. Express trusts one proxy hop
+  (`trust proxy`), so `req.secure` is right behind Vercel/nginx and the shop cookie is `Secure`.
+- **Content-Security-Policy** on every page: scripts only from us, Razorpay Checkout, a **fresh nonce per
+  request** (Angular puts it on its bootstrap script through `CSP_NONCE`, provided in `app.config.server.ts`)
+  and the SHA-256 of the inline script baked into the built template (read from `index.server.html` at
+  start-up); no `unsafe-inline`/`unsafe-eval` for scripts, `script-src-attr 'none'`, `object-src 'none'`,
+  `frame-ancestors 'self'`, `form-action 'self'`, `base-uri 'self'`, connections only to our Supabase project
+  and Razorpay. Styles allow inline (component styles, the theme `<style>`, image style attributes). Runtime
+  critical-CSS inlining is off (`angular.json` production `inlineCritical: false`) because it needs an inline
+  `onload` script. Without a built template (dev server) the policy is sent as Report-Only. Verified in
+  headless Chrome on all six layouts, checkout and login: pages hydrate, Razorpay's script loads, an injected
+  inline script is refused.
+- Unhandled server errors return a plain "Something went wrong" (details only in the server log).
+- **Edge Functions:** browser calls are accepted only from `ALLOWED_ORIGINS` (env) or a registered shop domain
+  (`withCors` in `_shared/http.ts`); other sites get 403. Server-to-server endpoints (Razorpay webhook, Send SMS
+  hook) refuse any browser call. Responses carry `Cache-Control: no-store` and `nosniff`. Rate limits:
+  `create-order` (per IP, also when the IP is unknown), `verify-payment` and `order-lookup` 30 / 10 min per IP,
+  `admin-order-status` 300 / 10 min, WhatsApp OTP (per phone + IP); the generic limiter is the service-role
+  DB function `hit_rate_limit` and fails closed. An expired sign-in at checkout returns `SIGN_IN_REQUIRED`
+  instead of silently ordering as a guest.
+- **Passwords:** Supabase Auth hashes them (bcrypt) — the app never sees or stores them. Rule: 8–72 characters
+  with letters and digits (`isStrongPassword` in the app + `password_requirements = letters_digits` in
+  `supabase/config.jsonc`; set the same in Dashboard → Authentication → Policies on the hosted project).
+  Sessions: supabase-js keeps the access token (1 h, refresh-token rotation on) in localStorage per shop; the
+  strict CSP is what protects it from injected scripts. Moving to HttpOnly-cookie sessions would need an SSR
+  auth proxy — not done.
 - Supabase auth sessions are stored per shop (`angadi-auth-<slug>`), and server-side clients never persist sessions.
 - WhatsApp OTP: requests are rate-limited per phone and per IP, the SMS hook only delivers codes
   that have a matching pending request, and phones are masked in logs. Codes never touch our DB.

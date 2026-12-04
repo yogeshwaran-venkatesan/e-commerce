@@ -15,15 +15,46 @@ export function serviceClient(): SupabaseClient {
   });
 }
 
-/** The caller's user (id + email) from their bearer token, or null for guests / bad tokens. */
-export async function callerFromRequest(admin: SupabaseClient, req: Request): Promise<{ id: string; email: string | null } | null> {
+/**
+ * The caller from their bearer token: the user (id + email), null for guests (no token, or the
+ * public anon key), or 'invalid' for an expired/forged user token — callers must NOT treat that
+ * as a guest (a shopper whose session expired would otherwise order without their account).
+ */
+export async function callerFromRequest(
+  admin: SupabaseClient,
+  req: Request,
+): Promise<{ id: string; email: string | null } | null | 'invalid'> {
   const auth = req.headers.get('authorization') ?? '';
   const token = auth.startsWith('Bearer ') ? auth.slice(7).trim() : '';
   // The anon key is also sent as a bearer token by supabase-js; it has no user.
   if (!token || token === Deno.env.get('SUPABASE_ANON_KEY')) return null;
   const { data, error } = await admin.auth.getUser(token);
-  if (error || !data.user) return null;
+  if (error || !data.user) return 'invalid';
   return { id: data.user.id, email: data.user.email ?? null };
+}
+
+/**
+ * Generic per-key rate limit (DB function hit_rate_limit). true = allowed and counted.
+ * Fails CLOSED: if the limiter itself errors, the request is refused.
+ */
+export async function allowRequest(admin: SupabaseClient, bucket: string, max: number, windowSeconds: number): Promise<boolean> {
+  const { data, error } = await admin.rpc('hit_rate_limit', { p_bucket: bucket.slice(0, 200), p_max: max, p_window_seconds: windowSeconds });
+  if (error) {
+    console.error('rate limiter failed:', error.message);
+    return false;
+  }
+  return data === true;
+}
+
+let originCache: { at: number; origins: string[] } | null = null;
+/** https://<domain> for every active shop domain (CORS allow-list), cached for 5 minutes. */
+export async function shopOrigins(admin: SupabaseClient): Promise<string[]> {
+  if (originCache && Date.now() - originCache.at < 300_000) return originCache.origins;
+  const { data, error } = await admin.from('shop_domains').select('domain, shops!inner(status)').eq('shops.status', 'active');
+  if (error) throw error;
+  const origins = (data ?? []).map((r) => `https://${(r as { domain: string }).domain}`);
+  originCache = { at: Date.now(), origins };
+  return origins;
 }
 
 export async function getShop(admin: SupabaseClient, slug: string): Promise<ShopRecord | null> {

@@ -5,15 +5,15 @@
  * The signature proves the payment; the DB function re-checks the amount and is idempotent.
  * Logic + tests: ../_shared/razorpay.ts
  */
-import { corsHeaders, json, readJson } from '../_shared/http.ts';
+import { clientIp, json, readJson, withCors } from '../_shared/http.ts';
 import { handleVerifyPayment } from '../_shared/razorpay.ts';
-import { getShopSecrets, notifyOrder, serviceClient } from '../_shared/db.ts';
+import { allowRequest, getShopSecrets, notifyOrder, serviceClient, shopOrigins } from '../_shared/db.ts';
 
 const admin = serviceClient();
 
-Deno.serve(async (req) => {
-  if (req.method === 'OPTIONS') return new Response('ok', { headers: corsHeaders });
+Deno.serve(withCors(async (req) => {
   if (req.method !== 'POST') return json(405, { error: 'METHOD_NOT_ALLOWED' });
+  if (!(await allowRequest(admin, `verify:${clientIp(req) ?? 'unknown'}`, 30, 600))) return json(429, { error: 'RATE_LIMITED' });
   try {
     const result = await handleVerifyPayment(await readJson(req), {
       async getPayment(razorpayOrderId) {
@@ -40,4 +40,4 @@ Deno.serve(async (req) => {
     console.error('verify-payment failed:', (e as Error).message);
     return json(500, { error: 'VERIFY_FAILED' });
   }
-});
+}, () => shopOrigins(admin)));

@@ -908,3 +908,55 @@ Commands are from `package.json` and `PROJECT_GUIDE.md` §12–§13a. **Never pa
 15. **`PROJECT_GUIDE.md` is behind the code:** §10 "Checkout & payment (planned)", §10 render modes (client-side for account/checkout; now all server-rendered), §13 test counts, and §9 statements about orders. **Fixed (2026-12-03):** updated in the checkout frontend commit.
 16. **Admin roles:** `owner` and `staff` have identical database rights; the role is stored but not yet used.
 17. **The order page for guests** depends on the token stored in that browser's `localStorage`. There is no "find my order" by email or phone.
+
+---
+
+## 13. Security review against the platform checklist (2026-12-04)
+
+Each item from the security checklist, what covers it, and what changed in this review. "Fixed" = changed in
+the review commit; everything listed is tested unless marked otherwise.
+
+### 13.1 Authentication and access
+
+| Check | Status | Where |
+|---|---|---|
+| Strong password hashing | ✓ Supabase Auth hashes with bcrypt; the app never sees or stores passwords | Supabase Auth |
+| Password strength | **Fixed**: 8–72 characters with letters and digits, in the app (`isStrongPassword`) and in Auth (`password_requirements = letters_digits`; set the same on the hosted project) | `core/auth/auth.service.ts`, `supabase/config.jsonc` |
+| HttpOnly / Secure / SameSite cookies | ✓ The shop cookie is HttpOnly + SameSite=Lax and now really `Secure` over HTTPS (**fixed**: Express `trust proxy`). The language cookie holds only `en/ta/ml` (JS needs it). The Supabase session is a 1-hour JWT with refresh-token rotation, kept in localStorage — protected by the strict CSP below; HttpOnly-cookie sessions would need an SSR auth proxy (not done) | `src/server.ts` |
+| Rate limiting on auth / checkout | ✓ Supabase Auth limits; WhatsApp OTP per phone + IP; `create-order` per IP (**fixed**: also when the IP is unknown); **added**: `verify-payment`, `order-lookup` (30 / 10 min), `admin-order-status` (300 / 10 min) via `hit_rate_limit` (fails closed) | `_shared/checkout.ts`, `_shared/db.ts`, migration `20261205000200` |
+| Role-based access | ✓ RLS: customer / staff / owner per shop (`is_shop_admin`, `is_shop_owner`); service-role-only functions for money movement | migrations `…0300_rls`, `…05000100_admin` |
+| IDOR on user / order routes | ✓ RLS on every table; cross-shop and cross-customer tests; guest orders need a 64-hex token (only its sha256 stored) and get one 404 for every failure; **fixed earlier**: "My orders" also filters by customer id; **fixed**: an expired session at checkout no longer becomes a guest order | `supabase/tests/*.test.ts` |
+
+### 13.2 Input and API protection
+
+| Check | Status | Where |
+|---|---|---|
+| SQL injection | ✓ No string-built SQL: PostgREST / RPC parameters only; free-text search is stripped of filter syntax (`sanitizeSearch`); SECURITY DEFINER functions pin `search_path = ''` | `core/data/mappers.ts`, migrations |
+| XSS output encoding | ✓ Angular escapes all bindings; no `innerHTML`; the only `bypassSecurityTrust…` is an OpenStreetMap URL built from numbers; emails escape all user text; image/link URLs allow only `/path` or `https://` | `angadiImageLoader`, `a[appHref]`, `notify.ts` |
+| Content-Security-Policy | **Added**: per-request nonce + template script hash, no inline/eval scripts, `object-src 'none'`, `frame-ancestors 'self'`, connections only to Supabase + Razorpay. Verified in Chrome on all layouts | `src/security-headers.ts` |
+| Strict CORS | **Fixed**: Edge Functions answered `*`; now only `ALLOWED_ORIGINS` + registered shop domains, other sites get 403; webhook / auth hook refuse browser calls | `_shared/http.ts` (`withCors`, tested) |
+| File uploads | ✓ Storage bucket: 5 MB, JPEG/PNG/WebP/AVIF only (no SVG), uploads only into the admin's own shop folder with a safe file name (tested). The admin editor will also re-encode images in the browser (strips metadata) | migration `…05000100_admin` |
+| Secret management | ✓ `.env`, `supabase/.env` and private notes are git-ignored; only the anon key and the Razorpay key id reach the browser; service-role key, Razorpay secrets, WhatsApp and Resend keys live only in Supabase (function secrets / `shop_secrets`) | `.gitignore`, §5 |
+
+### 13.3 E-commerce and payment integrity
+
+| Check | Status | Where |
+|---|---|---|
+| Server-side prices, tax, shipping, coupons | ✓ The browser sends ids + quantities; `create-order` recomputes everything; GST is inside prices and split only on invoices | `_shared/checkout.ts`, `pricing.ts` |
+| Negative / absurd quantities | ✓ Integers 1–99 per line (function + DB check constraint), at most 50 lines | `parseCreateOrderInput`, `order_items` |
+| Atomic inventory | ✓ `place_order` locks stock rows in a fixed order, re-checks and decrements in one transaction; cancellations give stock back once | migration `…04000100_checkout` |
+| Payment webhook signatures | ✓ HMAC-SHA256 over the raw body with a per-shop secret, constant-time compare; payment signature checked the same way; amount must equal the order total; idempotent | `_shared/razorpay.ts` |
+| No card data (PCI) | ✓ Cards / UPI are entered only inside Razorpay Checkout; we store Razorpay ids, amount and method name only | `payments` table |
+
+### 13.4 Production hardening
+
+| Check | Status | Where |
+|---|---|---|
+| No debug / verbose errors | ✓ Production Angular build (no source maps); **added**: Express error handler returns a plain message; functions return error codes only and log details server-side | `src/server.ts`, `supabase/functions/*` |
+| Security headers | **Added**: HSTS (HTTPS only), COOP; existing nosniff, Referrer-Policy, X-Frame-Options, Permissions-Policy; static files via `vercel.json` | `src/security-headers.ts`, `vercel.json` |
+| Dependency audit | ✓ `npm audit`: 0 vulnerabilities (2026-12-04) | — |
+
+**Still open (not code):** set `ALLOWED_ORIGINS` and the password policy on the hosted project when deploying;
+consider Supabase's leaked-password protection (paid plan); HttpOnly-cookie sessions only if the CSP is ever
+relaxed.
+

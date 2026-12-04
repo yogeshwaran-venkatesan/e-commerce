@@ -7,6 +7,7 @@
  * `supabase secrets set`). Unsigned or tampered calls are rejected.
  * Logic + tests: ../_shared/otp.ts
  */
+import { withCors } from '../_shared/http.ts';
 import { createClient } from 'npm:@supabase/supabase-js@2';
 import { Webhook } from 'npm:standardwebhooks@1.0.0';
 import { handleSendSmsHook } from '../_shared/otp.ts';
@@ -21,7 +22,8 @@ const allowLogProvider = Deno.env.get('ALLOW_LOG_OTP_PROVIDER') === 'true';
 const reply = (status: number, body: unknown) =>
   new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } });
 
-Deno.serve(async (req) => {
+// Server-to-server only: browser calls (with an Origin header) are refused by withCors.
+Deno.serve(withCors(async (req) => {
   if (req.method !== 'POST') return reply(405, { error: { http_code: 405, message: 'method not allowed' } });
   if (!hookSecret) return reply(500, { error: { http_code: 500, message: 'hook secret not configured' } });
 
@@ -72,4 +74,4 @@ Deno.serve(async (req) => {
     console.error('auth-send-sms-hook failed:', (e as Error).message);
     return reply(500, { error: { http_code: 500, message: 'Could not send the code. Please try again.' } });
   }
-});
+}));

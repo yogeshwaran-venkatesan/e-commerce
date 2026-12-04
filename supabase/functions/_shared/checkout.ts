@@ -289,12 +289,12 @@ export async function handleCreateOrder(raw: unknown, caller: Caller, deps: Crea
   }
 
   const kind = input.preview ? 'preview' : 'order';
-  if (caller.ip) {
-    const recent = await deps.countRecentAttempts(shop.id, caller.ip, 600, kind);
-    const limit = input.preview ? ORDER_RATE_LIMIT.previewsPerIpPer10Min : ORDER_RATE_LIMIT.perIpPer10Min;
-    if (recent >= limit) return fail(429, 'RATE_LIMITED');
-  }
-  await deps.recordAttempt(shop.id, caller.ip, kind);
+  // Callers without a readable IP share one bucket, so a missing header never skips the limit.
+  const ipKey = caller.ip ?? 'unknown';
+  const recent = await deps.countRecentAttempts(shop.id, ipKey, 600, kind);
+  const limit = input.preview ? ORDER_RATE_LIMIT.previewsPerIpPer10Min : ORDER_RATE_LIMIT.perIpPer10Min;
+  if (recent >= limit) return fail(429, 'RATE_LIMITED');
+  await deps.recordAttempt(shop.id, ipKey, kind);
 
   // Address + contact (same rules as the browser). Previews skip them: the form may be half-filled.
   const serviceable = cfg.shipping?.serviceablePincodes ?? null;
