@@ -39,8 +39,8 @@ delivery-partner integrations.
 | **1 — Data & services** | SQL schema + RLS + RPCs + seed (live on the hosted project); DB-backed config source + `shop_domains` lookup; Edge Functions `whatsapp-otp-request` + `auth-send-sms-hook`; shared pricing/phone modules; TS models + mappers; `CatalogService`, `OrderService`, `AuthService` (email+password and WhatsApp OTP), `CartService`; route guards; server render modes | ✅ **Done** (Edge Functions deployed, Send SMS hook + secrets set — see §13a) |
 | **L — Layout Layer** | Swappable storefront skins (§5a): Step 1 infra (TenantConfig adapter, preset registry, headless stores, 6 demo brands, Demo Layout Switcher) → layouts A, C, F → B, D, E | ✅ |
 | 2 — Storefront browsing | Layout/header/footer, home, listing (search/filter/sort), product detail | ⏳ |
-| 3 — Cart/checkout/account | Cart, checkout + Razorpay Edge Functions, order confirmation, account pages; **+ Cash on Delivery, order notifications (WhatsApp/email)** (GST invoice PDF moved to Batch 4, with admin) | 🔶 **Built and tested locally — not yet deployed** (migration + 5 Edge Functions need pushing; see §13a "Checkout setup") |
-| 4 — Admin | Admin layout, dashboard, products (incl. photo upload), orders, categories, coupons, banners, settings; **+ refunds (manual or Razorpay, per plan), GST invoices, staff, per-shop plan limits** | 🔶 **Built and tested locally** — deploy with Batch 3 (see §13a "Admin setup") |
+| 3 — Cart/checkout/account | Cart, checkout + Razorpay Edge Functions, order confirmation, account pages; **+ Cash on Delivery, order notifications (WhatsApp/email)** (GST invoice PDF moved to Batch 4, with admin) | ✅ **Deployed 2026-12-04** (migrations, Edge Functions, `ALLOWED_ORIGINS`, password policy). COD works on all demo shops; online payment needs each shop's Razorpay keys (§13a "Checkout setup" step 3–4) |
+| 4 — Admin | Admin layout, dashboard, products (incl. photo upload), orders, categories, coupons, banners, settings; **+ refunds (manual or Razorpay, per plan), GST invoices, staff, per-shop plan limits** | ✅ **Deployed 2026-12-04** — needs an owner granted per shop (§13a "Admin setup" step 3) |
 | 5 — Reskin + security + deploy | Theme polish, full payment E2E + vulnerability + attack testing, deploy guides | ⏳ |
 
 **Verified at end of Batch 0:** `npm run check:i18n` ✅ · `npm test` (28 tests) ✅ ·
@@ -827,7 +827,7 @@ The local `.env` is set to **shared mode with the override on**, `ANGADI_CONFIG_
 | `layouts/layout-registry.spec.ts` | Every schema preset has a registry entry and resolves to a complete skin; unknown → base |
 | `scripts/check-i18n.mjs` | en/ta/ml key parity, empty values, placeholders, registry |
 
-Angular total: **101 tests**.
+Angular total: **125 tests** (adds admin form helpers, media checks, catalog/marketing/settings helpers).
 
 | `supabase/tests/rls.test.ts` (29; expected shop/product counts are derived from the seed, not hard-coded) | As anon / customer A / customer B / admin of this shop / admin of another shop: catalog visibility, secrets & OTP log unreadable, IDOR on addresses/carts/orders, price & total tampering, cross-shop variant planting (composite FK), order-status rules, admin cross-shop isolation, verified-purchase reviews, review-visibility abuse, private coupons hidden |
 
@@ -840,7 +840,7 @@ Supabase's roles, `auth.uid()` and default grants reproduced in `supabase/tests/
 | `supabase/tests/checkout.test.ts` (10) | `place_order` stock locking + out-of-stock + coupon exhaustion + numbering, expiry releases stock, `mark_order_paid` idempotency / amount mismatch / late payment on a cancelled order, cancel releases stock, COD delivered → paid, checkout tables hidden from anon/customers |
 | `supabase/functions/_shared/checkout.test.ts` (41) | `create-order` input parsing (hostile input), every error code, rate limits, guest rules, COD caps, slots, coupons, PRICE_CHANGED, Razorpay failure cancels the order; payment + webhook HMAC (forged, wrong order, wrong amount, unknown events); guest order lookup; notification outbox, email escaping, WhatsApp params |
 
-`npm run test:db` total: **128** (39 DB + 89 Edge Function logic). Batch 5 adds the payment E2E and attack suite.
+`npm run test:db` total: **175** — adds `supabase/tests/admin.test.ts` (roles, product editor, tax, refunds, invoices, dashboard, storage, rate limiter), `plans.test.ts` (plan limits + Storage quota), `_shared/admin-settings.test.ts`, `admin-input.test.ts`, `http.test.ts` (CORS allow-list, public-key detection). Batch 5 adds the payment E2E and attack suite.
 
 ---
 
@@ -871,7 +871,7 @@ use. **The hosted project's Auth settings (phone provider, Send SMS hook, site U
 Dashboard later, not pushed from this file.** `supabase/.env` holds a random local-only hook secret
 and is git-ignored.
 
-**Admin setup on the hosted project** (with the checkout setup below; ask before each push/deploy):
+**Admin setup on the hosted project** (steps 1, 2 and 4 done 2026-12-04; ask before each push/deploy):
 1. `npx supabase db push` — migrations `…05000100_admin`, `…05000200_rate_limits`, `…05000300_shop_plans`.
 2. `npx supabase functions deploy admin-order-status admin-refund admin-staff admin-settings`.
 3. Make the owner an admin of their shop: SQL editor → `select grant_shop_admin('<slug>', '<owner e-mail>', 'owner');`
@@ -880,7 +880,7 @@ and is git-ignored.
 5. Optional: plan per shop in `shop_plans` (see §10 "Admin panel"); `ANGADI_PLATFORM_WHATSAPP` / `ANGADI_PLATFORM_EMAIL`
    on Vercel for the "upgrade" buttons.
 
-**Checkout setup on the hosted project** (owner action — not done yet; ask before each push/deploy):
+**Checkout setup on the hosted project** (2026-12-04: migrations + all functions deployed, shop configs updated from `src/shops/*.json` (COD on), `ALLOWED_ORIGINS` set, password policy 8 + letters/digits pushed with a minimal `config push`; Site URL + redirect URLs already point at the Vercel demo. Still owner actions: Razorpay keys/webhook (3–4), Resend (6), WhatsApp templates (7)):
 1. `npx supabase db push` (migration `20261204000100_checkout.sql`) and re-apply the seed (configs now carry
    `payments.cod` and slot options).
 2. `npx supabase functions deploy create-order verify-payment razorpay-webhook order-lookup admin-order-status`

@@ -7,6 +7,7 @@ import { createClient, type SupabaseClient } from 'npm:@supabase/supabase-js@2';
 import type { CouponRecord, ShopRecord, VariantRecord } from './checkout.ts';
 import { asLang, buildOutbox, dispatchRow, sendResendEmail, type NotifyEvent, type NotifyOrder, type NotifyShop, type SendOutcome } from './notify.ts';
 import type { CheckoutAddress } from './checkout-rules.ts';
+import { isPublicKeyToken } from './http.ts';
 import { parseOrderTemplates, parseWhatsappSettings, sendWhatsappTemplate } from './whatsapp.ts';
 
 export function serviceClient(): SupabaseClient {
@@ -26,8 +27,9 @@ export async function callerFromRequest(
 ): Promise<{ id: string; email: string | null } | null | 'invalid'> {
   const auth = req.headers.get('authorization') ?? '';
   const token = auth.startsWith('Bearer ') ? auth.slice(7).trim() : '';
-  // The anon key is also sent as a bearer token by supabase-js; it has no user.
-  if (!token || token === Deno.env.get('SUPABASE_ANON_KEY')) return null;
+  // Signed-out visitors send the public (anon / publishable) key as the bearer token; it has no user.
+  // Not compared with the SUPABASE_ANON_KEY env: the hosted runtime may hold the other key format.
+  if (!token || token === Deno.env.get('SUPABASE_ANON_KEY') || isPublicKeyToken(token)) return null;
   const { data, error } = await admin.auth.getUser(token);
   if (error || !data.user) return 'invalid';
   return { id: data.user.id, email: data.user.email ?? null };

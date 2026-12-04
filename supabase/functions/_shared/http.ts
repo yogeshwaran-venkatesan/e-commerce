@@ -100,3 +100,22 @@ export function withCors(
     return handler(req);
   };
 }
+
+/**
+ * True when a bearer token is a PUBLIC project key rather than a user session: a legacy anon JWT
+ * (role "anon", no subject) or a new `sb_publishable_…` key. supabase-js sends the public key as the
+ * bearer token for signed-out visitors. (Decoding without verifying is fine here: a forged "anon"
+ * token only ever gets guest rights — the same as sending no token at all.)
+ */
+export function isPublicKeyToken(token: string): boolean {
+  if (token.startsWith('sb_publishable_')) return true;
+  const parts = token.split('.');
+  if (parts.length !== 3) return false;
+  try {
+    const b64 = parts[1].replace(/-/g, '+').replace(/_/g, '/');
+    const payload = JSON.parse(atob(b64 + '='.repeat((4 - (b64.length % 4)) % 4))) as { role?: unknown; sub?: unknown };
+    return payload.role === 'anon' && !payload.sub;
+  } catch {
+    return false;
+  }
+}
