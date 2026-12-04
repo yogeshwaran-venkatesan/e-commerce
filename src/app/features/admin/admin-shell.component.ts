@@ -12,6 +12,7 @@ import {
   LucideLogOut,
   LucideMenu,
   LucidePackage,
+  LucideRefreshCw,
   LucideSettings,
   LucideShoppingBag,
   LucideStar,
@@ -27,7 +28,7 @@ import { LanguageSwitcher } from '../../shared/components/language-switcher/lang
 import { AdminI18n } from './admin-i18n';
 import { AdminContext } from './data/admin-context';
 
-type NavIcon = 'dashboard' | 'orders' | 'products' | 'categories' | 'reviews' | 'coupons' | 'banners' | 'staff' | 'settings';
+type NavIcon = 'dashboard' | 'orders' | 'products' | 'stock' | 'categories' | 'reviews' | 'coupons' | 'banners' | 'staff' | 'settings';
 interface NavItem {
   path: string;
   key: NavIcon;
@@ -38,6 +39,7 @@ const NAV: NavItem[] = [
   { path: '/admin', key: 'dashboard', ownerOnly: false },
   { path: '/admin/orders', key: 'orders', ownerOnly: false },
   { path: '/admin/products', key: 'products', ownerOnly: false },
+  { path: '/admin/stock', key: 'stock', ownerOnly: false },
   { path: '/admin/categories', key: 'categories', ownerOnly: false },
   { path: '/admin/reviews', key: 'reviews', ownerOnly: false },
   { path: '/admin/coupons', key: 'coupons', ownerOnly: true },
@@ -66,6 +68,7 @@ const NAV: NavItem[] = [
     LucideLogOut,
     LucideMenu,
     LucidePackage,
+    LucideRefreshCw,
     LucideSettings,
     LucideShoppingBag,
     LucideStar,
@@ -117,6 +120,7 @@ const NAV: NavItem[] = [
                     @case ('dashboard') { <svg lucideLayoutDashboard [size]="18"></svg> }
                     @case ('orders') { <svg lucideShoppingBag [size]="18"></svg> }
                     @case ('products') { <svg lucidePackage [size]="18"></svg> }
+                    @case ('stock') { <svg lucideRefreshCw [size]="18"></svg> }
                     @case ('categories') { <svg lucideFolderTree [size]="18"></svg> }
                     @case ('reviews') { <svg lucideStar [size]="18"></svg> }
                     @case ('coupons') { <svg lucideTicketPercent [size]="18"></svg> }

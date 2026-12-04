@@ -17,7 +17,8 @@
     "coupons": "கூப்பன்கள்",
     "banners": "பேனர்கள்",
     "staff": "பணியாளர்கள்",
-    "settings": "அமைப்புகள்"
+    "settings": "அமைப்புகள்",
+    "stock": "Stock sync"
   },
   "roles": {
     "owner": "உரிமையாளர்",

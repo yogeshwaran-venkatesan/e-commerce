@@ -17,7 +17,8 @@
     "coupons": "Coupons",
     "banners": "Banners",
     "staff": "Staff",
-    "settings": "Settings"
+    "settings": "Settings",
+    "stock": "Stock sync"
   },
   "roles": {
     "owner": "Owner",

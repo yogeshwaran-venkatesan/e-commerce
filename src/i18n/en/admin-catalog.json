@@ -7,7 +7,11 @@
     "SLUG_TAKEN": "This web address (slug) is already used. Choose another.",
     "SKU_TAKEN": "The SKU {{sku}} is already used by another product. Choose another.",
     "SKU_TAKEN_ANY": "One of the SKUs is already used by another product. Choose another.",
-    "NO_VARIANTS": "Add at least one variant."
+    "NO_VARIANTS": "Add at least one variant.",
+    "BARCODE_TAKEN": "The barcode {{code}} is already used by another product. Use another.",
+    "BARCODE_TAKEN_ANY": "One of the barcodes is already used by another product. Use another.",
+    "BILLING_CODE_TAKEN": "This billing code is already used by another product. Each product needs its own.",
+    "PACK_SIZE_REQUIRED": "Every pack needs a pack size: a whole number of grams or ml, from 1 to 1,000,000."
   },
   "products": {
     "title": "Products",
@@ -109,7 +113,33 @@
     "isActive": "Show in the store",
     "isFeatured": "Featured",
     "isNew": "Mark as new",
-    "isOnSale": "Mark as on sale"
+    "isOnSale": "Mark as on sale",
+    "stockUnit": "How is stock counted?",
+    "stockUnitPiece": "Pieces",
+    "stockUnitG": "Loose by weight (kg, g)",
+    "stockUnitMl": "Loose by volume (litre, ml)",
+    "stockUnitPieceHint": "Each variant has its own stock count.",
+    "stockUnitLooseHint": "For rice, dal, oil and other loose items: one stock in kg or litres, and each variant is a pack size sold from it.",
+    "billingCode": "Billing code",
+    "billingCodeHint": "Optional. The item code in your billing software, used to match stock updates.",
+    "billingCodeInvalid": "Use up to 64 characters.",
+    "looseQty": "Stock in hand ({{unit}})",
+    "looseQtyHint": "Up to 3 decimals, e.g. 12.5",
+    "looseReserve": "Keep back from the website ({{unit}})",
+    "looseReserveHint": "Loose stock is never exact. The website stops selling this much early.",
+    "looseLow": "Low-stock alert below ({{unit}})",
+    "looseLowHint": "Warn when the stock falls to this amount.",
+    "looseInvalid": "Enter an amount with up to 3 decimals, e.g. 12.5.",
+    "packSize": "Pack size ({{unit}})",
+    "packSizeHint": "A whole number, e.g. 500.",
+    "packsAvailable": "{{count}} pack(s) available online",
+    "packSizeInvalid": "Enter a whole number from 1 to 1,000,000.",
+    "optionsHintG": "Each variant is one pack size. Add an option customers see, e.g. Weight = 500 g.",
+    "optionsHintMl": "Each variant is one pack size. Add an option customers see, e.g. Volume = 1 L.",
+    "barcode": "Barcode",
+    "barcodeHint": "Optional. The code printed on the pack, if your billing scans it.",
+    "barcodeInvalid": "Use 4–64 letters, numbers or hyphens.",
+    "barcodeDuplicate": "Each variant needs a different barcode."
   },
   "categories": {
     "title": "Categories",
@@ -132,5 +162,18 @@
     "deleted": "\"{{name}}\" was deleted.",
     "saved": "\"{{name}}\" was saved.",
     "empty": "No categories yet. Add one to group your products."
+  },
+  "unitNames": {
+    "kg": "kg",
+    "g": "g",
+    "l": "litres",
+    "ml": "ml"
+  },
+  "units": {
+    "pcs": "{{n}}",
+    "kg": "{{n}} kg",
+    "g": "{{n}} g",
+    "l": "{{n}} L",
+    "ml": "{{n}} ml"
   }
 }

@@ -368,6 +368,7 @@ On the server, all guards return `true` (there is no session there); the browser
 | **Resend API key** + sender address | Edge Function secrets `RESEND_API_KEY`, `NOTIFY_FROM_EMAIL` | Edge Functions only (`_shared/db.ts` `notifyOrder`) |
 | **Send-SMS hook secret** | Edge Function secret `SEND_SMS_HOOK_SECRET`; locally `supabase/.env` (git-ignored) | `auth-send-sms-hook` only |
 | Demo switch `ALLOW_LOG_OTP_PROVIDER` | Edge Function secret | Not secret, but must be off in production |
+| **Stock-sync device keys** (`angsync_…`, for sync agents / billing vendors) | Shown to the shop owner **once**; only a SHA-256 is stored in `stock_sync_keys` (owner can list name/prefix, never the hash) | The key can only set that one shop's stock through the `stock-sync` function (no reads of orders/customers/payments); revocable; per-key + per-IP rate limits. Browsers cannot send it (not in the CORS allowed headers) |
 
 **How `shop_secrets` is protected** (`20261203000100_core_tables.sql`, `20261203000300_rls.sql`): RLS is enabled with **no policies**, and all privileges are revoked from `anon` and `authenticated`. Only the service role can read or write it. RLS tests check that anon, customers and even shop admins cannot read it. The seed only inserts `{"provider":"log"}` with `on conflict do nothing`, so re-running the seed **never overwrites** real secrets the owner has entered (`scripts/build-seed.mjs`).
 
@@ -944,7 +945,7 @@ the review commit; everything listed is tested unless marked otherwise.
 |---|---|---|
 | Server-side prices, tax, shipping, coupons | ✓ The browser sends ids + quantities; `create-order` recomputes everything; GST is inside prices and split only on invoices | `_shared/checkout.ts`, `pricing.ts` |
 | Negative / absurd quantities | ✓ Integers 1–99 per line (function + DB check constraint), at most 50 lines | `parseCreateOrderInput`, `order_items` |
-| Atomic inventory | ✓ `place_order` locks stock rows in a fixed order, re-checks and decrements in one transaction; cancellations give stock back once | migration `…04000100_checkout` |
+| Atomic inventory | ✓ `place_order` locks stock rows in a fixed order (piece variants, then loose-item pools), re-checks and decrements in one transaction; cancellations give stock back once; stock sync (`apply_stock_counts`, service role only) takes the same locks in the same order | migrations `…04000100_checkout`, `…06000100_stock_sync` |
 | Payment webhook signatures | ✓ HMAC-SHA256 over the raw body with a per-shop secret, constant-time compare; payment signature checked the same way; amount must equal the order total; idempotent | `_shared/razorpay.ts` |
 | No card data (PCI) | ✓ Cards / UPI are entered only inside Razorpay Checkout; we store Razorpay ids, amount and method name only | `payments` table |
 

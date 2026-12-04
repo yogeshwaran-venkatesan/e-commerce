@@ -1,6 +1,7 @@
 import { Injectable, inject } from '@angular/core';
 import type { LocalizedText } from '../../../core/config/shop-config.model';
 import { AdminContext, type ApiResult } from './admin-context';
+import type { StockUnit } from './admin-stock';
 import { removeShopImages } from './media';
 
 /**
@@ -45,10 +46,14 @@ export interface AdminProductRow {
   isActive: boolean;
   categoryId: string | null;
   thumbnail: string | null;
-  /** Total stock across active variants. */
+  /** How stock is counted: pieces per variant, or one loose pool in grams / ml. */
+  stockUnit: StockUnit;
+  /** Pieces: total across active variants. Loose: the pool in grams / ml. */
   stock: number;
-  /** Some active variant is at or below its low-stock threshold. */
+  /** Pieces: some active variant is at or below its threshold. Loose: the pool is at or below its threshold. */
   lowStock: boolean;
+  /** Nothing the website can sell (pieces: 0; loose: pool at or below the reserve). */
+  outOfStock: boolean;
   variantCount: number;
 }
 
@@ -59,6 +64,16 @@ export interface AdminVariant {
   price: number | null;
   isActive: boolean;
   quantity: number;
+  lowStockThreshold: number;
+  /** Loose products: grams / ml per pack. */
+  packSize: number | null;
+  barcode: string | null;
+}
+
+/** The stock pool of a loose product (grams / ml). */
+export interface LooseStock {
+  quantity: number;
+  reserve: number;
   lowStockThreshold: number;
 }
 
@@ -81,11 +96,16 @@ export interface AdminProduct {
   isFeatured: boolean;
   isNew: boolean;
   isOnSale: boolean;
+  stockUnit: StockUnit;
+  /** The item code in the shop's billing software (matches stock updates). */
+  billingCode: string | null;
+  /** Loose products only. */
+  loose: LooseStock | null;
   variants: AdminVariant[];
   images: AdminImage[];
 }
 
-/** The JSON admin_save_product expects (see its header comment in 20261205000100_admin.sql). */
+/** The JSON admin_save_product expects (see its header comment in 20261206000100_stock_sync.sql). */
 export interface SaveProductPayload {
   id: string | null;
   shop_id: string;
@@ -101,7 +121,23 @@ export interface SaveProductPayload {
   is_featured: boolean;
   is_new: boolean;
   is_on_sale: boolean;
-  variants: { id: string | null; sku: string; options: Record<string, string>; price: number | null; is_active: boolean; quantity: number; low_stock_threshold: number }[];
+  stock_unit: StockUnit;
+  billing_code: string | null;
+  /** Grams / ml; only for loose products (null for pieces). */
+  loose: { quantity: number; reserve: number; low_stock_threshold: number } | null;
+  variants: {
+    id: string | null;
+    sku: string;
+    barcode: string | null;
+    options: Record<string, string>;
+    price: number | null;
+    is_active: boolean;
+    /** Pieces only (ignored for loose packs). */
+    quantity: number;
+    low_stock_threshold: number;
+    /** Loose only: grams / ml per pack (required). */
+    pack_size: number | null;
+  }[];
   images: { url: string; alt: LocalizedText | null }[];
 }
 
@@ -130,6 +166,14 @@ export function takenSku(error: { message?: string } | null | undefined): string
   const m = /SKU_TAKEN:([A-Za-z0-9._-]{1,64})/.exec(error?.message ?? '');
   return m ? m[1] : null;
 }
+
+/** The barcode in BARCODE_TAKEN:<barcode> errors. */
+export function takenBarcode(error: { message?: string } | null | undefined): string | null {
+  const m = /BARCODE_TAKEN:([A-Za-z0-9-]{4,64})/.exec(error?.message ?? '');
+  return m ? m[1] : null;
+}
+
+const asUnit = (v: unknown): StockUnit => (v === 'g' || v === 'ml' ? v : 'piece');
 
 function toCategory(r: Row): AdminCategory {
   return {
@@ -182,7 +226,8 @@ export class AdminCatalogService {
     let q = (await this.ctx.db())
       .from('products')
       .select(
-        'id, slug, name, price, is_active, category_id, created_at, product_images(url, sort_order), product_variants(id, is_active, inventory(quantity, low_stock_threshold))',
+        'id, slug, name, price, is_active, category_id, created_at, stock_unit, product_images(url, sort_order), ' +
+          'product_variants(id, is_active, inventory(quantity, low_stock_threshold)), product_stock(quantity, reserve, low_stock_threshold)',
         { count: 'exact' },
       )
       .eq('shop_id', this.ctx.shopId())
@@ -194,17 +239,27 @@ export class AdminCatalogService {
     if (term) q = q.ilike('search_text', `%${term}%`);
     const { data, error, count } = await q;
     if (error) return { ok: false, error: AdminContext.errorCode(error) };
-    const rows = (data as Row[]).map((r): AdminProductRow => {
+    const rows = (data as unknown as Row[]).map((r): AdminProductRow => {
       const images = ((r['product_images'] ?? []) as Row[]).slice().sort((a, b) => Number(a['sort_order']) - Number(b['sort_order']));
       const variants = (r['product_variants'] ?? []) as Row[];
+      const stockUnit = asUnit(r['stock_unit']);
       let stock = 0;
       let lowStock = false;
-      for (const v of variants) {
-        if (v['is_active'] === false) continue;
-        const inv = one(v['inventory'] as Row | Row[] | null);
-        const qty = Number(inv?.['quantity'] ?? 0);
-        stock += qty;
-        if (qty <= Number(inv?.['low_stock_threshold'] ?? 5)) lowStock = true;
+      let outOfStock: boolean;
+      if (stockUnit === 'piece') {
+        for (const v of variants) {
+          if (v['is_active'] === false) continue;
+          const inv = one(v['inventory'] as Row | Row[] | null);
+          const qty = Number(inv?.['quantity'] ?? 0);
+          stock += qty;
+          if (qty <= Number(inv?.['low_stock_threshold'] ?? 5)) lowStock = true;
+        }
+        outOfStock = stock === 0;
+      } else {
+        const pool = one(r['product_stock'] as Row | Row[] | null);
+        stock = Number(pool?.['quantity'] ?? 0);
+        lowStock = stock <= Number(pool?.['low_stock_threshold'] ?? 1000);
+        outOfStock = stock <= Number(pool?.['reserve'] ?? 0);
       }
       return {
         id: str(r['id']),
@@ -214,8 +269,10 @@ export class AdminCatalogService {
         isActive: r['is_active'] !== false,
         categoryId: (r['category_id'] as string | null) ?? null,
         thumbnail: images.length ? str(images[0]['url']) : null,
+        stockUnit,
         stock,
         lowStock,
+        outOfStock,
         variantCount: variants.length,
       };
     });
@@ -252,8 +309,9 @@ export class AdminCatalogService {
     const { data, error } = await (await this.ctx.db())
       .from('products')
       .select(
-        'id, category_id, slug, name, description, price, compare_at_price, hsn_code, gst_rate, is_active, is_featured, is_new, is_on_sale, ' +
-          'product_images(url, alt, sort_order), product_variants(id, sku, options, price, is_active, sort_order, inventory(quantity, low_stock_threshold))',
+        'id, category_id, slug, name, description, price, compare_at_price, hsn_code, gst_rate, is_active, is_featured, is_new, is_on_sale, stock_unit, billing_code, ' +
+          'product_images(url, alt, sort_order), product_variants(id, sku, barcode, pack_size, options, price, is_active, sort_order, inventory(quantity, low_stock_threshold)), ' +
+          'product_stock(quantity, reserve, low_stock_threshold)',
       )
       .eq('shop_id', this.ctx.shopId())
       .eq('id', id)
@@ -274,8 +332,12 @@ export class AdminCatalogService {
           isActive: v['is_active'] !== false,
           quantity: Number(inv?.['quantity'] ?? 0),
           lowStockThreshold: Number(inv?.['low_stock_threshold'] ?? 5),
+          packSize: v['pack_size'] === null || v['pack_size'] === undefined ? null : Number(v['pack_size']),
+          barcode: (v['barcode'] as string | null) ?? null,
         };
       });
+    const stockUnit = asUnit(r['stock_unit']);
+    const pool = one(r['product_stock'] as Row | Row[] | null);
     const images = ((r['product_images'] ?? []) as Row[])
       .slice()
       .sort((a, b) => Number(a['sort_order']) - Number(b['sort_order']))
@@ -296,20 +358,30 @@ export class AdminCatalogService {
         isFeatured: r['is_featured'] === true,
         isNew: r['is_new'] === true,
         isOnSale: r['is_on_sale'] === true,
+        stockUnit,
+        billingCode: (r['billing_code'] as string | null) ?? null,
+        loose:
+          stockUnit === 'piece'
+            ? null
+            : {
+                quantity: Number(pool?.['quantity'] ?? 0),
+                reserve: Number(pool?.['reserve'] ?? 0),
+                lowStockThreshold: Number(pool?.['low_stock_threshold'] ?? 1000),
+              },
         variants,
         images,
       },
     };
   }
 
-  /** One transaction; returns the product id. On SKU_TAKEN, `issues` holds the SKU. */
+  /** One transaction; returns the product id. On SKU_TAKEN / BARCODE_TAKEN, `issues` holds the SKU / barcode. */
   async saveProduct(p: Omit<SaveProductPayload, 'shop_id'>): Promise<ApiResult<string>> {
     const payload: SaveProductPayload = { ...p, shop_id: this.ctx.shopId() ?? '' };
     const { data, error } = await (await this.ctx.db()).rpc('admin_save_product', { p: payload });
     if (error) {
       const code = AdminContext.errorCode(error);
-      const sku = code === 'SKU_TAKEN' ? takenSku(error) : null;
-      return { ok: false, error: code, issues: sku ? [sku] : undefined };
+      const taken = code === 'SKU_TAKEN' ? takenSku(error) : code === 'BARCODE_TAKEN' ? takenBarcode(error) : null;
+      return { ok: false, error: code, issues: taken ? [taken] : undefined };
     }
     return { ok: true, data: String(data) };
   }

@@ -87,6 +87,11 @@ export const ADMIN_NAMESPACES: Record<string, Record<Lang, Loader>> = {
     ta: () => import('./ta/admin-settings.json'),
     ml: () => import('./ml/admin-settings.json'),
   },
+  adminStock: {
+    en: () => import('./en/admin-stock.json'),
+    ta: () => import('./ta/admin-stock.json'),
+    ml: () => import('./ml/admin-stock.json'),
+  },
 };
 
 export async function loadAdminTranslations(lang: Lang): Promise<Dict> {

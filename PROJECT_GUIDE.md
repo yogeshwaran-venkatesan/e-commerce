@@ -41,6 +41,7 @@ delivery-partner integrations.
 | 2 — Storefront browsing | Layout/header/footer, home, listing (search/filter/sort), product detail | ⏳ |
 | 3 — Cart/checkout/account | Cart, checkout + Razorpay Edge Functions, order confirmation, account pages; **+ Cash on Delivery, order notifications (WhatsApp/email)** (GST invoice PDF moved to Batch 4, with admin) | ✅ **Deployed 2026-12-04** (migrations, Edge Functions, `ALLOWED_ORIGINS`, password policy). COD works on all demo shops; online payment needs each shop's Razorpay keys (§13a "Checkout setup" step 3–4) |
 | 4 — Admin | Admin layout, dashboard, products (incl. photo upload), orders, categories, coupons, banners, settings; **+ refunds (manual or Razorpay, per plan), GST invoices, staff, per-shop plan limits** | ✅ **Deployed 2026-12-04** — needs an owner granted per shop (§13a "Admin setup" step 3) |
+| 4b — Stock sync + loose items | Loose items (one stock in g/ml, sold in packs), billing codes + barcodes, stock upload from any billing software's Excel/CSV export, stock-sync API + device keys for sync agents / vendors (§10 "Stock sync") | 🔶 **Built and tested locally** (2026-12-06) — not deployed yet. Next: Windows sync agent (needs the owner's OK on a code-signing certificate) |
 | 5 — Reskin + security + deploy | Theme polish, full payment E2E + vulnerability + attack testing, deploy guides | ⏳ |
 
 **Verified at end of Batch 0:** `npm run check:i18n` ✅ · `npm test` (28 tests) ✅ ·
@@ -510,6 +511,9 @@ allowed). Other hosts get HTTP 400. In shared mode, add every shop domain.
    if a language is missing a file/key, has an empty value, or placeholders differ.
    Shop-specific text (name, address, …) comes from config `LocalizedText` via
    `LanguageService.text()`, not from translation files.
+   **Owner decision 2026-12-04 — product first, language later:** new features ship with English text,
+   copied into `ta`/`ml` as placeholders (so the checker passes); a later language pass translates them.
+   Untranslated namespaces/keys are listed in §17.
 2. **Keep PROJECT_GUIDE.md current** in the same change as the code.
 3. **No shop-specific values in code.** Colours, fonts, names, contacts, keys and
    shipping rules come from config; products and categories come from the database.
@@ -747,6 +751,48 @@ the **same zod schema** as the storefront, now in `supabase/functions/_shared/sh
 theme, branding and layout stay platform-managed). Storefront picks up settings within the 60 s config cache.
 Logic + tests: `_shared/admin-settings.ts`, `_shared/admin-input.ts`.
 
+### Stock sync + loose items (built and tested locally, 2026-12-06)
+Owner decisions (2026-12-04): shops keep their own billing software (unknown which — Tally, Vyapar, Marg,
+GoFrugal, local vendors…); stock flows **billing → online** automatically; grocery shops sell **loose items**.
+Plan: ① stock-sync API + device keys, ② loose items, ③ upload page — **done**; ④ Windows sync agent
+(watch-folder mode, then a Tally connector; needs a code-signing certificate — owner to approve the cost);
+⑤ more connectors once we know what shops use; online orders → billing via an Excel download (later).
+
+**Loose items** (migration `20261206000100_stock_sync.sql`): `products.stock_unit` = `piece` (default) | `g` | `ml`.
+A loose product has one pool in `product_stock` (`quantity` in g/ml, `reserve` = safety buffer the website never
+sells, `low_stock_threshold`); its variants are **packs** (`product_variants.pack_size`, e.g. 500). The packs'
+`inventory` rows are a **mirror** = whole packs available = ⌊(pool − reserve) / pack⌋, kept by a trigger, so the
+storefront, cart and checkout preview read stock exactly as before. `place_order` locks inventory rows (pieces)
+then `product_stock` rows (loose, Σ qty × pack per product) and snapshots `order_items.stock_units`;
+`release_order_stock` gives loose stock back to the pool. `admin_save_product` takes `stock_unit`,
+`billing_code`, `loose {quantity, reserve, low_stock_threshold}` and variant `pack_size`, `barcode`
+(errors `PACK_SIZE_REQUIRED`, `BILLING_CODE_TAKEN`, `BARCODE_TAKEN:<code>`).
+
+**Matching codes:** a billing row's code matches a variant **barcode**, a variant **SKU** or a product **billing
+code** (the item code in the shop's billing software), case-insensitive. Loose → the pool; pieces → that variant
+(a billing code only matches a single-variant product, else `MULTI_VARIANT`).
+
+**apply_stock_counts** (service role only): preview (dry run) or apply; rows of the same item are summed (batch-wise
+reports); kg/l → g/ml, bare numbers on loose rows use the shop's `loose_unit`; negatives → 0; problems
+`NOT_FOUND`, `AMBIGUOUS`, `MULTI_VARIANT`, `BAD_UNIT`, `NOT_WHOLE`, `BAD_QUANTITY`. **Online-order adjustment:** with
+`counted_at` and `subtract_online` (shop setting, default **on**), new stock = counted − online orders placed after
+the count (not cancelled). Owners turn it off if they also key online orders into their billing software.
+Locks pieces then pools (same order as checkout). Each apply is logged in `stock_sync_runs`.
+
+**Edge Function `stock-sync`** (`verify_jwt` off; checks callers itself):
+admin panel (shop admin's token): `preview` / `apply` (owner + staff), `createKey` / `revokeKey` (owner);
+sync agents / vendors: header `X-Sync-Key: angsync_…` (32 random bytes; only the SHA-256 is stored in
+`stock_sync_keys`; max 10 active per shop; per-key and per-IP rate limits; the key can only set that shop's stock).
+Max 5000 rows / 1 MB per call; `countedAt` within 7 days. Integrator guide: [docs/STOCK_SYNC_API.md](docs/STOCK_SYNC_API.md).
+Logic + tests: `_shared/stock-sync.ts`, `supabase/tests/stock-sync.test.ts`.
+
+**Admin screens:** product editor — "How is stock counted?" (pieces / loose by weight / loose by volume), billing
+code, per-variant barcode, loose stock in kg/L + reserve + low-stock alert, pack sizes; product list shows loose
+stock in kg/L. **Admin → Stock sync** (`/admin/stock`, owner + staff): upload the billing software's stock export
+(.xlsx or .csv, parsed in the browser by `data/spreadsheet.ts` — no library), map columns (remembered per shop in
+`stock_sync_settings.column_map`), "stock counted at", loose unit, the online-orders switch, preview → apply,
+recent updates; owner only: create / revoke sync keys (key shown once).
+
 ---
 
 ## 11. Environment variables
@@ -827,7 +873,7 @@ The local `.env` is set to **shared mode with the override on**, `ANGADI_CONFIG_
 | `layouts/layout-registry.spec.ts` | Every schema preset has a registry entry and resolves to a complete skin; unknown → base |
 | `scripts/check-i18n.mjs` | en/ta/ml key parity, empty values, placeholders, registry |
 
-Angular total: **125 tests** (adds admin form helpers, media checks, catalog/marketing/settings helpers).
+Angular total: **147 tests** (adds admin form helpers, media checks, catalog/marketing/settings helpers; stock sync: `spreadsheet.spec.ts` — CSV/XLSX reading, header + column guessing, quantity/unit parsing — and `admin-stock.spec.ts` — kg↔g, packs available, counted-at checks).
 
 | `supabase/tests/rls.test.ts` (29; expected shop/product counts are derived from the seed, not hard-coded) | As anon / customer A / customer B / admin of this shop / admin of another shop: catalog visibility, secrets & OTP log unreadable, IDOR on addresses/carts/orders, price & total tampering, cross-shop variant planting (composite FK), order-status rules, admin cross-shop isolation, verified-purchase reviews, review-visibility abuse, private coupons hidden |
 
@@ -840,7 +886,7 @@ Supabase's roles, `auth.uid()` and default grants reproduced in `supabase/tests/
 | `supabase/tests/checkout.test.ts` (10) | `place_order` stock locking + out-of-stock + coupon exhaustion + numbering, expiry releases stock, `mark_order_paid` idempotency / amount mismatch / late payment on a cancelled order, cancel releases stock, COD delivered → paid, checkout tables hidden from anon/customers |
 | `supabase/functions/_shared/checkout.test.ts` (41) | `create-order` input parsing (hostile input), every error code, rate limits, guest rules, COD caps, slots, coupons, PRICE_CHANGED, Razorpay failure cancels the order; payment + webhook HMAC (forged, wrong order, wrong amount, unknown events); guest order lookup; notification outbox, email escaping, WhatsApp params |
 
-`npm run test:db` total: **175** — adds `supabase/tests/admin.test.ts` (roles, product editor, tax, refunds, invoices, dashboard, storage, rate limiter), `plans.test.ts` (plan limits + Storage quota), `_shared/admin-settings.test.ts`, `admin-input.test.ts`, `http.test.ts` (CORS allow-list, public-key detection). Batch 5 adds the payment E2E and attack suite.
+`npm run test:db` total: **191** — adds `supabase/tests/stock-sync.test.ts` (loose pool + mirror, checkout/cancel with packs, billing-code/SKU/barcode matching, units, preview vs apply, online-order adjustment, permissions) and `_shared/stock-sync.test.ts` (input checks, device keys); earlier: `supabase/tests/admin.test.ts` (roles, product editor, tax, refunds, invoices, dashboard, storage, rate limiter), `plans.test.ts` (plan limits + Storage quota), `_shared/admin-settings.test.ts`, `admin-input.test.ts`, `http.test.ts` (CORS allow-list, public-key detection). Batch 5 adds the payment E2E and attack suite.
 
 ---
 
@@ -1023,3 +1069,7 @@ and is git-ignored.
 - Native-speaker review of the Tamil and Malayalam strings before the first real shop launches.
 - Platform contact for the admin panel's "upgrade your plan" buttons (`ANGADI_PLATFORM_WHATSAPP` / `ANGADI_PLATFORM_EMAIL`).
 - HttpOnly-cookie sessions (server-side sign-in + refresh): agreed to do **after** the admin panel (2026-12-04).
+- **Untranslated (English placeholders in ta/ml, per "product first"):** namespace `adminStock`; the stock / loose /
+  billing-code / barcode keys in `adminCatalog.editor` and `adminCatalog.errors` (2026-12-06).
+- Windows sync agent: approve a code-signing certificate (≈ ₹15–30k/yr) so Windows doesn't warn "unknown publisher".
+- Ask each new shop which billing software it uses (and offline/online) — decides which agent connectors to build.

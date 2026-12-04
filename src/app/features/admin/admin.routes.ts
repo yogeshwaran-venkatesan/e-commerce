@@ -26,6 +26,7 @@ export const ADMIN_ROUTES: Routes = [
       { path: 'products', loadComponent: () => import('./pages/products.page').then((m) => m.AdminProductsPage) },
       { path: 'products/new', loadComponent: () => import('./pages/product-editor.page').then((m) => m.AdminProductEditorPage) },
       { path: 'products/:id', loadComponent: () => import('./pages/product-editor.page').then((m) => m.AdminProductEditorPage) },
+      { path: 'stock', loadComponent: () => import('./pages/stock-sync.page').then((m) => m.AdminStockSyncPage) },
       { path: 'categories', loadComponent: () => import('./pages/categories.page').then((m) => m.AdminCategoriesPage) },
       { path: 'reviews', loadComponent: () => import('./pages/reviews.page').then((m) => m.AdminReviewsPage) },
       { path: 'coupons', canActivate: [ownerGuard], loadComponent: () => import('./pages/coupons.page').then((m) => m.AdminCouponsPage) },

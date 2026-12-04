@@ -4,6 +4,7 @@ import { Router, RouterLink } from '@angular/router';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { LucideArrowDown, LucideArrowLeft, LucideArrowUp, LucideImagePlus, LucideLoaderCircle, LucidePlus, LucideTrash2, LucideX } from '@lucide/angular';
 import type { LocalizedText } from '../../../core/config/shop-config.model';
+import { LanguageService } from '../../../core/i18n/language.service';
 import { LocalizePipe } from '../../../shared/pipes/localize.pipe';
 import {
   AdminCatalogService,
@@ -18,6 +19,7 @@ import {
   type SaveProductPayload,
 } from '../data/admin-catalog';
 import { AdminContext } from '../data/admin-context';
+import { BARCODE_RE, BILLING_CODE_RE, MAX_RESERVE, baseToKg, formatQty, kgToBase, packsAvailable, parsePackSize, type StockUnit } from '../data/admin-stock';
 import { prepareImage, removeShopImages, uploadShopImage } from '../data/media';
 import { AdminPageHeader, LocalizedFields, PlanLimitNotice, cleanLocalized, paiseToRupees, rupeesToPaise, slugify } from '../ui/admin-ui';
 
@@ -36,6 +38,9 @@ interface VariantDraft {
   isActive: boolean;
   quantity: string;
   threshold: string;
+  barcode: string;
+  /** Loose products: grams / ml per pack. */
+  packSize: string;
 }
 
 interface PhotoDraft {
@@ -59,6 +64,8 @@ interface VariantErrors {
   price?: boolean;
   quantity?: boolean;
   threshold?: boolean;
+  barcode?: 'invalid' | 'duplicate';
+  packSize?: boolean;
 }
 
 interface EditorErrors {
@@ -67,6 +74,10 @@ interface EditorErrors {
   price?: boolean;
   compareAt?: 'invalid' | 'notHigher';
   hsn?: boolean;
+  billingCode?: boolean;
+  looseQty?: boolean;
+  looseReserve?: boolean;
+  looseLow?: boolean;
   variantCount?: 'none' | 'tooMany';
   variants: Record<number, VariantErrors>;
   any: boolean;
@@ -79,12 +90,24 @@ const nextKey = () => ++seq;
 /** Set just before navigating to a product that was just created, so the new page says "saved". */
 let createdFlash: string | null = null;
 
-const blankVariant = (): VariantDraft => ({ key: nextKey(), id: null, sku: '', options: [], price: '', isActive: true, quantity: '0', threshold: '5' });
+const blankVariant = (): VariantDraft => ({
+  key: nextKey(),
+  id: null,
+  sku: '',
+  options: [],
+  price: '',
+  isActive: true,
+  quantity: '0',
+  threshold: '5',
+  barcode: '',
+  packSize: '',
+});
 
 /**
  * /admin/products/new and /admin/products/:id — the product editor. Names / descriptions in
  * three languages, slug, category, price (rupees in the inputs, paise in data), GST, flags,
- * variants with stock, and photos (checked + re-encoded in the browser, then uploaded).
+ * how stock is counted (pieces per variant, or loose: one pool in kg / litres stored as g / ml, with
+ * variants as pack sizes), billing code + barcodes for stock sync, variants with stock, and photos (checked + re-encoded in the browser, then uploaded).
  * Saving is one transaction (admin_save_product); photo files no longer used are deleted after it.
  */
 @Component({
@@ -312,6 +335,61 @@ const blankVariant = (): VariantDraft => ({ key: nextKey(), id: null, sku: '', o
           @if (variants().length >= maxVariants) {
             <p id="adm-pe-var-max" class="adm-hint">{{ 'adminCatalog.editor.variantsMax' | translate: { max: maxVariants } }}</p>
           }
+
+          <!-- How stock is counted -->
+          <div class="grid gap-4 rounded-card border border-line bg-canvas p-3 sm:grid-cols-2 sm:p-4">
+            <div>
+              <label class="adm-label" for="adm-pe-unit">{{ 'adminCatalog.editor.stockUnit' | translate }}</label>
+              <select id="adm-pe-unit" class="adm-field" aria-describedby="adm-pe-unit-hint" (change)="setStockUnit($any($event.target).value)">
+                <option value="piece" [selected]="stockUnit() === 'piece'">{{ 'adminCatalog.editor.stockUnitPiece' | translate }}</option>
+                <option value="g" [selected]="stockUnit() === 'g'">{{ 'adminCatalog.editor.stockUnitG' | translate }}</option>
+                <option value="ml" [selected]="stockUnit() === 'ml'">{{ 'adminCatalog.editor.stockUnitMl' | translate }}</option>
+              </select>
+              <p id="adm-pe-unit-hint" class="adm-hint">
+                {{ (isLoose() ? 'adminCatalog.editor.stockUnitLooseHint' : 'adminCatalog.editor.stockUnitPieceHint') | translate }}
+              </p>
+            </div>
+            <div>
+              <label class="adm-label" for="adm-pe-bcode">{{ 'adminCatalog.editor.billingCode' | translate }}</label>
+              <input id="adm-pe-bcode" class="adm-field" maxlength="64" autocapitalize="off" spellcheck="false" [value]="billingCode()"
+                     [attr.aria-invalid]="submitted() && !!errors().billingCode" aria-describedby="adm-pe-bcode-hint" (input)="billingCode.set($any($event.target).value)" />
+              <p id="adm-pe-bcode-hint" class="adm-hint">{{ 'adminCatalog.editor.billingCodeHint' | translate }}</p>
+              @if (submitted() && errors().billingCode) {
+                <p class="adm-error">{{ 'adminCatalog.editor.billingCodeInvalid' | translate }}</p>
+              }
+            </div>
+            @if (isLoose()) {
+              <div class="grid gap-4 sm:col-span-2 sm:grid-cols-3">
+                <div>
+                  <label class="adm-label" for="adm-pe-lqty">{{ 'adminCatalog.editor.looseQty' | translate: { unit: (bigUnitKey() | translate) } }}</label>
+                  <input id="adm-pe-lqty" class="adm-field" inputmode="decimal" maxlength="16" [value]="looseQty()" [attr.aria-invalid]="submitted() && !!errors().looseQty"
+                         aria-describedby="adm-pe-lqty-hint" (input)="looseQty.set($any($event.target).value)" />
+                  <p id="adm-pe-lqty-hint" class="adm-hint">{{ 'adminCatalog.editor.looseQtyHint' | translate }}</p>
+                  @if (submitted() && errors().looseQty) {
+                    <p class="adm-error">{{ 'adminCatalog.editor.looseInvalid' | translate }}</p>
+                  }
+                </div>
+                <div>
+                  <label class="adm-label" for="adm-pe-lres">{{ 'adminCatalog.editor.looseReserve' | translate: { unit: (bigUnitKey() | translate) } }}</label>
+                  <input id="adm-pe-lres" class="adm-field" inputmode="decimal" maxlength="12" [value]="looseReserve()" [attr.aria-invalid]="submitted() && !!errors().looseReserve"
+                         aria-describedby="adm-pe-lres-hint" (input)="looseReserve.set($any($event.target).value)" />
+                  <p id="adm-pe-lres-hint" class="adm-hint">{{ 'adminCatalog.editor.looseReserveHint' | translate }}</p>
+                  @if (submitted() && errors().looseReserve) {
+                    <p class="adm-error">{{ 'adminCatalog.editor.looseInvalid' | translate }}</p>
+                  }
+                </div>
+                <div>
+                  <label class="adm-label" for="adm-pe-llow">{{ 'adminCatalog.editor.looseLow' | translate: { unit: (bigUnitKey() | translate) } }}</label>
+                  <input id="adm-pe-llow" class="adm-field" inputmode="decimal" maxlength="12" [value]="looseLow()" [attr.aria-invalid]="submitted() && !!errors().looseLow"
+                         aria-describedby="adm-pe-llow-hint" (input)="looseLow.set($any($event.target).value)" />
+                  <p id="adm-pe-llow-hint" class="adm-hint">{{ 'adminCatalog.editor.looseLowHint' | translate }}</p>
+                  @if (submitted() && errors().looseLow) {
+                    <p class="adm-error">{{ 'adminCatalog.editor.looseInvalid' | translate }}</p>
+                  }
+                </div>
+              </div>
+            }
+          </div>
           @if (submitted() && errors().variantCount === 'none') {
             <p class="adm-error">{{ 'adminCatalog.errors.NO_VARIANTS' | translate }}</p>
           }
@@ -331,6 +409,18 @@ const blankVariant = (): VariantDraft => ({ key: nextKey(), id: null, sku: '', o
                   }
                 </div>
                 <div>
+                  <label class="adm-label" [for]="'adm-v' + v.key + '-bar'">{{ 'adminCatalog.editor.barcode' | translate }}</label>
+                  <input class="adm-field" [id]="'adm-v' + v.key + '-bar'" maxlength="64" autocapitalize="off" spellcheck="false" [value]="v.barcode"
+                         [attr.aria-invalid]="submitted() && !!vErr(v.key).barcode" [attr.aria-describedby]="'adm-v' + v.key + '-bar-hint'"
+                         (input)="patchVariant(v.key, { barcode: $any($event.target).value.trim() })" />
+                  <p class="adm-hint" [id]="'adm-v' + v.key + '-bar-hint'">{{ 'adminCatalog.editor.barcodeHint' | translate }}</p>
+                  @if (submitted() && vErr(v.key).barcode === 'invalid') {
+                    <p class="adm-error">{{ 'adminCatalog.editor.barcodeInvalid' | translate }}</p>
+                  } @else if (submitted() && vErr(v.key).barcode === 'duplicate') {
+                    <p class="adm-error">{{ 'adminCatalog.editor.barcodeDuplicate' | translate }}</p>
+                  }
+                </div>
+                <div>
                   <label class="adm-label" [for]="'adm-v' + v.key + '-price'">{{ 'adminCatalog.editor.variantPrice' | translate }}</label>
                   <input class="adm-field" [id]="'adm-v' + v.key + '-price'" inputmode="decimal" maxlength="12" [value]="v.price" [placeholder]="price()"
                          [attr.aria-invalid]="submitted() && !!vErr(v.key).price" [attr.aria-describedby]="'adm-v' + v.key + '-price-hint'"
@@ -340,29 +430,52 @@ const blankVariant = (): VariantDraft => ({ key: nextKey(), id: null, sku: '', o
                     <p class="adm-error">{{ 'adminCatalog.editor.priceInvalid' | translate }}</p>
                   }
                 </div>
-                <div>
-                  <label class="adm-label" [for]="'adm-v' + v.key + '-qty'">{{ 'adminCatalog.editor.quantity' | translate }}</label>
-                  <input class="adm-field" type="number" min="0" step="1" inputmode="numeric" [id]="'adm-v' + v.key + '-qty'" [value]="v.quantity"
-                         [attr.aria-invalid]="submitted() && !!vErr(v.key).quantity" (input)="patchVariant(v.key, { quantity: $any($event.target).value })" />
-                  @if (submitted() && vErr(v.key).quantity) {
-                    <p class="adm-error">{{ 'adminCatalog.editor.wholeNumber' | translate }}</p>
-                  }
-                </div>
-                <div>
-                  <label class="adm-label" [for]="'adm-v' + v.key + '-low'">{{ 'adminCatalog.editor.lowStock' | translate }}</label>
-                  <input class="adm-field" type="number" min="0" step="1" inputmode="numeric" [id]="'adm-v' + v.key + '-low'" [value]="v.threshold"
-                         [attr.aria-invalid]="submitted() && !!vErr(v.key).threshold" [attr.aria-describedby]="'adm-v' + v.key + '-low-hint'"
-                         (input)="patchVariant(v.key, { threshold: $any($event.target).value })" />
-                  <p class="adm-hint" [id]="'adm-v' + v.key + '-low-hint'">{{ 'adminCatalog.editor.lowStockHint' | translate }}</p>
-                  @if (submitted() && vErr(v.key).threshold) {
-                    <p class="adm-error">{{ 'adminCatalog.editor.wholeNumber' | translate }}</p>
-                  }
-                </div>
+                @if (isLoose()) {
+                  <div>
+                    <label class="adm-label" [for]="'adm-v' + v.key + '-pack'">
+                      {{ 'adminCatalog.editor.packSize' | translate: { unit: (smallUnitKey() | translate) } }} <span class="text-danger">*</span>
+                    </label>
+                    <input class="adm-field" type="number" min="1" max="1000000" step="1" inputmode="numeric" [id]="'adm-v' + v.key + '-pack'" [value]="v.packSize"
+                           [attr.aria-invalid]="submitted() && !!vErr(v.key).packSize" [attr.aria-describedby]="'adm-v' + v.key + '-pack-hint'"
+                           (input)="patchVariant(v.key, { packSize: $any($event.target).value })" />
+                    <p class="adm-hint" [id]="'adm-v' + v.key + '-pack-hint'" aria-live="polite">
+                      @if (packsFor(v); as n) {
+                        {{ 'adminCatalog.editor.packsAvailable' | translate: { count: n.text } }}
+                      } @else {
+                        {{ 'adminCatalog.editor.packSizeHint' | translate }}
+                      }
+                    </p>
+                    @if (submitted() && vErr(v.key).packSize) {
+                      <p class="adm-error">{{ 'adminCatalog.editor.packSizeInvalid' | translate }}</p>
+                    }
+                  </div>
+                } @else {
+                  <div>
+                    <label class="adm-label" [for]="'adm-v' + v.key + '-qty'">{{ 'adminCatalog.editor.quantity' | translate }}</label>
+                    <input class="adm-field" type="number" min="0" step="1" inputmode="numeric" [id]="'adm-v' + v.key + '-qty'" [value]="v.quantity"
+                           [attr.aria-invalid]="submitted() && !!vErr(v.key).quantity" (input)="patchVariant(v.key, { quantity: $any($event.target).value })" />
+                    @if (submitted() && vErr(v.key).quantity) {
+                      <p class="adm-error">{{ 'adminCatalog.editor.wholeNumber' | translate }}</p>
+                    }
+                  </div>
+                  <div>
+                    <label class="adm-label" [for]="'adm-v' + v.key + '-low'">{{ 'adminCatalog.editor.lowStock' | translate }}</label>
+                    <input class="adm-field" type="number" min="0" step="1" inputmode="numeric" [id]="'adm-v' + v.key + '-low'" [value]="v.threshold"
+                           [attr.aria-invalid]="submitted() && !!vErr(v.key).threshold" [attr.aria-describedby]="'adm-v' + v.key + '-low-hint'"
+                           (input)="patchVariant(v.key, { threshold: $any($event.target).value })" />
+                    <p class="adm-hint" [id]="'adm-v' + v.key + '-low-hint'">{{ 'adminCatalog.editor.lowStockHint' | translate }}</p>
+                    @if (submitted() && vErr(v.key).threshold) {
+                      <p class="adm-error">{{ 'adminCatalog.editor.wholeNumber' | translate }}</p>
+                    }
+                  </div>
+                }
               </div>
 
               <div>
                 <p class="adm-label">{{ 'adminCatalog.editor.options' | translate }}</p>
-                <p class="adm-hint mb-2 mt-0">{{ 'adminCatalog.editor.optionsHint' | translate }}</p>
+                <p class="adm-hint mb-2 mt-0">
+                  {{ (stockUnit() === 'g' ? 'adminCatalog.editor.optionsHintG' : stockUnit() === 'ml' ? 'adminCatalog.editor.optionsHintMl' : 'adminCatalog.editor.optionsHint') | translate }}
+                </p>
                 <div class="grid gap-2">
                   @for (o of v.options; track o.key; let j = $index) {
                     <div class="flex flex-wrap items-center gap-2">
@@ -449,6 +562,7 @@ export class AdminProductEditorPage {
   private readonly catalog = inject(AdminCatalogService);
   private readonly translate = inject(TranslateService);
   private readonly router = inject(Router);
+  private readonly lang = inject(LanguageService);
   private readonly isBrowser = isPlatformBrowser(inject(PLATFORM_ID));
 
   protected readonly gstRates = GST_RATES;
@@ -475,6 +589,12 @@ export class AdminProductEditorPage {
   protected readonly isFeatured = signal(false);
   protected readonly isNewFlag = signal(false);
   protected readonly isOnSale = signal(false);
+  protected readonly stockUnit = signal<StockUnit>('piece');
+  protected readonly billingCode = signal('');
+  /** Loose pool in kg / litres as typed (stored as g / ml). */
+  protected readonly looseQty = signal('0');
+  protected readonly looseReserve = signal('0');
+  protected readonly looseLow = signal('1');
   protected readonly variants = signal<VariantDraft[]>([blankVariant()]);
   protected readonly photos = signal<PhotoDraft[]>([]);
 
@@ -498,6 +618,12 @@ export class AdminProductEditorPage {
   protected readonly planBlocksPhotos = computed(() => this.photos().length >= this.photoAllowance());
   protected readonly photosFull = computed(() => this.photos().length >= Math.min(MAX_IMAGES_PER_PRODUCT, this.photoAllowance()));
 
+  protected readonly isLoose = computed(() => this.stockUnit() !== 'piece');
+  protected readonly bigUnitKey = computed(() => (this.stockUnit() === 'ml' ? 'adminCatalog.unitNames.l' : 'adminCatalog.unitNames.kg'));
+  protected readonly smallUnitKey = computed(() => (this.stockUnit() === 'ml' ? 'adminCatalog.unitNames.ml' : 'adminCatalog.unitNames.g'));
+  private readonly poolBase = computed(() => kgToBase(this.looseQty()));
+  private readonly reserveBase = computed(() => kgToBase(this.looseReserve(), MAX_RESERVE));
+
   protected readonly errors = computed<EditorErrors>(() => {
     const e: EditorErrors = { variants: {}, any: false };
     if (!cleanLocalized(this.name())) e.name = true;
@@ -510,18 +636,37 @@ export class AdminProductEditorPage {
       else if (price !== null && cmp <= price) e.compareAt = 'notHigher';
     }
     if (this.hsn().trim() && !HSN_RE.test(this.hsn().trim())) e.hsn = true;
+    if (this.billingCode().trim() && !BILLING_CODE_RE.test(this.billingCode().trim())) e.billingCode = true;
+    const loose = this.isLoose();
+    if (loose) {
+      if (this.poolBase() === null) e.looseQty = true;
+      if (this.reserveBase() === null) e.looseReserve = true;
+      if (kgToBase(this.looseLow(), MAX_RESERVE) === null) e.looseLow = true;
+    }
     const vs = this.variants();
     if (!vs.length) e.variantCount = 'none';
     else if (vs.length > MAX_VARIANTS) e.variantCount = 'tooMany';
     const skuCount = new Map<string, number>();
-    for (const v of vs) skuCount.set(v.sku.toLowerCase(), (skuCount.get(v.sku.toLowerCase()) ?? 0) + 1);
+    const barcodeCount = new Map<string, number>();
+    for (const v of vs) {
+      skuCount.set(v.sku.toLowerCase(), (skuCount.get(v.sku.toLowerCase()) ?? 0) + 1);
+      const b = v.barcode.trim().toLowerCase();
+      if (b) barcodeCount.set(b, (barcodeCount.get(b) ?? 0) + 1);
+    }
     for (const v of vs) {
       const ve: VariantErrors = {};
       if (!SKU_RE.test(v.sku)) ve.sku = 'invalid';
       else if ((skuCount.get(v.sku.toLowerCase()) ?? 0) > 1) ve.sku = 'duplicate';
       if (v.price.trim() && rupeesToPaise(v.price) === null) ve.price = true;
-      if (!/^\d{1,7}$/.test(v.quantity.trim())) ve.quantity = true;
-      if (!/^\d{1,6}$/.test(v.threshold.trim())) ve.threshold = true;
+      const barcode = v.barcode.trim();
+      if (barcode && !BARCODE_RE.test(barcode)) ve.barcode = 'invalid';
+      else if (barcode && (barcodeCount.get(barcode.toLowerCase()) ?? 0) > 1) ve.barcode = 'duplicate';
+      if (loose) {
+        if (parsePackSize(v.packSize) === null) ve.packSize = true;
+      } else {
+        if (!/^\d{1,7}$/.test(v.quantity.trim())) ve.quantity = true;
+        if (!/^\d{1,6}$/.test(v.threshold.trim())) ve.threshold = true;
+      }
       const names = new Set<string>();
       for (const o of v.options) {
         const n = o.name.trim().toLowerCase();
@@ -532,7 +677,19 @@ export class AdminProductEditorPage {
       }
       if (Object.keys(ve).length) e.variants[v.key] = ve;
     }
-    e.any = !!(e.name || e.slug || e.price || e.compareAt || e.hsn || e.variantCount || Object.keys(e.variants).length);
+    e.any = !!(
+      e.name ||
+      e.slug ||
+      e.price ||
+      e.compareAt ||
+      e.hsn ||
+      e.billingCode ||
+      e.looseQty ||
+      e.looseReserve ||
+      e.looseLow ||
+      e.variantCount ||
+      Object.keys(e.variants).length
+    );
     return e;
   });
 
@@ -591,6 +748,11 @@ export class AdminProductEditorPage {
     this.isFeatured.set(p?.isFeatured ?? false);
     this.isNewFlag.set(p?.isNew ?? false);
     this.isOnSale.set(p?.isOnSale ?? false);
+    this.stockUnit.set(p?.stockUnit ?? 'piece');
+    this.billingCode.set(p?.billingCode ?? '');
+    this.looseQty.set(p?.loose ? baseToKg(p.loose.quantity) : '0');
+    this.looseReserve.set(p?.loose ? baseToKg(p.loose.reserve) : '0');
+    this.looseLow.set(p?.loose ? baseToKg(p.loose.lowStockThreshold) : '1');
     const vs = (p?.variants ?? []).map(
       (v): VariantDraft => ({
         key: nextKey(),
@@ -601,6 +763,8 @@ export class AdminProductEditorPage {
         isActive: v.isActive,
         quantity: String(v.quantity),
         threshold: String(v.lowStockThreshold),
+        barcode: v.barcode ?? '',
+        packSize: v.packSize ? String(v.packSize) : '',
       }),
     );
     this.variants.set(vs.length ? vs : [blankVariant()]);
@@ -617,6 +781,17 @@ export class AdminProductEditorPage {
   protected setSlug(v: string): void {
     this.slugTouched = true;
     this.slug.set(v.trim().toLowerCase());
+  }
+
+  // ── stock ─────────────────────────────────────────────────────────────────
+  protected setStockUnit(v: string): void {
+    this.stockUnit.set(v === 'g' || v === 'ml' ? v : 'piece');
+  }
+
+  /** "N packs available online" for a loose pack, from the stock typed above. */
+  protected packsFor(v: VariantDraft): { text: string } | null {
+    const n = packsAvailable(this.poolBase(), this.reserveBase(), parsePackSize(v.packSize));
+    return n === null ? null : { text: formatQty(n, this.lang.current()) };
   }
 
   // ── variants ──────────────────────────────────────────────────────────────
@@ -745,6 +920,7 @@ export class AdminProductEditorPage {
     }
     const id = this.isNew() ? null : (this.id() ?? null);
     const photos = this.photos().filter((p): p is PhotoDraft & { url: string } => !!p.url);
+    const loose = this.isLoose();
     const payload: Omit<SaveProductPayload, 'shop_id'> = {
       id,
       category_id: this.categoryId(),
@@ -759,14 +935,22 @@ export class AdminProductEditorPage {
       is_featured: this.isFeatured(),
       is_new: this.isNewFlag(),
       is_on_sale: this.isOnSale(),
+      stock_unit: this.stockUnit(),
+      billing_code: this.billingCode().trim() || null,
+      loose: loose
+        ? { quantity: this.poolBase()!, reserve: this.reserveBase()!, low_stock_threshold: kgToBase(this.looseLow(), MAX_RESERVE)! }
+        : null,
       variants: this.variants().map((v) => ({
         id: v.id,
         sku: v.sku,
+        barcode: v.barcode.trim() || null,
         options: Object.fromEntries(v.options.filter((o) => o.name.trim() && o.value.trim()).map((o) => [o.name.trim(), o.value.trim()])),
         price: v.price.trim() ? rupeesToPaise(v.price) : null,
         is_active: v.isActive,
-        quantity: Number(v.quantity.trim()),
-        low_stock_threshold: Number(v.threshold.trim()),
+        // Loose packs: stock comes from the pool (the database ignores these two).
+        quantity: loose ? 0 : Number(v.quantity.trim()),
+        low_stock_threshold: loose ? 0 : Number(v.threshold.trim()),
+        pack_size: loose ? parsePackSize(v.packSize) : null,
       })),
       images: photos.map((p) => ({ url: p.url, alt: p.altEn.trim() ? ({ ...(p.alt ?? {}), en: p.altEn.trim() } as LocalizedText) : null })),
     };
@@ -813,11 +997,16 @@ export class AdminProductEditorPage {
     await removeShopImages(await this.ctx.db(), shopId, urls).catch(() => undefined);
   }
 
-  private saveErrorText(code: string, sku?: string): string {
+  private saveErrorText(code: string, taken?: string): string {
     if (code === 'SKU_TAKEN') {
-      return sku ? this.translate.instant('adminCatalog.errors.SKU_TAKEN', { sku }) : this.translate.instant('adminCatalog.errors.SKU_TAKEN_ANY');
+      return taken ? this.translate.instant('adminCatalog.errors.SKU_TAKEN', { sku: taken }) : this.translate.instant('adminCatalog.errors.SKU_TAKEN_ANY');
     }
-    if (code === 'SLUG_TAKEN' || code === 'NO_VARIANTS') return this.translate.instant('adminCatalog.errors.' + code);
+    if (code === 'BARCODE_TAKEN') {
+      return taken
+        ? this.translate.instant('adminCatalog.errors.BARCODE_TAKEN', { code: taken })
+        : this.translate.instant('adminCatalog.errors.BARCODE_TAKEN_ANY');
+    }
+    if (['SLUG_TAKEN', 'NO_VARIANTS', 'BILLING_CODE_TAKEN', 'PACK_SIZE_REQUIRED'].includes(code)) return this.translate.instant('adminCatalog.errors.' + code);
     return this.translate.instant('admin.errors.' + code);
   }
 }

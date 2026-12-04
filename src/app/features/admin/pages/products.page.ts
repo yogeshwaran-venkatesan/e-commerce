@@ -8,13 +8,14 @@ import { LocalizePipe } from '../../../shared/pipes/localize.pipe';
 import { MoneyPipe } from '../../../shared/pipes/money.pipe';
 import { AdminCatalogService, PRODUCTS_PAGE_SIZE, type AdminCategory, type AdminProductRow } from '../data/admin-catalog';
 import { AdminContext } from '../data/admin-context';
+import { formatQty, stockAmount } from '../data/admin-stock';
 import { AdminPageHeader, PlanLimitNotice } from '../ui/admin-ui';
 
 type StatusFilter = 'all' | 'active' | 'hidden';
 
 /**
  * /admin/products — search, filter by category and visibility, 20 per page. Each row shows the
- * first photo, name, price, total stock (low-stock badge), an active toggle, edit and delete.
+ * first photo, name, price, stock (pieces: total of the variants; loose: the pool in kg / L) with a low-stock badge, an active toggle, edit and delete.
  * "Add product" is disabled (with the plan notice explaining why) when the plan is full.
  */
 @Component({
@@ -115,8 +116,13 @@ type StatusFilter = 'all' | 'active' | 'hidden';
                 </td>
                 <td class="text-right tabular-nums">{{ p.price | money }}</td>
                 <td class="text-right tabular-nums">
-                  <span class="block">{{ p.stock }}</span>
-                  @if (p.stock === 0) {
+                  @if (p.stockUnit === 'piece') {
+                    <span class="block">{{ p.stock }}</span>
+                  } @else {
+                    @let amt = amount(p);
+                    <span class="block whitespace-nowrap">{{ 'adminCatalog.units.' + amt.key | translate: { n: amt.text } }}</span>
+                  }
+                  @if (p.outOfStock) {
                     <span class="adm-badge adm-badge-danger">{{ 'adminCatalog.products.outOfStock' | translate }}</span>
                   } @else if (p.lowStock) {
                     <span class="adm-badge adm-badge-warning">{{ 'adminCatalog.products.lowStock' | translate }}</span>
@@ -240,6 +246,12 @@ export class AdminProductsPage {
   protected goTo(page: number): void {
     this.page.set(Math.max(0, page));
     void this.load();
+  }
+
+  /** Loose stock as "12.5 kg" / "750 ml" parts for the units.* text. */
+  protected amount(p: AdminProductRow): { key: string; text: string } {
+    const a = stockAmount(p.stock, p.stockUnit);
+    return { key: a.key, text: formatQty(a.value, this.language.current()) };
   }
 
   protected categoryName(id: string | null): string {

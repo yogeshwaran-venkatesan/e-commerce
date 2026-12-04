@@ -75,7 +75,7 @@ export class AdminContext {
   /** Maps a PostgREST/RPC error to a stable code the pages translate (admin.errors.<CODE>). */
   static errorCode(error: { message?: string; code?: string } | null | undefined): string {
     const m = error?.message ?? '';
-    const known = /(PLAN_LIMIT_PRODUCTS|PLAN_LIMIT_PHOTOS|SLUG_TAKEN|SKU_TAKEN|NO_VARIANTS|INVALID_INPUT|NOT_INVOICEABLE|NOT_REFUNDABLE)/.exec(m);
+    const known = /(PLAN_LIMIT_PRODUCTS|PLAN_LIMIT_PHOTOS|SLUG_TAKEN|BARCODE_TAKEN|BILLING_CODE_TAKEN|PACK_SIZE_REQUIRED|SKU_TAKEN|NO_VARIANTS|INVALID_INPUT|NOT_INVOICEABLE|NOT_REFUNDABLE)/.exec(m);
     if (known) return known[1];
     if (error?.code === '42501' || /permission|row-level|not allowed/i.test(m)) return 'FORBIDDEN';
     if (error?.code === '23505') return 'DUPLICATE';

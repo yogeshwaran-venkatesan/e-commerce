@@ -492,7 +492,8 @@
     // Admin panel (Batch 4): the functions check the caller's token and owner role themselves.
     "admin-settings": { "verify_jwt": false },
     "admin-staff": { "verify_jwt": false },
-    "admin-refund": { "verify_jwt": false }
+    "admin-refund": { "verify_jwt": false },
+    "stock-sync": { "verify_jwt": false }
   },
 
   "analytics": {
