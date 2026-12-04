@@ -95,6 +95,7 @@ export interface OrderRow {
   payment_method?: 'cod' | 'razorpay';
   delivery_slot?: { date: string; start: string; end: string } | null;
   order_items?: Array<{
+    id?: string;
     product_id: string | null;
     variant_id: string | null;
     name: LocalizedText;
@@ -242,6 +243,7 @@ export function toOrderSummary(row: OrderRow): OrderSummary {
 
 export function toOrder(row: OrderRow): Order {
   const items: OrderItem[] = (row.order_items ?? []).map((i) => ({
+    ...(i.id ? { id: i.id } : {}),
     productId: i.product_id,
     variantId: i.variant_id,
     name: i.name,

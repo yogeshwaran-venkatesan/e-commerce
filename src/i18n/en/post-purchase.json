@@ -1,0 +1,88 @@
+{
+  "cancel": {
+    "title": "Cancel this order",
+    "help": "You can cancel until the order is shipped.",
+    "button": "Cancel order",
+    "confirmTitle": "Cancel order {{number}}?",
+    "reason": "Reason (optional)",
+    "reasonHint": "Up to 300 characters.",
+    "confirm": "Yes, cancel the order",
+    "keep": "Keep the order",
+    "cancelling": "Cancelling…",
+    "done": "Your order has been cancelled.",
+    "doneRefund": "Your order has been cancelled. Your refund will be processed by the shop."
+  },
+  "returns": {
+    "title": "Returns",
+    "help": "You can ask to return items within {{days}} days of delivery.",
+    "until": "Return window open until {{date}}.",
+    "closed": "The return window for this order closed on {{date}}.",
+    "start": "Return items",
+    "formTitle": "Which items do you want to return?",
+    "quantityFor": "Quantity to return of {{name}}",
+    "bought": "Bought {{count}}",
+    "noneLeft": "Already returned",
+    "reason": "Reason",
+    "reasons": {
+      "damaged": "Arrived damaged",
+      "wrong_item": "Wrong item sent",
+      "not_as_described": "Not as described",
+      "quality": "Quality problem",
+      "other": "Other"
+    },
+    "note": "Tell the shop more (optional)",
+    "noteHint": "Up to 1000 characters.",
+    "pickItems": "Choose at least one item to return.",
+    "submit": "Send return request",
+    "sending": "Sending…",
+    "cancel": "Cancel",
+    "sent": "Return request sent. The shop will get back to you.",
+    "yourRequests": "Your return requests",
+    "requestedOn": "Requested on {{date}}",
+    "refund": "Refund: {{amount}}",
+    "shopNote": "Note from the shop",
+    "yourNote": "Your note",
+    "loadError": "We couldn't load your return requests.",
+    "statuses": {
+      "requested": "Requested",
+      "approved": "Approved",
+      "rejected": "Not accepted",
+      "received": "Items received",
+      "refunded": "Refunded"
+    }
+  },
+  "errors": {
+    "INVALID_INPUT": "Please check what you entered and try again.",
+    "UNAUTHORIZED": "Please sign in again and try once more.",
+    "NOT_FOUND": "We couldn't find this order.",
+    "NOT_CANCELLABLE": "This order can no longer be cancelled. It may already be on its way.",
+    "RETURNS_NOT_ACCEPTED": "This shop does not accept returns.",
+    "NOT_DELIVERED": "You can ask for a return once the order is delivered.",
+    "RETURN_WINDOW_CLOSED": "The return window for this order has closed.",
+    "RETURN_ALREADY_OPEN": "You already have an open return request for this order.",
+    "RATE_LIMITED": "Too many attempts. Please wait a few minutes and try again.",
+    "NETWORK": "We couldn't reach the shop. Check your connection and try again.",
+    "UNKNOWN": "Something went wrong. Please try again."
+  },
+  "stockAlert": {
+    "notifyMe": "Notify me",
+    "notifyMeLabel": "Notify me when {{name}} is back in stock",
+    "set": "We'll tell you on WhatsApp/e-mail when it's back.",
+    "cancelAlert": "Cancel alert",
+    "cancelled": "Alert cancelled.",
+    "guest": "Want to know when it's back?",
+    "signIn": "Sign in to get an alert",
+    "failed": "We couldn't set the alert. Please try again.",
+    "notAllowed": "We couldn't set the alert for this item."
+  },
+  "pages": {
+    "notFoundTitle": "Page not found",
+    "notFoundBody": "This page doesn't exist or isn't available yet.",
+    "backHome": "Back to the shop",
+    "loadError": "We couldn't load this page.",
+    "retry": "Try again",
+    "updated": "Last updated {{date}}",
+    "footerNav": "Shop policies",
+    "agree": "By placing this order you agree to the shop’s policies:"
+  }
+}

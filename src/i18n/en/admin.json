@@ -18,7 +18,9 @@
     "banners": "Banners",
     "staff": "Staff",
     "settings": "Settings",
-    "stock": "Stock sync"
+    "stock": "Stock sync",
+    "returns": "Returns",
+    "pages": "Policy pages"
   },
   "roles": {
     "owner": "Owner",

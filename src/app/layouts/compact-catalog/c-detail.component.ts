@@ -17,8 +17,11 @@ import { MoneyPipe, formatMoney } from '../../shared/pipes/money.pipe';
 import { BaseErrorComponent } from '../base/base-states.component';
 import { ProductNotFoundComponent } from '../shared/product-not-found.component';
 import { WishlistButtonComponent } from '../shared/wishlist-button.component';
+import { ShareButtonComponent } from '../shared/share-button.component';
+import { ProductReviewsComponent } from '../shared/product-reviews.component';
 import { CPincodeCheckComponent } from './c-pincode-check.component';
 import { CProductCardComponent } from './c-product-card.component';
+import { StockAlertComponent } from '../shared/stock-alert.component';
 
 const PHONE = /^(?:\+?91)?[6-9]\d{9}$/;
 
@@ -36,6 +39,7 @@ const PHONE = /^(?:\+?91)?[6-9]\d{9}$/;
 @Component({
   selector: 'app-c-detail',
   imports: [
+    StockAlertComponent,
     RouterLink,
     TranslatePipe,
     LocalizePipe,
@@ -45,6 +49,8 @@ const PHONE = /^(?:\+?91)?[6-9]\d{9}$/;
     BaseErrorComponent,
     ProductNotFoundComponent,
     WishlistButtonComponent,
+    ShareButtonComponent,
+    ProductReviewsComponent,
     CPincodeCheckComponent,
     CProductCardComponent,
     LucideChevronRight,
@@ -165,7 +171,21 @@ const PHONE = /^(?:\+?91)?[6-9]\d{9}$/;
                           [size]="18"
                           buttonClass="grid size-10 shrink-0 place-items-center rounded-btn border border-primary-contrast/30 text-primary-contrast transition-colors hover:border-primary-contrast hover:bg-primary-contrast/10"
                         />
+                        <app-share-button
+                          class="print:hidden"
+                          [name]="p.name | localize"
+                          [path]="'/products/' + p.slug"
+                          buttonClass="grid size-10 shrink-0 place-items-center rounded-btn border border-primary-contrast/30 text-primary-contrast transition-colors hover:border-primary-contrast hover:bg-primary-contrast/10"
+                        />
                       </div>
+                      <app-stock-alert
+                        class="mt-3 print:hidden"
+                        tone="inverse"
+                        [variant]="buy.variant()"
+                        [productSlug]="p.slug"
+                        [productName]="p.name | localize"
+                        buttonClass="inline-flex h-10 items-center justify-center gap-2 rounded-btn bg-accent px-5 text-sm font-semibold text-accent-contrast transition-opacity hover:opacity-90 disabled:opacity-50"
+                      />
                       @if (buy.inCart() > 0) {
                         <p class="mt-2 text-xs text-primary-contrast/70 print:hidden">
                           {{ 'skinC.inCart' | translate: { count: buy.inCart() } }} ·
@@ -248,6 +268,10 @@ const PHONE = /^(?:\+?91)?[6-9]\d{9}$/;
               </div>
             </div>
           </section>
+
+          <div class="mx-auto max-w-7xl px-3 sm:px-5 print:hidden">
+            <app-product-reviews [product]="p" sectionClass="mt-6 rounded-card border border-line bg-surface p-4 sm:p-5" headingClass="font-heading text-lg font-bold text-ink" />
+          </div>
 
           @if (catalog.related().length) {
             <section class="mx-auto max-w-7xl px-3 py-8 sm:px-5 print:hidden">

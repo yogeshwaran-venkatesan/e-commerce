@@ -361,3 +361,42 @@ export class ShippingSection extends SettingsSection {
     }
   }
 }
+
+/** Return window: days after delivery a customer may ask for a return (0 = no returns). */
+@Component({
+  selector: 'adm-settings-returns',
+  imports: [TranslatePipe, SettingsCard, SettingsInput],
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  template: `
+    <form novalidate (submit)="submit($event)">
+      <adm-settings-card
+        [heading]="'adminPost.settings.title' | translate"
+        [description]="'adminPost.settings.description' | translate"
+        [saving]="saving()"
+        [result]="result()"
+      >
+        <adm-input
+          [label]="'adminPost.settings.days' | translate"
+          [(value)]="days"
+          inputmode="numeric"
+          [maxlength]="2"
+          [ltr]="true"
+          [hint]="'adminPost.settings.hint' | translate"
+          [error]="issue('returns') ? ('adminPost.settings.invalid' | translate) : ''"
+        />
+      </adm-settings-card>
+    </form>
+  `,
+})
+export class ReturnsSection extends SettingsSection {
+  private readonly cfg = this.store.config() as ShopConfig;
+  protected readonly days = signal(String(this.cfg.returns?.windowDays ?? 0));
+
+  protected validate(): string[] {
+    return parseWhole(this.days(), 0, 90) === null ? ['returns.windowDays'] : [];
+  }
+
+  protected patch(): SettingsPatch {
+    return { returns: { windowDays: parseWhole(this.days(), 0, 90)! } };
+  }
+}

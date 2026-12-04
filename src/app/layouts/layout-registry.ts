@@ -31,6 +31,11 @@ export interface LayoutSkin {
    * the wishlist so they look like the rest of the shop. Falls back to the base card.
    */
   card?: Type<unknown>;
+  /**
+   * The home page opens with a hero: the shell then shows the shop's `strip` banners as a
+   * thin promo bar above the header on home (when there are any).
+   */
+  heroHome?: boolean;
 }
 
 export type SkinLoader = () => Promise<LayoutSkin>;

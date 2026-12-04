@@ -190,6 +190,18 @@ export class CatalogStore {
     }
   }
 
+  /** Reloads the published reviews of the shown product (after the shopper writes/edits one). */
+  async refreshReviews(): Promise<void> {
+    const product = this.product();
+    if (!product) return;
+    try {
+      const reviews = await this.catalog.getReviews(product.id);
+      if (this.product()?.id === product.id) this.reviews.set(reviews);
+    } catch (err) {
+      this.report('reviews', err);
+    }
+  }
+
   /** Synchronous hydration of the product page from SSR data. */
   private restoreProduct(slug: string): boolean {
     const p = this.cache.take<Product | null>(`product:${slug}`);

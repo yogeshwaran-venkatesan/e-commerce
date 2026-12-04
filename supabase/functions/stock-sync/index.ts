@@ -16,7 +16,7 @@
  * Full guide for integrators: docs/STOCK_SYNC_API.md
  */
 import { clientIp, json, withCors } from '../_shared/http.ts';
-import { adminRole, allowRequest, callerFromRequest, serviceClient, shopOrigins } from '../_shared/db.ts';
+import { adminRole, allowRequest, callerFromRequest, dispatchStockAlerts, serviceClient, shopOrigins } from '../_shared/db.ts';
 import {
   MAX_ACTIVE_KEYS,
   MAX_SYNC_BODY_BYTES,
@@ -70,6 +70,8 @@ async function runCounts(
     if (/INVALID_INPUT/.test(error.message)) return json(400, { error: 'INVALID_INPUT' });
     throw error;
   }
+  // Stock may be back: tell customers waiting for it.
+  if (!dryRun) await dispatchStockAlerts(admin, shopId);
   return json(200, { result: data });
 }
 
@@ -132,7 +134,7 @@ async function handleAdmin(req: Request): Promise<Response> {
     return json(200, { key, id: data.id, keyPrefix: keyPrefix(key) });
   }
 
-  // revokeKey
+  if (v.action !== 'revokeKey') return json(400, { error: 'INVALID_INPUT' });
   const { data, error } = await admin
     .from('stock_sync_keys')
     .update({ revoked_at: new Date().toISOString() })

@@ -1,5 +1,6 @@
 import { Routes } from '@angular/router';
 import { authGuard, checkoutGuard, guestOnlyGuard } from './core/auth/guards';
+import { wishlistEnabledGuard } from './core/stores/feature-guards';
 
 /**
  * Storefront routes render inside the StorefrontShell, which draws the active
@@ -23,7 +24,16 @@ export const routes: Routes = [
       },
       {
         path: 'wishlist',
+        canActivate: [wishlistEnabledGuard],
         loadComponent: () => import('./features/storefront/pages/wishlist.page').then((m) => m.WishlistPage),
+      },
+      {
+        path: 'offers',
+        loadComponent: () => import('./features/storefront/pages/offers.page').then((m) => m.OffersPage),
+      },
+      {
+        path: 'pages/:slug',
+        loadComponent: () => import('./features/storefront/pages/policy.page').then((m) => m.PolicyPage),
       },
       {
         path: 'products/:slug',

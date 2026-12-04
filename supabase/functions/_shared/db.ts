@@ -5,7 +5,7 @@
  */
 import { createClient, type SupabaseClient } from 'npm:@supabase/supabase-js@2';
 import type { CouponRecord, ShopRecord, VariantRecord } from './checkout.ts';
-import { asLang, buildOutbox, dispatchRow, sendResendEmail, type NotifyEvent, type NotifyOrder, type NotifyShop, type SendOutcome } from './notify.ts';
+import { asLang, backInStockParams, buildOutbox, dispatchRow, renderBackInStock, sendResendEmail, type NotifyEvent, type NotifyOrder, type NotifyShop, type SendOutcome } from './notify.ts';
 import type { CheckoutAddress } from './checkout-rules.ts';
 import { isPublicKeyToken } from './http.ts';
 import { parseOrderTemplates, parseWhatsappSettings, sendWhatsappTemplate } from './whatsapp.ts';
@@ -185,7 +185,7 @@ function formatAddress(a: Record<string, string> | null): string {
  * Writes the outbox rows for an order event and sends them. Never throws: a
  * notification problem must not fail checkout or a status change.
  */
-export async function notifyOrder(admin: SupabaseClient, shopId: string, orderId: string, event: NotifyEvent): Promise<void> {
+export async function notifyOrder(admin: SupabaseClient, shopId: string, orderId: string, event: NotifyEvent, returnStatus?: string): Promise<void> {
   try {
     const [{ data: order, error: oe }, { data: shopRow, error: se }] = await Promise.all([
       admin
@@ -224,7 +224,7 @@ export async function notifyOrder(admin: SupabaseClient, shopId: string, orderId
       defaultLanguage,
     };
 
-    const rows = buildOutbox(event, notifyOrder, shop);
+    const rows = buildOutbox(event, notifyOrder, shop, returnStatus);
     if (!rows.length) return;
     const { data: inserted, error: ie } = await admin
       .from('notifications')
@@ -271,5 +271,92 @@ export async function notifyOrder(admin: SupabaseClient, shopId: string, orderId
     );
   } catch (e) {
     console.error('notifyOrder failed:', (e as Error).message);
+  }
+}
+
+/** The shop's public address: its primary domain, else PUBLIC_SITE_URL?shop=<slug>, else null. */
+export async function shopPublicUrl(admin: SupabaseClient, shopId: string, slug: string): Promise<string | null> {
+  const { data } = await admin.from('shop_domains').select('domain, is_primary').eq('shop_id', shopId).order('is_primary', { ascending: false }).limit(1);
+  const domain = (data?.[0] as { domain?: string } | undefined)?.domain;
+  if (domain) return `https://${domain}`;
+  const site = (Deno.env.get('PUBLIC_SITE_URL') ?? '').replace(/\/+$/, '');
+  return /^https:\/\/[a-z0-9.-]+(:\d+)?$/i.test(site) ? `${site}/?shop=${encodeURIComponent(slug)}` : null;
+}
+
+/**
+ * Sends "back in stock" messages for this shop's due alerts (email + WhatsApp template `backInStock`)
+ * and marks them notified, whatever the outcome (one message per subscription). Must not throw.
+ */
+export async function dispatchStockAlerts(admin: SupabaseClient, shopId: string): Promise<number> {
+  try {
+    const { data: due, error } = await admin.rpc('due_stock_alerts', { p_shop_id: shopId, p_limit: 200 });
+    if (error) throw error;
+    const alerts = (due ?? []) as { id: string; product_name: Record<string, string>; product_slug: string; options: Record<string, string>; customer_name: string | null; email: string | null; phone: string | null }[];
+    if (!alerts.length) return 0;
+    const { data: shopRow, error: se } = await admin.from('shops').select('slug, config').eq('id', shopId).maybeSingle();
+    if (se || !shopRow) throw se ?? new Error('shop missing');
+    const cfg = shopRow.config ?? {};
+    const lang = asLang(cfg.i18n?.defaultLanguage);
+    const shopName = cfg.name?.[lang] ?? cfg.name?.en ?? shopRow.slug;
+    const base = await shopPublicUrl(admin, shopId, shopRow.slug);
+    const secrets = await getShopSecrets(admin, shopId);
+    const wa = parseWhatsappSettings(secrets.whatsapp);
+    const tpl = parseOrderTemplates(secrets.whatsapp).backInStock;
+    const allowLog = Deno.env.get('ALLOW_LOG_OTP_PROVIDER') === 'true';
+    const emailCfg = { apiKey: Deno.env.get('RESEND_API_KEY') ?? null, from: Deno.env.get('NOTIFY_FROM_EMAIL') ?? null };
+
+    // Mark first, so a slow or failing provider never sends the same alert twice.
+    const { error: me } = await admin.from('stock_alerts').update({ notified_at: new Date().toISOString() }).in('id', alerts.map((a) => a.id)).is('notified_at', null);
+    if (me) throw me;
+
+    for (const a of alerts) {
+      const opts = Object.values(a.options ?? {}).filter((v) => typeof v === 'string' && v).join(' / ');
+      const product = (a.product_name?.[lang] ?? a.product_name?.en ?? '') + (opts ? ` (${opts})` : '');
+      let url: string | null = null;
+      if (base) {
+        const u = new URL(base);
+        u.pathname = `/products/${encodeURIComponent(a.product_slug)}`;
+        url = u.toString();
+      }
+      const m = { lang, customerName: a.customer_name ?? '', product, shopName, url };
+      const rows: { channel: 'email' | 'whatsapp'; recipient: string }[] = [];
+      if (a.email && /^[^\s@]{1,64}@[^\s@]{1,190}\.[^\s@]{2,}$/.test(a.email)) rows.push({ channel: 'email', recipient: a.email });
+      if (a.phone && /^\+[1-9][0-9]{7,14}$/.test(a.phone)) rows.push({ channel: 'whatsapp', recipient: a.phone });
+      for (const r of rows) {
+        let outcome: SendOutcome;
+        try {
+          if (r.channel === 'email') outcome = await sendResendEmail(emailCfg, r.recipient, renderBackInStock(m), cfg.contact?.email ?? null);
+          else if (!wa) outcome = { status: 'skipped', reason: 'whatsapp not configured' };
+          else if (wa.provider !== 'log' && !tpl) outcome = { status: 'skipped', reason: 'no backInStock template' };
+          else {
+            await sendWhatsappTemplate(wa, r.recipient, { name: tpl?.name ?? 'backInStock', language: tpl?.languages[lang] ?? tpl?.languages.en ?? 'en' }, backInStockParams(m), {
+              fetch,
+              allowLogProvider: allowLog,
+              log: (msg) => console.log(msg),
+            });
+            outcome = { status: 'sent' };
+          }
+        } catch (e) {
+          outcome = { status: 'failed', error: ((e as Error).message ?? 'send failed').slice(0, 300) };
+        }
+        await admin.from('notifications').insert({
+          shop_id: shopId,
+          order_id: null,
+          event: 'back_in_stock',
+          channel: r.channel,
+          audience: 'customer',
+          recipient: r.recipient,
+          payload: { event: 'back_in_stock', lang, product, alertId: a.id },
+          status: outcome.status,
+          attempts: 1,
+          last_error: outcome.status === 'failed' ? outcome.error : outcome.status === 'skipped' ? outcome.reason : null,
+          sent_at: outcome.status === 'sent' ? new Date().toISOString() : null,
+        });
+      }
+    }
+    return alerts.length;
+  } catch (e) {
+    console.error('dispatchStockAlerts failed:', (e as Error).message);
+    return 0;
   }
 }

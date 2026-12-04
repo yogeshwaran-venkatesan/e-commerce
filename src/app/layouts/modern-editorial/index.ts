@@ -21,5 +21,6 @@ export const bSkin: LayoutSkin = {
   list: BListComponent,
   detail: BDetailComponent,
   listPageSize: 24,
+  heroHome: true,
   card: BProductCardComponent,
 };

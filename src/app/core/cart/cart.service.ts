@@ -96,6 +96,12 @@ export class CartService {
     await this.commit(addToLines(this._lines(), variantId, quantity, max));
   }
 
+  /** Adds several lines in one write (Buy again). Each is capped at stock and 99, like add(). */
+  async addMany(lines: readonly CartLine[]): Promise<void> {
+    if (!lines.length) return;
+    await this.commit(lines.reduce((acc, l) => addToLines(acc, l.variantId, l.quantity, this.stockFor(l.variantId)), this._lines()));
+  }
+
   async setQuantity(variantId: string, quantity: number): Promise<void> {
     await this.commit(setLineQuantity(this._lines(), variantId, quantity, this.stockFor(variantId)));
   }

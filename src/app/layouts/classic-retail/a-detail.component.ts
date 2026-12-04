@@ -1,4 +1,5 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
+import { ActivatedRoute } from '@angular/router';
 import { DatePipe } from '@angular/common';
 import { RouterLink } from '@angular/router';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
@@ -17,7 +18,10 @@ import { MoneyPipe } from '../../shared/pipes/money.pipe';
 import { BaseErrorComponent } from '../base/base-states.component';
 import { ProductNotFoundComponent } from '../shared/product-not-found.component';
 import { WishlistButtonComponent } from '../shared/wishlist-button.component';
+import { ShareButtonComponent } from '../shared/share-button.component';
+import { ReviewComposerComponent } from '../shared/review-composer.component';
 import { AProductCardComponent } from './a-product-card.component';
+import { StockAlertComponent } from '../shared/stock-alert.component';
 
 type ATab = 'description' | 'specs' | 'reviews';
 
@@ -31,6 +35,7 @@ type ATab = 'description' | 'specs' | 'reviews';
 @Component({
   selector: 'app-a-detail',
   imports: [
+    StockAlertComponent,
     RouterLink,
     DatePipe,
     TranslatePipe,
@@ -43,6 +48,8 @@ type ATab = 'description' | 'specs' | 'reviews';
     BaseErrorComponent,
     ProductNotFoundComponent,
     WishlistButtonComponent,
+    ShareButtonComponent,
+    ReviewComposerComponent,
     LucideChevronRight,
     LucideShoppingCart,
     LucideCheck,
@@ -160,7 +167,15 @@ type ATab = 'description' | 'specs' | 'reviews';
                     [size]="20"
                     buttonClass="grid size-11 place-items-center rounded-btn border border-line bg-surface text-ink transition-colors hover:border-primary"
                   />
+                  <app-share-button [name]="p.name | localize" [path]="'/products/' + p.slug" />
                 </div>
+                <app-stock-alert
+                  class="mt-3"
+                  [variant]="buy.variant()"
+                  [productSlug]="p.slug"
+                  [productName]="p.name | localize"
+                  buttonClass="inline-flex h-11 items-center justify-center gap-2 rounded-btn border-2 border-primary bg-surface px-6 text-sm font-semibold text-primary transition-colors hover:bg-primary hover:text-primary-contrast disabled:opacity-50"
+                />
                 @if (buy.inCart() > 0) {
                   <p class="mt-2 text-sm text-muted" aria-live="polite">
                     {{ 'storefront.product.inCartCount' | translate: { count: buy.inCart() } }} ·
@@ -280,6 +295,7 @@ type ATab = 'description' | 'specs' | 'reviews';
                     } @else {
                       <p class="text-sm text-muted">{{ 'storefront.product.noReviews' | translate }}</p>
                     }
+                    <app-review-composer class="mt-5 border-t border-line pt-5" [productId]="p.id" [productSlug]="p.slug" />
                   }
                 }
               </div>
@@ -319,7 +335,8 @@ export class ADetailComponent {
   private readonly language = inject(LanguageService);
   private readonly translate = inject(TranslateService);
 
-  protected readonly tab = signal<ATab>('description');
+  // Arriving from "Review" on an order (#write-review) opens the Reviews tab.
+  protected readonly tab = signal<ATab>(inject(ActivatedRoute).snapshot.fragment === 'write-review' && this.buy.reviewsOn() ? 'reviews' : 'description');
   protected readonly tabs = computed<ATab[]>(() => (this.buy.reviewsOn() ? ['description', 'specs', 'reviews'] : ['description', 'specs']));
   protected readonly features = computed(() => toFeatureList(this.language.text(this.buy.product()?.description ?? undefined)));
 

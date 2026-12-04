@@ -45,6 +45,8 @@ export interface OrderSummary {
 }
 
 export interface OrderItem {
+  /** order_items.id (signed-in customers' own orders; used for return requests). */
+  id?: string;
   productId: string | null;
   variantId: string | null;
   name: LocalizedText;

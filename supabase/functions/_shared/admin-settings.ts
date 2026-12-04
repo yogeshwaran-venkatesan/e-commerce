@@ -18,6 +18,7 @@ export const OWNER_SECTIONS = [
   'i18n',
   'seo',
   'business',
+  'returns',
 ] as const;
 export type OwnerSection = (typeof OWNER_SECTIONS)[number];
 

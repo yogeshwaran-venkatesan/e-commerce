@@ -13,6 +13,7 @@ import type { Page } from '../../core/models/catalog';
 import type { OrderSummary } from '../../core/models/commerce';
 import { CatalogStore } from '../../core/stores/catalog.store';
 import { MoneyPipe } from '../../shared/pipes/money.pipe';
+import { BuyAgainComponent } from '../../layouts/shared/buy-again.component';
 
 type Tab = 'orders' | 'addresses' | 'profile';
 
@@ -23,7 +24,7 @@ type Tab = 'orders' | 'addresses' | 'profile';
  */
 @Component({
   selector: 'app-account-page',
-  imports: [RouterLink, DatePipe, TranslatePipe, MoneyPipe, LucideChevronRight, LucideLayoutDashboard, LucideLoaderCircle, LucideLogOut, LucideMapPin, LucidePackage, LucideTrash2, LucideUserRound],
+  imports: [RouterLink, DatePipe, TranslatePipe, MoneyPipe, BuyAgainComponent, LucideChevronRight, LucideLayoutDashboard, LucideLoaderCircle, LucideLogOut, LucideMapPin, LucidePackage, LucideTrash2, LucideUserRound],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styles: `
     .field {
@@ -121,6 +122,15 @@ type Tab = 'orders' | 'addresses' | 'profile';
                       </span>
                       <svg lucideChevronRight [size]="18" class="text-muted"></svg>
                     </a>
+                    @if (o.status !== 'pending_payment') {
+                      <app-buy-again
+                        class="mt-1.5 pl-4"
+                        [orderId]="o.id"
+                        label="engage.reorder.buyAgainNamed"
+                        [labelParams]="{ number: o.orderNumber }"
+                        buttonClass="inline-flex h-9 items-center gap-1.5 rounded-btn px-2 text-xs font-semibold text-primary hover:bg-primary/5 disabled:opacity-60"
+                      />
+                    }
                   </li>
                 }
               </ul>

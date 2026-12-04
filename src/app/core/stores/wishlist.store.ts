@@ -1,8 +1,10 @@
-import { Injectable, PLATFORM_ID, afterNextRender, computed, inject, signal } from '@angular/core';
+import { Injectable, Injector, PLATFORM_ID, afterNextRender, computed, effect, inject, signal, untracked } from '@angular/core';
 import { isPlatformBrowser } from '@angular/common';
+import { AuthService } from '../auth/auth.service';
 import { ShopConfigService } from '../config/shop-config.service';
 import type { ProductSummary } from '../models/catalog';
 import { CatalogService } from '../data/catalog.service';
+import { WishlistService } from '../data/wishlist.service';
 
 /** Most products one wishlist keeps (oldest are dropped first). */
 export const MAX_WISHLIST = 60;
@@ -17,16 +19,35 @@ export function cleanWishlist(value: unknown): string[] {
 }
 
 /**
- * Headless wishlist ("saved for later") shared by every skin. Stored per shop in
- * localStorage (`angadi-wishlist:<shop>`), so it works without an account; Batch 3 syncs
- * it to the customer's account after login. Never rendered on the server (always empty there).
+ * Sign-in merge (pure, tested): this device's saved items come first (they are the most
+ * recent intent), then the account's. `upload` = local items the account does not have yet.
+ */
+export function mergeWishlists(local: readonly string[], account: readonly string[]): { merged: string[]; upload: string[] } {
+  const merged = cleanWishlist([...local, ...account]);
+  const have = new Set(account);
+  return { merged, upload: merged.filter((s) => !have.has(s)) };
+}
+
+/**
+ * Headless wishlist ("saved for later") shared by every skin.
+ *  - Guests: localStorage per shop (`angadi-wishlist:<shop>`).
+ *  - Signed-in customers: the `wishlists` table (WishlistService). At sign-in this device's
+ *    items are merged into the account and the local copy is cleared (so a shared device
+ *    does not keep them after sign-out).
+ * Respects `features.wishlist`: when off, `enabled()` is false and skins hide hearts, badges
+ * and links (the /wishlist route redirects home). Never rendered on the server (always empty).
  */
 @Injectable({ providedIn: 'root' })
 export class WishlistStore {
   private readonly shop = inject(ShopConfigService);
   private readonly catalog = inject(CatalogService);
+  private readonly auth = inject(AuthService);
+  private readonly api = inject(WishlistService);
   private readonly isBrowser = isPlatformBrowser(inject(PLATFORM_ID));
+  private readonly injector = inject(Injector);
 
+  /** The shop has the wishlist feature switched on. */
+  readonly enabled = computed(() => this.shop.config()?.features.wishlist ?? false);
   /** Saved product slugs, newest first. */
   readonly slugs = signal<string[]>([]);
   readonly count = computed(() => this.slugs().length);
@@ -39,21 +60,26 @@ export class WishlistStore {
   readonly loading = signal(false);
   readonly loadError = signal(false);
 
+  /** Customer whose account list is shown (null = guest, localStorage). */
+  private syncedCustomerId: string | null = null;
+
   constructor() {
     if (!this.isBrowser) return;
     // Read storage only after the first render, so hydration sees the same (empty) state
     // the server rendered; badges and hearts then update.
     afterNextRender(() => {
-      const shop = this.shop.slug();
-      if (!shop) return this.ready.set(true);
-      try {
-        this.slugs.set(cleanWishlist(JSON.parse(localStorage.getItem(this.key(shop)) ?? '[]')));
-      } catch {
-        this.slugs.set([]);
-      }
+      this.slugs.set(this.readLocal());
       this.ready.set(true);
+      effect(
+        () => {
+          const id = this.auth.customer()?.id ?? null;
+          untracked(() => void this.onCustomerChanged(id));
+        },
+        { injector: this.injector },
+      );
     });
   }
+
 
   has(slug: string | null | undefined): boolean {
     return !!slug && this.set().has(slug);
@@ -61,8 +87,20 @@ export class WishlistStore {
 
   toggle(slug: string): boolean {
     const added = !this.has(slug);
-    this.write(added ? [slug, ...this.slugs()] : this.slugs().filter((s) => s !== slug));
+    const next = added ? [slug, ...this.slugs()] : this.slugs().filter((s) => s !== slug);
+    this.slugs.set(cleanWishlist(next));
     if (!added) this.products.update((list) => list.filter((p) => p.slug !== slug));
+    const customerId = this.syncedCustomerId;
+    if (customerId) {
+      const write = added ? this.api.add(customerId, [slug]) : this.api.remove(customerId, slug);
+      // Optimistic: on failure put the previous state back.
+      write.catch((err) => {
+        console.error('[WishlistStore] sync failed', err);
+        if (this.syncedCustomerId === customerId) this.slugs.set(cleanWishlist(added ? this.slugs().filter((s) => s !== slug) : [slug, ...this.slugs()]));
+      });
+    } else {
+      this.writeLocal(this.slugs());
+    }
     return added;
   }
 
@@ -90,13 +128,43 @@ export class WishlistStore {
     }
   }
 
-  private write(slugs: string[]): void {
-    const clean = cleanWishlist(slugs);
-    this.slugs.set(clean);
+  private async onCustomerChanged(customerId: string | null): Promise<void> {
+    if (customerId === this.syncedCustomerId) return;
+    if (!customerId) {
+      // Signed out: back to this device's (guest) list.
+      this.syncedCustomerId = null;
+      this.slugs.set(this.readLocal());
+      return;
+    }
+    if (!this.enabled()) return;
+    try {
+      const account = await this.api.list(customerId);
+      const { merged, upload } = mergeWishlists(this.readLocal(), account);
+      if (upload.length) await this.api.add(customerId, upload);
+      this.syncedCustomerId = customerId;
+      this.slugs.set(merged);
+      this.writeLocal([]);
+    } catch (err) {
+      // Keep working from this device; the next sign-in tries again.
+      console.error('[WishlistStore] account sync failed', err);
+    }
+  }
+
+  private readLocal(): string[] {
+    const shop = this.shop.slug();
+    if (!shop) return [];
+    try {
+      return cleanWishlist(JSON.parse(localStorage.getItem(this.key(shop)) ?? '[]'));
+    } catch {
+      return [];
+    }
+  }
+
+  private writeLocal(slugs: string[]): void {
     const shop = this.shop.slug();
     if (!this.isBrowser || !shop) return;
     try {
-      localStorage.setItem(this.key(shop), JSON.stringify(clean));
+      localStorage.setItem(this.key(shop), JSON.stringify(cleanWishlist(slugs)));
     } catch {
       /* storage full or blocked: keep the in-memory list */
     }

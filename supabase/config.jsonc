@@ -493,7 +493,10 @@
     "admin-settings": { "verify_jwt": false },
     "admin-staff": { "verify_jwt": false },
     "admin-refund": { "verify_jwt": false },
-    "stock-sync": { "verify_jwt": false }
+    "stock-sync": { "verify_jwt": false },
+    "customer-order": { "verify_jwt": false },
+    "admin-return": { "verify_jwt": false },
+    "stock-alerts": { "verify_jwt": false }
   },
 
   "analytics": {

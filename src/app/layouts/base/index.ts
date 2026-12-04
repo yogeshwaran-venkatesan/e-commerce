@@ -17,4 +17,5 @@ export const baseSkin: LayoutSkin = {
   list: BaseListComponent,
   detail: BaseDetailComponent,
   listPageSize: 24,
+  heroHome: true,
 };

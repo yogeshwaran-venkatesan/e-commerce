@@ -18,7 +18,9 @@
     "banners": "ബാനറുകൾ",
     "staff": "ജീവനക്കാർ",
     "settings": "ക്രമീകരണങ്ങൾ",
-    "stock": "Stock sync"
+    "stock": "Stock sync",
+    "returns": "Returns",
+    "pages": "Policy pages"
   },
   "roles": {
     "owner": "ഉടമ",

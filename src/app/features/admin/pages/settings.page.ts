@@ -7,11 +7,11 @@ import { AdminContext } from '../data/admin-context';
 import { AdminSettingsStore } from '../data/admin-settings';
 import { AdminPageHeader } from '../ui/admin-ui';
 import { ContactSection, IdentitySection, SocialSection } from './settings/general.sections';
-import { PaymentsSection, ShippingSection } from './settings/commerce.sections';
+import { PaymentsSection, ReturnsSection, ShippingSection } from './settings/commerce.sections';
 import { BusinessSection, FeaturesSection, LanguagesSection, SeoSection, SignInSection } from './settings/store.sections';
 
-type TabId = 'identity' | 'contact' | 'social' | 'payments' | 'shipping' | 'features' | 'signIn' | 'languages' | 'seo' | 'business' | 'plan';
-const TABS: readonly TabId[] = ['identity', 'contact', 'social', 'payments', 'shipping', 'features', 'signIn', 'languages', 'seo', 'business', 'plan'];
+type TabId = 'identity' | 'contact' | 'social' | 'payments' | 'shipping' | 'returns' | 'features' | 'signIn' | 'languages' | 'seo' | 'business' | 'plan';
+const TABS: readonly TabId[] = ['identity', 'contact', 'social', 'payments', 'shipping', 'returns', 'features', 'signIn', 'languages', 'seo', 'business', 'plan'];
 
 /**
  * Route "/admin/settings" (OWNER only — ownerGuard; the admin-settings Edge Function enforces it
@@ -30,6 +30,7 @@ const TABS: readonly TabId[] = ['identity', 'contact', 'social', 'payments', 'sh
     SocialSection,
     PaymentsSection,
     ShippingSection,
+    ReturnsSection,
     FeaturesSection,
     SignInSection,
     LanguagesSection,
@@ -106,6 +107,9 @@ const TABS: readonly TabId[] = ['identity', 'contact', 'social', 'payments', 'sh
                 }
                 @case ('shipping') {
                   <adm-settings-shipping />
+                }
+                @case ('returns') {
+                  <adm-settings-returns />
                 }
                 @case ('features') {
                   <adm-settings-features />

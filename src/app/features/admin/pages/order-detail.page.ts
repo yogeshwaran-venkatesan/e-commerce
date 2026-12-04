@@ -17,6 +17,8 @@ import { MoneyPipe, formatMoney } from '../../../shared/pipes/money.pipe';
 import { AdminContext } from '../data/admin-context';
 import { AdminOrdersService, NEXT_STATUSES, type AdminOrderDetail, type OrderStatus, type Tracking } from '../data/admin-orders';
 import { AdminPageHeader, statusBadge } from '../ui/admin-ui';
+import { AdminReturnsService, type AdminReturn } from '../data/admin-returns';
+import { ReturnCardComponent } from '../ui/return-card.component';
 
 const HTTPS = /^https:\/\/[^\s"'<>]+$/;
 
@@ -34,6 +36,7 @@ const HTTPS = /^https:\/\/[^\s"'<>]+$/;
     MoneyPipe,
     LocalizePipe,
     AdminPageHeader,
+    ReturnCardComponent,
     LucideArrowLeft,
     LucideExternalLink,
     LucideFileText,
@@ -183,6 +186,16 @@ const HTTPS = /^https:\/\/[^\s"'<>]+$/;
             </section>
           }
 
+          <!-- Returns -->
+          @if (returns().length) {
+            <section class="grid gap-3" aria-labelledby="od-returns">
+              <h2 id="od-returns" class="font-heading text-base font-bold text-ink">{{ 'adminPost.returns.cardTitle' | translate }}</h2>
+              @for (r of returns(); track r.id) {
+                <adm-return-card [ret]="r" [showOrder]="false" (changed)="onReturnChanged($event)" />
+              }
+            </section>
+          }
+
           <!-- History -->
           <section class="adm-card" aria-labelledby="od-history">
             <h2 id="od-history" class="mb-3 font-heading text-base font-bold text-ink">{{ 'admin.order.history' | translate }}</h2>
@@ -299,6 +312,9 @@ export class AdminOrderDetailPage {
   protected readonly trackingNumber = signal('');
   protected readonly trackingUrl = signal('');
   protected readonly refundNote = signal('');
+  private readonly returnsApi = inject(AdminReturnsService);
+  /** The order's return requests (none = no card). */
+  protected readonly returns = signal<AdminReturn[]>([]);
 
   protected readonly locale = computed(() => `${this.language.current()}-IN`);
   protected readonly nextStatuses = computed(() => NEXT_STATUSES[this.order()?.status ?? 'delivered'] ?? []);
@@ -335,10 +351,18 @@ export class AdminOrderDetailPage {
       return;
     }
     this.order.set(res.data);
+    const rets = await this.returnsApi.forOrder(id);
+    this.returns.set(rets.ok ? rets.data : []);
     const t = res.data.tracking;
     this.courier.set(t?.courier ?? '');
     this.trackingNumber.set(t?.number ?? '');
     this.trackingUrl.set(t?.url ?? '');
+  }
+
+  protected async onReturnChanged(key: string): Promise<void> {
+    this.reset();
+    await this.load(this.id());
+    this.message.set(key);
   }
 
   protected optionList(options: Record<string, string>): string[] {

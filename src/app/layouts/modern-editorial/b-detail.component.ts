@@ -1,6 +1,6 @@
 import { ChangeDetectionStrategy, Component, DestroyRef, PLATFORM_ID, computed, inject, signal } from '@angular/core';
 import { DatePipe, isPlatformBrowser } from '@angular/common';
-import { RouterLink } from '@angular/router';
+import { ActivatedRoute, RouterLink } from '@angular/router';
 import { TranslatePipe } from '@ngx-translate/core';
 import { LucideCheck, LucideChevronDown, LucideLoaderCircle } from '@lucide/angular';
 import { ShopConfigService } from '../../core/config/shop-config.service';
@@ -17,9 +17,12 @@ import { MoneyPipe } from '../../shared/pipes/money.pipe';
 import { BaseErrorComponent } from '../base/base-states.component';
 import { ProductNotFoundComponent } from '../shared/product-not-found.component';
 import { WishlistButtonComponent } from '../shared/wishlist-button.component';
+import { ShareButtonComponent } from '../shared/share-button.component';
+import { ReviewComposerComponent } from '../shared/review-composer.component';
 import { BProductCardComponent } from './b-product-card.component';
 import { BQuickViewComponent } from './b-quick-view.component';
 import { BUiStore } from './b-ui.store';
+import { StockAlertComponent } from '../shared/stock-alert.component';
 
 type BSection = 'description' | 'details' | 'reviews' | 'delivery';
 type BAccordion = 'details' | 'options' | 'reviews' | 'delivery';
@@ -34,6 +37,7 @@ type BAccordion = 'details' | 'options' | 'reviews' | 'delivery';
 @Component({
   selector: 'app-b-detail',
   imports: [
+    StockAlertComponent,
     RouterLink,
     DatePipe,
     TranslatePipe,
@@ -45,6 +49,8 @@ type BAccordion = 'details' | 'options' | 'reviews' | 'delivery';
     BaseErrorComponent,
     ProductNotFoundComponent,
     WishlistButtonComponent,
+    ShareButtonComponent,
+    ReviewComposerComponent,
     BProductCardComponent,
     BQuickViewComponent,
     LucideChevronDown,
@@ -157,7 +163,21 @@ type BAccordion = 'details' | 'options' | 'reviews' | 'delivery';
                     [size]="20"
                     buttonClass="grid size-12 place-items-center rounded-btn border border-primary-contrast/30 text-primary-contrast transition-colors hover:border-primary-contrast"
                   />
+                  <app-share-button
+                    [name]="p.name | localize"
+                    [path]="'/products/' + p.slug"
+                    [size]="20"
+                    buttonClass="grid size-12 place-items-center rounded-btn border border-primary-contrast/30 text-primary-contrast transition-colors hover:border-primary-contrast"
+                  />
                 </div>
+                <app-stock-alert
+                  class="mt-4"
+                  tone="inverse"
+                  [variant]="buy.variant()"
+                  [productSlug]="p.slug"
+                  [productName]="p.name | localize"
+                  buttonClass="inline-flex h-12 items-center justify-center gap-2 rounded-btn border border-primary-contrast/60 px-8 text-sm font-semibold uppercase tracking-[0.15em] text-primary-contrast transition-colors hover:bg-primary-contrast hover:text-primary disabled:opacity-40"
+                />
                 @if (buy.inCart() > 0) {
                   <p class="mt-3 text-xs text-primary-contrast/70" aria-live="polite">
                     {{ 'storefront.product.inCartCount' | translate: { count: buy.inCart() } }} ·
@@ -249,6 +269,7 @@ type BAccordion = 'details' | 'options' | 'reviews' | 'delivery';
                                 } @else {
                                   <p>{{ 'storefront.product.noReviews' | translate }}</p>
                                 }
+                                <app-review-composer class="mt-6" tone="inverse" [productId]="p.id" [productSlug]="p.slug" />
                               </div>
                             }
                             @case ('delivery') {
@@ -320,7 +341,10 @@ export class BDetailComponent {
 
   protected readonly quickSlug = signal<string | null>(null);
   protected readonly active = signal<BSection>('description');
-  private readonly openRows = signal<ReadonlySet<BAccordion>>(new Set<BAccordion>(['details']));
+  // Arriving from "Review" on an order (#write-review) opens the reviews row too.
+  private readonly openRows = signal<ReadonlySet<BAccordion>>(
+    new Set<BAccordion>(inject(ActivatedRoute).snapshot.fragment === 'write-review' && this.buy.reviewsOn() ? ['details', 'reviews'] : ['details']),
+  );
 
   private readonly description = computed(() => this.language.text(this.buy.product()?.description ?? undefined));
   protected readonly lead = computed(() => firstSentence(this.description()));

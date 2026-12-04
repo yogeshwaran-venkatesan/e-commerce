@@ -210,6 +210,12 @@ export const shopConfigSchema = z
      * Seller details printed on GST invoices (issue_invoice). No GSTIN (empty) = "bill of supply"
      * without tax lines. `state` decides CGST+SGST (same state as the delivery) vs IGST.
      */
+    /** Returns after delivery: days the customer may ask (0 / missing = no returns). Set by the owner. */
+    returns: z
+      .object({
+        windowDays: z.number().int().min(0).max(90),
+      })
+      .optional(),
     business: z
       .object({
         legalName: z.string().min(1).max(200),

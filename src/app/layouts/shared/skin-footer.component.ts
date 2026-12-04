@@ -4,6 +4,7 @@ import { TranslatePipe } from '@ngx-translate/core';
 import { LucideAtSign, LucideClock, LucideMail, LucideMapPin, LucideMessageCircle, LucidePhone } from '@lucide/angular';
 import { ShopConfigService } from '../../core/config/shop-config.service';
 import { CatalogStore } from '../../core/stores/catalog.store';
+import { ShopPagesStore } from '../../core/stores/shop-pages.store';
 import { TenantConfigService } from '../../core/tenant/tenant-config.service';
 import { LanguageSwitcher } from '../../shared/components/language-switcher/language-switcher';
 import { LocalizePipe } from '../../shared/pipes/localize.pipe';
@@ -25,7 +26,8 @@ const TONES: Record<FooterTone, { root: string; muted: string; heading: string; 
 /**
  * Footer shared by the layout skins (each skin wraps it with its own tone).
  * Brand + tagline, social links, categories, contact (address, phone, WhatsApp,
- * email, hours), language switcher, copyright and the optional credit — all from config.
+ * email, hours), language switcher, copyright, links to the shop's published policy pages
+ * (ShopPagesStore) and the optional credit — all from config / the shop's data.
  */
 @Component({
   selector: 'app-skin-footer',
@@ -81,6 +83,15 @@ const TONES: Record<FooterTone, { root: string; muted: string; heading: string; 
         <div class="border-t" [class]="tone().line">
           <div [class.max-w-7xl]="!wide()" [class.max-w-screen-2xl]="wide()" class="mx-auto flex flex-col gap-2 px-4 py-5 text-xs sm:flex-row sm:items-center sm:justify-between sm:px-6" [class]="tone().muted">
             <p>{{ 'storefront.footer.copyright' | translate: { year: year, shop: tenant.config()?.brand_name } }}</p>
+            @if (pages.links().length) {
+              <nav [attr.aria-label]="'postPurchase.pages.footerNav' | translate">
+                <ul class="flex flex-wrap gap-x-4 gap-y-1">
+                  @for (l of pages.links(); track l.slug) {
+                    <li><a [routerLink]="['/pages', l.slug]" class="hover:underline">{{ l.title | localize }}</a></li>
+                  }
+                </ul>
+              </nav>
+            }
             @if (cfg.storefront.showFooterCredit) {
               <p>{{ 'storefront.footer.credit' | translate }}</p>
             }
@@ -100,7 +111,12 @@ export class SkinFooterComponent {
   protected readonly shop = inject(ShopConfigService);
   protected readonly tenant = inject(TenantConfigService);
   protected readonly catalog = inject(CatalogStore);
+  protected readonly pages = inject(ShopPagesStore);
   protected readonly year = new Date().getFullYear();
+
+  constructor() {
+    void this.pages.loadLinks();
+  }
   protected readonly telHref = computed(() => (this.shop.config()?.contact.phone ?? '').replace(/[^+\d]/g, ''));
   protected readonly socials = computed(() => {
     const social = this.shop.config()?.social ?? {};

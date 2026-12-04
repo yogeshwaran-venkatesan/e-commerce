@@ -15,8 +15,11 @@ import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import type { RuntimeConfig } from './app/core/config/runtime-config';
 import { getTenancyMode, isValidShopSlug, normalizeHost, resolveShop, type ShopResolverEnv } from './app/core/config/shop-resolver';
-import { lookupShopByDomain } from './app/core/config/supabase-rest';
+import { SupabaseShopConfigSource, lookupShopByDomain } from './app/core/config/supabase-rest';
+import type { ShopConfigSource } from './app/core/config/shop-config-source';
 import { baselineHeaders, buildCsp, inlineScriptHashes, newNonce } from './security-headers';
+import { buildManifest, isAllowedHost, loadSitemapData, robotsTxt, sitemapUrls, sitemapXml } from './site-files';
+import { FileShopConfigSource } from './shops';
 
 // Local development convenience: load .env if present (hosts inject env vars natively).
 if (existsSync('.env')) {
@@ -86,22 +89,99 @@ function readCookie(header: string | undefined, name: string): string | null {
   }
 }
 
-app.use(async (req, res, next) => {
+/** Which shop this request belongs to — the ONE resolution used by pages and site files alike. */
+async function resolveRequestShop(req: express.Request) {
   const queryShop = typeof req.query['shop'] === 'string' ? req.query['shop'] : null;
-  let resolved;
+  // Shared + database mode: a shop's own domain can be registered in shop_domains (no redeploy).
+  const dbDomainSlug =
+    tenancyMode === 'shared' && configSource === 'database'
+      ? await lookupShopByDomain(supabaseUrl, supabaseAnonKey, normalizeHost(req.headers.host))
+      : null;
+  const resolved = resolveShop({
+    host: req.headers.host,
+    queryShop,
+    cookieShop: readCookie(req.headers.cookie, SHOP_COOKIE),
+    dbDomainSlug,
+    env,
+  });
+  return { resolved, queryShop };
+}
+
+/** https://host of this request (protocol from the trusted proxy hop); '' for a bad host. */
+function publicOrigin(req: express.Request): string {
+  const raw = (req.headers.host ?? '').trim().toLowerCase();
+  const port = raw.match(/:(\d{1,5})$/)?.[1];
+  const host = normalizeHost(raw);
+  if (!host) return '';
+  return `${req.secure ? 'https' : 'http'}://${host}${port ? ':' + port : ''}`;
+}
+
+// ---------------------------------------------------------------------------------------------
+// Per-shop site files: robots.txt, sitemap.xml, web app manifest. Same host allow-list and shop
+// resolution as pages; unknown shop → 404. Only public catalogue data (anon key, RLS).
+
+const shopSource: ShopConfigSource =
+  configSource === 'database' ? new SupabaseShopConfigSource(supabaseUrl, supabaseAnonKey) : new FileShopConfigSource();
+
+async function siteFileShop(req: express.Request, res: express.Response) {
+  const host = normalizeHost(req.headers.host);
+  if (!isAllowedHost(host, allowedHosts)) {
+    res.status(400).type('text/plain').send('Bad request');
+    return null;
+  }
+  const { resolved } = await resolveRequestShop(req);
+  const shop = resolved ? await shopSource.load(resolved.slug) : null;
+  if (!resolved || !shop || shop.config.slug !== resolved.slug) {
+    res.status(404).setHeader('Cache-Control', 'no-store');
+    res.type('text/plain').send('Not found');
+    return null;
+  }
+  // Demo override: links must carry ?shop= so they open this shop, not the default one.
+  const shopParam = resolved.source === 'override' ? resolved.slug : null;
+  // Responses differ per host (and per ?shop= / cookie in demo mode) — never share across them.
+  res.setHeader('Vary', 'Host, Cookie');
+  return { shop, origin: publicOrigin(req), shopParam };
+}
+
+app.get('/robots.txt', async (req, res, next) => {
   try {
-    // Shared + database mode: a shop's own domain can be registered in shop_domains (no redeploy).
-    const dbDomainSlug =
-      tenancyMode === 'shared' && configSource === 'database'
-        ? await lookupShopByDomain(supabaseUrl, supabaseAnonKey, normalizeHost(req.headers.host))
-        : null;
-    resolved = resolveShop({
-      host: req.headers.host,
-      queryShop,
-      cookieShop: readCookie(req.headers.cookie, SHOP_COOKIE),
-      dbDomainSlug,
-      env,
-    });
+    const ctx = await siteFileShop(req, res);
+    if (!ctx) return;
+    res.setHeader('Cache-Control', 'public, max-age=3600');
+    res.type('text/plain; charset=utf-8').send(robotsTxt(ctx.origin, ctx.shopParam));
+  } catch (err) {
+    next(err);
+  }
+});
+
+app.get('/sitemap.xml', async (req, res, next) => {
+  try {
+    const ctx = await siteFileShop(req, res);
+    if (!ctx) return;
+    const data = await loadSitemapData({ supabaseUrl, anonKey: supabaseAnonKey, shopId: ctx.shop.id });
+    res.setHeader('Cache-Control', 'public, max-age=600');
+    res.type('application/xml; charset=utf-8').send(sitemapXml(sitemapUrls(ctx.origin, data, ctx.shopParam)));
+  } catch (err) {
+    next(err);
+  }
+});
+
+app.get('/manifest.webmanifest', async (req, res, next) => {
+  try {
+    const ctx = await siteFileShop(req, res);
+    if (!ctx) return;
+    res.setHeader('Cache-Control', 'public, max-age=3600');
+    res.type('application/manifest+json; charset=utf-8').send(JSON.stringify(buildManifest(ctx.shop.config, ctx.origin, ctx.shopParam)));
+  } catch (err) {
+    next(err);
+  }
+});
+
+app.use(async (req, res, next) => {
+  let resolved;
+  let queryShop: string | null;
+  try {
+    ({ resolved, queryShop } = await resolveRequestShop(req));
   } catch (err) {
     next(err);
     return;
@@ -120,6 +200,8 @@ app.use(async (req, res, next) => {
     supabaseAnonKey,
     demoSwitcher,
     platformContact,
+    publicOrigin: publicOrigin(req),
+    shopParam: resolved?.source === 'override' ? resolved.slug : null,
   };
 
   // Fresh nonce per page: Angular puts it on its inline bootstrap script (CSP_NONCE).

@@ -148,7 +148,7 @@ export class CatalogService {
   }
 
   /** Products (with variants) containing the given variant ids — used to render the cart. */
-  async getProductsForVariants(variantIds: string[]): Promise<Product[]> {
+  async getProductsForVariants(variantIds: string[], opts: { activeOnly?: boolean } = {}): Promise<Product[]> {
     const ids = [...new Set(variantIds)].filter((id) => /^[0-9a-f-]{36}$/i.test(id));
     if (!ids.length) return [];
     const { data: variantRows, error: vErr } = await (await this.db())
@@ -159,13 +159,30 @@ export class CatalogService {
     if (vErr) throw vErr;
     const productIds = [...new Set((variantRows as Array<{ product_id: string }>).map((r) => r.product_id))];
     if (!productIds.length) return [];
-    const { data, error } = await (await this.db())
+    let q = (await this.db())
       .from('products')
       .select(DETAIL_SELECT)
       .eq('shop_id', this.shop.requireShopId())
       .in('id', productIds);
+    // Shop admins can read inactive products through RLS: "Buy again" must skip them.
+    if (opts.activeOnly) q = q.eq('is_active', true);
+    const { data, error } = await q;
     if (error) throw error;
     return (data as unknown as ProductRow[]).map(toProduct);
+  }
+
+  /** product id → slug for active products (e.g. "Review" links on an order). Max 100 ids. */
+  async getProductSlugs(productIds: readonly string[]): Promise<Record<string, string>> {
+    const ids = [...new Set(productIds)].filter((id) => /^[0-9a-f-]{36}$/i.test(id)).slice(0, 100);
+    if (!ids.length) return {};
+    const { data, error } = await (await this.db())
+      .from('products')
+      .select('id, slug')
+      .eq('shop_id', this.shop.requireShopId())
+      .eq('is_active', true)
+      .in('id', ids);
+    if (error) throw error;
+    return Object.fromEntries((data as Array<{ id: string; slug: string }>).map((r) => [r.id, r.slug]));
   }
 
   async getBanners(placement: Banner['placement'] = 'hero'): Promise<Banner[]> {

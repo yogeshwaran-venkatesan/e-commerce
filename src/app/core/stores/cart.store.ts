@@ -1,6 +1,9 @@
 import { Injectable, PLATFORM_ID, computed, inject, signal } from '@angular/core';
 import { isPlatformBrowser } from '@angular/common';
 import { CartService } from '../cart/cart.service';
+import { planReorder, type ReorderPlan } from '../cart/reorder';
+import { CatalogService } from '../data/catalog.service';
+import type { OrderItem } from '../models/commerce';
 import type { LocalizedText } from '../config/shop-config.model';
 import { ShopConfigService } from '../config/shop-config.service';
 import type { ProductSummary } from '../models/catalog';
@@ -31,6 +34,7 @@ export function cleanNote(note: string): string {
 @Injectable({ providedIn: 'root' })
 export class CartStore {
   private readonly cart = inject(CartService);
+  private readonly catalog = inject(CatalogService);
   private readonly shop = inject(ShopConfigService);
   private readonly isBrowser = isPlatformBrowser(inject(PLATFORM_ID));
 
@@ -101,6 +105,29 @@ export class CartStore {
     if (!variant || variant.stock.status === 'out_of_stock') return 'unavailable';
     if (product.variantCount > 1) return 'needs_options';
     return (await this.add(variant.id, quantity, product.name)) ? 'added' : 'error';
+  }
+
+  /**
+   * "Buy again": puts an old order's still-available variants back in the cart (current
+   * prices and stock, max 99 per line, inactive products/variants skipped), then opens the
+   * drawer. Returns the plan so the page can say what could not be added; null on failure.
+   */
+  async reorder(items: readonly OrderItem[]): Promise<ReorderPlan | null> {
+    this.lastError.set(null);
+    try {
+      const ids = items.map((i) => i.variantId).filter((id): id is string => !!id);
+      const products = ids.length ? await this.catalog.getProductsForVariants(ids, { activeOnly: true }) : [];
+      const plan = planReorder(items, products, this.lines());
+      if (plan.add.length) {
+        await this.cart.addMany(plan.add);
+        this.openDrawer();
+      }
+      return plan;
+    } catch (err) {
+      console.error('[CartStore] reorder failed', err);
+      this.lastError.set('REORDER_FAILED');
+      return null;
+    }
   }
 
   async setQuantity(variantId: string, quantity: number): Promise<void> {

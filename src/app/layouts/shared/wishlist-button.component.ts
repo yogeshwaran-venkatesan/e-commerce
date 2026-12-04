@@ -7,6 +7,7 @@ import { WishlistStore } from '../../core/stores/wishlist.store';
  * Heart toggle for the shared wishlist, usable by every skin. The skin styles the
  * button through `buttonClass` (size, background, colour); the heart fills with the
  * danger token when saved. `aria-pressed` + a named label make the state audible.
+ * Renders nothing when the shop has `features.wishlist` off.
  */
 @Component({
   selector: 'app-wishlist-button',
@@ -14,6 +15,7 @@ import { WishlistStore } from '../../core/stores/wishlist.store';
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { class: 'contents' },
   template: `
+    @if (enabled()) {
     <button
       type="button"
       [class]="buttonClass()"
@@ -34,6 +36,7 @@ import { WishlistStore } from '../../core/stores/wishlist.store';
         <span>{{ (saved() ? 'storefront.wishlist.saved' : 'storefront.wishlist.add') | translate }}</span>
       }
     </button>
+    }
   `,
 })
 export class WishlistButtonComponent {
@@ -48,6 +51,8 @@ export class WishlistButtonComponent {
 
   private readonly wishlist = inject(WishlistStore);
   protected readonly saved = computed(() => this.wishlist.has(this.slug()));
+  /** Hidden entirely when the shop has the wishlist feature off. */
+  protected readonly enabled = this.wishlist.enabled;
 
   protected toggle(event: Event): void {
     // Cards often sit inside links: never follow the link when saving.

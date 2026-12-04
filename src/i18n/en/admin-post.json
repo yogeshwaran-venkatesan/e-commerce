@@ -1,0 +1,118 @@
+{
+  "returns": {
+    "title": "Returns",
+    "subtitle": "Return requests from customers, newest first.",
+    "cardTitle": "Return requests",
+    "filterLabel": "Filter by status",
+    "filters": {
+      "all": "All",
+      "requested": "Requested",
+      "approved": "Approved",
+      "received": "Received",
+      "refunded": "Refunded",
+      "rejected": "Rejected"
+    },
+    "empty": "No return requests here.",
+    "pagination": "Return pages",
+    "order": "Order {{number}}",
+    "requestTitle": "Return request",
+    "requestedOn": "Requested {{date}}",
+    "statuses": {
+      "requested": "Requested",
+      "approved": "Approved",
+      "received": "Received",
+      "refunded": "Refunded",
+      "rejected": "Rejected"
+    },
+    "items": "Items",
+    "unknownItem": "Item",
+    "reason": "Reason",
+    "reasons": {
+      "damaged": "Arrived damaged",
+      "wrong_item": "Wrong item sent",
+      "not_as_described": "Not as described",
+      "quality": "Quality problem",
+      "other": "Other"
+    },
+    "refundLabel": "Refund",
+    "customerNote": "Customer's note",
+    "shopNote": "Your note to the customer",
+    "restocked": "The items were put back in stock.",
+    "refundedOn": "Refunded on {{date}} ({{method}}).",
+    "refundMethods": {
+      "razorpay": "Razorpay",
+      "manual": "paid by the shop"
+    },
+    "refundAmount": "Refund amount (₹)",
+    "refundAmountHint": "Suggested from the items' prices. You can change it (up to the order total, {{total}}).",
+    "refundAmountInvalid": "Enter an amount from ₹0 up to {{total}}.",
+    "note": "Note to the customer (optional)",
+    "restock": "Put the items back in stock",
+    "approve": "Approve",
+    "reject": "Reject",
+    "markReceived": "Mark items received",
+    "refundRazorpayHelp": "Razorpay will refund {{amount}} to the customer's original payment.",
+    "refundManualHelp": "Pay the customer {{amount}} yourself (UPI, cash or bank transfer), then mark it as refunded here.",
+    "refundNow": "Refund {{amount}}",
+    "recordRefund": "Mark {{amount}} as refunded",
+    "refundOwnerOnly": "Only the shop owner can refund a return.",
+    "confirmReject": "Reject this return request? The customer will be told.",
+    "confirmRefund": "Refund {{amount}} for this return?",
+    "updated": "Return updated. The customer has been told.",
+    "refunded": "Refund recorded. The customer has been told.",
+    "errors": {
+      "INVALID_STATUS": "This return was already changed. Reload the page to see its status.",
+      "NOT_REFUNDABLE": "This return can't be refunded now.",
+      "NO_ONLINE_PAYMENT": "This order has no online payment to refund.",
+      "RAZORPAY_NOT_CONFIGURED": "Razorpay isn't set up for this shop.",
+      "RAZORPAY_FAILED": "Razorpay could not make the refund. Try again later, or pay the customer yourself.",
+      "INVALID_INPUT": "Please check the amount and the note."
+    }
+  },
+  "pages": {
+    "title": "Policy pages",
+    "subtitle": "Terms, privacy, refund, shipping and about pages. Only published pages appear on your shop.",
+    "names": {
+      "terms": "Terms and conditions",
+      "privacy": "Privacy policy",
+      "refund": "Cancellations, returns and refunds",
+      "shipping": "Shipping and delivery",
+      "about": "About us"
+    },
+    "status": {
+      "not_started": "Not started",
+      "draft": "Draft",
+      "published": "Published"
+    },
+    "lastSaved": "Last saved {{date}}",
+    "write": "Write",
+    "edit": "Edit",
+    "editNamed": "Edit {{name}}",
+    "back": "All policy pages",
+    "unknown": "There is no such page.",
+    "view": "View page",
+    "notLegal": "Not sure what to write? Start from a template filled with your shop's details, then review and edit it. Templates are generic and are not legal advice.",
+    "startTemplate": "Start from template",
+    "templateConfirm": "Replace the English title and text with the starter template?",
+    "templateFilled": "Template added in English. Review and edit it, then save.",
+    "templateFailed": "We couldn't load your shop's details for the template. Please try again.",
+    "titleLabel": "Page title",
+    "bodyLabel": "Page text",
+    "formatHelp": "Formatting: leave a blank line between paragraphs, start a line with \"## \" for a heading and with \"- \" for a list item. Tamil and Malayalam are optional: shoppers see English when they are empty.",
+    "publish": "Publish",
+    "unpublish": "Unpublish",
+    "titleRequired": "Add an English title.",
+    "bodyRequired": "Add the English text.",
+    "tooLong": "The text is too long (at most {{max}} characters per language).",
+    "saved": "Saved.",
+    "publishedDone": "Published. The page is now on your shop.",
+    "unpublishedDone": "Unpublished. Shoppers can no longer see the page."
+  },
+  "settings": {
+    "title": "Returns",
+    "description": "How many days after delivery customers can ask to return items from their order page.",
+    "days": "Return window (days)",
+    "hint": "0 = you don't accept returns (common for groceries). Up to 90 days.",
+    "invalid": "Enter a whole number from 0 to 90."
+  }
+}

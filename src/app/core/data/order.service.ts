@@ -8,7 +8,7 @@ import { toOrder, toOrderSummary, type OrderRow } from './mappers';
 const ORDER_SELECT =
   'id, order_number, status, payment_status, payment_method, subtotal, discount, shipping_fee, total, coupon_code, shipping_option_id, ' +
   'shipping_address, delivery_slot, tracking, created_at, ' +
-  'order_items(product_id, variant_id, name, sku, options, unit_price, quantity, line_total), ' +
+  'order_items(id, product_id, variant_id, name, sku, options, unit_price, quantity, line_total), ' +
   'order_status_history(status, note, created_at)';
 
 /**

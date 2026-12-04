@@ -15,7 +15,10 @@ import { LocalizePipe } from '../../shared/pipes/localize.pipe';
 import { MoneyPipe } from '../../shared/pipes/money.pipe';
 import { BaseErrorComponent } from '../base/base-states.component';
 import { ProductNotFoundComponent } from '../shared/product-not-found.component';
+import { ReviewComposerComponent } from '../shared/review-composer.component';
+import { ShareButtonComponent } from '../shared/share-button.component';
 import { DProductCardComponent } from './d-product-card.component';
+import { StockAlertComponent } from '../shared/stock-alert.component';
 
 type GsapLike = { to: (target: Element, vars: Record<string, unknown>) => unknown };
 
@@ -34,6 +37,7 @@ const ZOOM = 1.8;
 @Component({
   selector: 'app-d-detail',
   imports: [
+    StockAlertComponent,
     RouterLink,
     DatePipe,
     TranslatePipe,
@@ -43,6 +47,8 @@ const ZOOM = 1.8;
     ProductImageComponent,
     QuantityStepperComponent,
     RatingStarsComponent,
+    ShareButtonComponent,
+    ReviewComposerComponent,
     BaseErrorComponent,
     ProductNotFoundComponent,
     DProductCardComponent,
@@ -163,7 +169,21 @@ const ZOOM = 1.8;
                         <svg lucideShoppingBag [size]="18"></svg>{{ 'storefront.product.addToCart' | translate }}
                       }
                     </button>
+                    <app-share-button
+                      [name]="p.name | localize"
+                      [path]="'/products/' + p.slug"
+                      [size]="20"
+                      buttonClass="grid size-12 place-items-center rounded-btn border border-primary-contrast/30 text-primary-contrast transition-colors hover:border-primary-contrast hover:bg-primary-contrast/10"
+                    />
                   </div>
+                  <app-stock-alert
+                    class="mt-4"
+                    tone="inverse"
+                    [variant]="buy.variant()"
+                    [productSlug]="p.slug"
+                    [productName]="p.name | localize"
+                    buttonClass="inline-flex h-12 items-center justify-center gap-2 rounded-btn bg-accent px-8 text-sm font-semibold text-accent-contrast shadow-lg shadow-black/20 transition-[opacity,transform] hover:-translate-y-0.5 disabled:opacity-50"
+                  />
                   @if (buy.shippingNote(); as note) {
                     <p class="mt-6 flex items-center gap-2 text-sm text-primary-contrast/65"><svg lucideTruck [size]="18" class="text-accent"></svg>{{ note }}</p>
                   }
@@ -266,6 +286,7 @@ const ZOOM = 1.8;
                 } @else {
                   <p class="mt-3 text-sm text-muted">{{ 'storefront.product.noReviews' | translate }}</p>
                 }
+                <app-review-composer class="mt-8 max-w-2xl" [productId]="p.id" [productSlug]="p.slug" />
               </div>
             </section>
           }

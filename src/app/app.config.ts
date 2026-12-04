@@ -11,6 +11,7 @@ import { LanguageService } from './core/i18n/language.service';
 import { AuthService } from './core/auth/auth.service';
 import { angadiImageLoader } from './core/images/image-loader';
 import { LayoutService } from './layouts/layout.service';
+import { SeoService } from './core/seo/seo.service';
 
 export const appConfig: ApplicationConfig = {
   providers: [
@@ -31,10 +32,12 @@ export const appConfig: ApplicationConfig = {
       const language = inject(LanguageService);
       const layout = inject(LayoutService);
       const auth = inject(AuthService);
+      const seo = inject(SeoService);
       return shop
         .init()
         .then(() => Promise.all([language.init(), layout.init()]))
         .then(() => {
+          seo.init(); // canonical + og:url per navigation, site-wide JSON-LD
           void auth.init();
         });
     }),

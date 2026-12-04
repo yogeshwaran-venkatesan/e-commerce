@@ -87,7 +87,8 @@ export async function sendWhatsappOtp(settings: WhatsappSettings, toE164: string
 }
 
 // ── order messages (business-initiated → approved UTILITY templates) ─────────────
-export type OrderTemplateKey = 'orderPlaced' | 'orderStatus' | 'ownerNewOrder';
+export const ORDER_TEMPLATE_KEYS = ['orderPlaced', 'orderStatus', 'ownerNewOrder', 'ownerOrderUpdate', 'returnUpdate', 'backInStock'] as const;
+export type OrderTemplateKey = (typeof ORDER_TEMPLATE_KEYS)[number];
 
 export interface OrderTemplate {
   name: string;
@@ -106,7 +107,7 @@ export function parseOrderTemplates(raw: unknown): Partial<Record<OrderTemplateK
   if (!raw || typeof raw !== 'object') return out;
   const t = (raw as Record<string, unknown>)['orderTemplates'];
   if (!t || typeof t !== 'object') return out;
-  for (const key of ['orderPlaced', 'orderStatus', 'ownerNewOrder'] as const) {
+  for (const key of ORDER_TEMPLATE_KEYS) {
     const v = (t as Record<string, unknown>)[key];
     if (!v || typeof v !== 'object') continue;
     const name = (v as Record<string, unknown>)['name'];

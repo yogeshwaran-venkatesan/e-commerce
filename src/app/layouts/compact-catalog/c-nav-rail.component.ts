@@ -147,6 +147,7 @@ const STORAGE_PREFIX = 'angadi-c-rail:';
           aria-hidden="true"
         ></span>
 
+        @if (wishlist.enabled()) {
         <a
           routerLink="/wishlist"
           routerLinkActive="bg-primary-contrast/15 text-primary-contrast!"
@@ -160,6 +161,7 @@ const STORAGE_PREFIX = 'angadi-c-rail:';
           }
           <span class="tip">{{ 'storefront.wishlist.title' | translate }}</span>
         </a>
+        }
         <button
           type="button"
           [class]="item"

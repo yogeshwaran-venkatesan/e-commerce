@@ -98,7 +98,7 @@ let fieldSeq = 0;
           <label class="block" [attr.for]="id + lang">
             <span class="mb-1 block text-xs text-muted">{{ 'common.language.names.' + lang | translate }}</span>
             @if (multiline()) {
-              <textarea class="adm-field" [id]="id + lang" [attr.lang]="lang" [attr.maxlength]="maxLength()" rows="3"
+              <textarea class="adm-field" [id]="id + lang" [attr.lang]="lang" [attr.maxlength]="maxLength()" [rows]="rows()"
                         [attr.aria-invalid]="lang === 'en' && invalid()" [value]="text(lang)" (input)="set(lang, $any($event.target).value)"></textarea>
             } @else {
               <input class="adm-field" [id]="id + lang" [attr.lang]="lang" [attr.maxlength]="maxLength()"
@@ -119,6 +119,8 @@ export class LocalizedFields {
   readonly required = input(false);
   readonly multiline = input(false);
   readonly maxLength = input(500);
+  /** Height of the multiline fields. */
+  readonly rows = input(3);
   /** Set by the parent after a submit attempt, to show the "English is required" error. */
   readonly showErrors = input(false);
   protected readonly langs = ['en', 'ta', 'ml'] as const;

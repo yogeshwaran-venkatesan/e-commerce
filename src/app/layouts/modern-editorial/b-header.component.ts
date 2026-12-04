@@ -50,12 +50,14 @@ import { BUiStore } from './b-ui.store';
           <button type="button" class="grid size-10 place-items-center transition-opacity hover:opacity-60" [attr.aria-label]="'skinB.search.open' | translate" [attr.aria-expanded]="ui.searchOpen()" aria-controls="b-search" (click)="ui.searchOpen() ? ui.closeAll() : ui.openSearch()">
             <svg lucideSearch [size]="21" [strokeWidth]="1.5"></svg>
           </button>
+          @if (wishlist.enabled()) {
           <a routerLink="/wishlist" class="relative grid size-10 place-items-center transition-opacity hover:opacity-60" [attr.aria-label]="'storefront.wishlist.open' | translate: { count: wishlist.count() }">
             <svg lucideHeart [size]="21" [strokeWidth]="1.5"></svg>
             @if (wishlist.count() > 0) {
               <span class="absolute right-1 top-1 grid min-w-4 place-items-center bg-accent px-1 text-[10px] font-bold leading-4 text-accent-contrast tabular-nums">{{ wishlist.count() > 99 ? '99+' : wishlist.count() }}</span>
             }
           </a>
+          }
           <button type="button" class="relative grid size-10 place-items-center transition-opacity hover:opacity-60" [attr.aria-label]="'storefront.cart.open' | translate: { count: cart.count() }" (click)="cart.openDrawer()">
             <svg lucideShoppingBag [size]="21" [strokeWidth]="1.5"></svg>
             @if (cart.count() > 0) {

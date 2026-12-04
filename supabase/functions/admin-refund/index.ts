@@ -7,6 +7,11 @@
  * The customer is notified (status "refunded").
  * → 200 { order: { id, status }, method, refundId }
  * → 400 INVALID_INPUT | 401 | 403 OWNER_ONLY | 404 NOT_FOUND | 409 NOT_REFUNDABLE | 502 RAZORPAY_FAILED | 429
+ *
+ * POST { returnId }   OWNER only — refunds an approved / received RETURN for its refund_amount:
+ *   Razorpay (partial refund of the captured payment) when the plan says 'razorpay' and the order was
+ *   paid online; otherwise recorded as refunded by hand (e.g. Cash on Delivery orders).
+ * → 200 { returnRequest: { id, status }, method, refundId }
  */
 import { json, readJson, withCors } from '../_shared/http.ts';
 import { adminRole, allowRequest, callerFromRequest, getShopSecrets, notifyOrder, serviceClient, shopOrigins } from '../_shared/db.ts';
@@ -21,7 +26,9 @@ Deno.serve(withCors(async (req) => {
   if (!caller || caller === 'invalid') return json(401, { error: 'UNAUTHORIZED' });
   if (!(await allowRequest(admin, `admin-refund:${caller.id}`, 30, 600))) return json(429, { error: 'RATE_LIMITED' });
 
-  const input = parseRefundInput(await readJson(req));
+  const body = await readJson(req);
+  if (body && typeof body === 'object' && 'returnId' in body) return refundReturn(caller.id, (body as { returnId: unknown }).returnId);
+  const input = parseRefundInput(body);
   if (!input) return json(400, { error: 'INVALID_INPUT' });
 
   try {
@@ -87,3 +94,65 @@ Deno.serve(withCors(async (req) => {
     return json(500, { error: 'REFUND_FAILED' });
   }
 }, () => shopOrigins(admin)));
+
+async function refundReturn(callerId: string, returnId: unknown): Promise<Response> {
+  if (typeof returnId !== 'string' || !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(returnId)) {
+    return json(400, { error: 'INVALID_INPUT' });
+  }
+  try {
+    const { data: ret, error } = await admin
+      .from('return_requests')
+      .select('id, shop_id, order_id, status, refund_amount, orders(order_number, payment_method, shops(config))')
+      .eq('id', returnId)
+      .maybeSingle();
+    if (error) throw error;
+    if (!ret) return json(404, { error: 'NOT_FOUND' });
+    if ((await adminRole(admin, ret.shop_id, callerId)) !== 'owner') return json(403, { error: 'OWNER_ONLY' });
+    if (!['approved', 'received'].includes(ret.status) || ret.refund_amount <= 0) return json(409, { error: 'NOT_REFUNDABLE' });
+
+    const order = (ret as unknown as { orders: { order_number: string; payment_method: string; shops?: { config?: { payments?: { razorpay?: { keyId?: string } } } } } }).orders;
+    const { data: limits, error: le } = await admin.rpc('shop_limits', { p_shop_id: ret.shop_id }).single();
+    if (le) throw le;
+    let method: 'razorpay' | 'manual' = 'manual';
+    let refundId: string | null = null;
+    if ((limits as { refund_mode: string }).refund_mode === 'razorpay' && order.payment_method === 'razorpay') {
+      const { data: pay, error: pe } = await admin
+        .from('payments')
+        .select('razorpay_payment_id, amount')
+        .eq('order_id', ret.order_id)
+        .eq('status', 'captured')
+        .maybeSingle();
+      if (pe) throw pe;
+      if (pay?.razorpay_payment_id) {
+        const keyId = order.shops?.config?.payments?.razorpay?.keyId ?? '';
+        const secret = (await getShopSecrets(admin, ret.shop_id)).razorpayKeySecret;
+        if (!keyId || !secret) return json(409, { error: 'RAZORPAY_NOT_CONFIGURED' });
+        try {
+          refundId = (
+            await createRazorpayRefund({
+              keyId,
+              keySecret: secret,
+              paymentId: pay.razorpay_payment_id,
+              amount: Math.min(ret.refund_amount, pay.amount),
+              notes: { order: String(order.order_number), return: ret.id },
+            })
+          ).id;
+          method = 'razorpay';
+        } catch (e) {
+          console.error('razorpay return refund failed:', (e as Error).message);
+          return json(502, { error: 'RAZORPAY_FAILED' });
+        }
+      }
+    }
+    const { error: re } = await admin.rpc('record_return_refund', { p_return_id: ret.id, p_method: method, p_refund_id: refundId });
+    if (re) {
+      if (/NOT_REFUNDABLE/.test(re.message)) return json(409, { error: 'NOT_REFUNDABLE' });
+      throw re;
+    }
+    await notifyOrder(admin, ret.shop_id, ret.order_id, 'return_updated', 'refunded');
+    return json(200, { returnRequest: { id: ret.id, status: 'refunded' }, method, refundId });
+  } catch (e) {
+    console.error('admin-refund (return) failed:', (e as Error).message);
+    return json(500, { error: 'REFUND_FAILED' });
+  }
+}

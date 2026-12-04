@@ -7,6 +7,12 @@
  *                   → owner    (shop contact email + WhatsApp)
  *    COD: when the order is created. Online: when the payment is confirmed.
  *  • status_changed → customer (packing / shipped / delivered / cancelled)
+ *  • customer_cancelled → customer (cancelled) + owner (the customer cancelled — stop packing)
+ *  • return_requested   → owner
+ *  • return_updated     → customer (approved / rejected / received / refunded)
+ *  • back_in_stock      → customer (see renderBackInStock; no order)
+ * Text added after 2026-12-04 is English in every language until the translation pass
+ * (T falls back to English per key).
  *
  * Every message is written to the `notifications` outbox first, then sent; the row
  * records sent / failed / skipped. A missing provider never blocks an order:
@@ -16,7 +22,7 @@
  */
 
 export type Lang = 'en' | 'ta' | 'ml';
-export type NotifyEvent = 'order_placed' | 'status_changed';
+export type NotifyEvent = 'order_placed' | 'status_changed' | 'customer_cancelled' | 'return_requested' | 'return_updated';
 export type Channel = 'email' | 'whatsapp';
 export type Audience = 'customer' | 'owner';
 
@@ -45,7 +51,7 @@ export interface OutboxRow {
   channel: Channel;
   audience: Audience;
   recipient: string;
-  payload: { event: NotifyEvent; lang: Lang; orderNumber: string; status: string };
+  payload: { event: NotifyEvent; lang: Lang; orderNumber: string; status: string; returnStatus?: string };
 }
 
 const LANGS: readonly Lang[] = ['en', 'ta', 'ml'];
@@ -59,17 +65,19 @@ export function formatRupees(paise: number): string {
 const EMAIL = /^[^\s@]{1,64}@[^\s@]{1,190}\.[^\s@]{2,}$/;
 
 /** Who gets what for an event (deduplicated). */
-export function buildOutbox(event: NotifyEvent, order: NotifyOrder, shop: NotifyShop): OutboxRow[] {
+export function buildOutbox(event: NotifyEvent, order: NotifyOrder, shop: NotifyShop, returnStatus?: string): OutboxRow[] {
   const rows: OutboxRow[] = [];
-  const payload = (lang: Lang) => ({ event, lang, orderNumber: order.orderNumber, status: order.status });
+  const payload = (lang: Lang) => ({ event, lang, orderNumber: order.orderNumber, status: order.status, ...(returnStatus ? { returnStatus } : {}) });
   const lang = order.contact.language;
-  if (order.contact.email && EMAIL.test(order.contact.email)) {
+  const toCustomer = event !== 'return_requested';
+  const toOwner = event === 'order_placed' || event === 'customer_cancelled' || event === 'return_requested';
+  if (toCustomer && order.contact.email && EMAIL.test(order.contact.email)) {
     rows.push({ channel: 'email', audience: 'customer', recipient: order.contact.email, payload: payload(lang) });
   }
-  if (order.contact.phone && /^\+[1-9][0-9]{7,14}$/.test(order.contact.phone)) {
+  if (toCustomer && order.contact.phone && /^\+[1-9][0-9]{7,14}$/.test(order.contact.phone)) {
     rows.push({ channel: 'whatsapp', audience: 'customer', recipient: order.contact.phone, payload: payload(lang) });
   }
-  if (event === 'order_placed') {
+  if (toOwner) {
     if (shop.email && EMAIL.test(shop.email)) {
       rows.push({ channel: 'email', audience: 'owner', recipient: shop.email, payload: payload(shop.defaultLanguage) });
     }
@@ -125,6 +133,22 @@ const T: Record<Lang, Record<string, string>> = {
     items: 'Items',
     deliverTo: 'Deliver to',
     total: 'Total',
+    ownerCancelledSubject: 'Order #{n} cancelled by the customer',
+    ownerCancelledBody: '{name} ({phone}) cancelled order #{n} ({total}). Do not pack or ship it.',
+    ownerReturnSubject: 'Return requested for order #{n}',
+    ownerReturnBody: '{name} ({phone}) asked to return items from order #{n}. Open the admin panel to approve or reject it.',
+    returnSubject: 'Return for order #{n}: {rstatus} — {shop}',
+    returnBody: 'Hi {name}, your return for order #{n} is now {rstatus}.',
+    r_requested: 'requested',
+    r_approved: 'approved',
+    r_rejected: 'not accepted',
+    r_received: 'received by the shop',
+    r_refunded: 'refunded',
+    ownerUpdateCancelled: 'cancelled by the customer',
+    ownerUpdateReturn: 'return requested',
+    backSubject: '{product} is back in stock — {shop}',
+    backBody: 'Hi {name}, {product} is back in stock at {shop}.',
+    backLink: 'Order it here: {url}',
   },
   ta: {
     placedSubject: 'ஆர்டர் #{n} உறுதிசெய்யப்பட்டது — {shop}',
@@ -156,10 +180,16 @@ const T: Record<Lang, Record<string, string>> = {
   },
 };
 
+const tr = (lang: Lang, key: string): string => T[lang][key] ?? T.en[key] ?? key;
+
 const fill = (s: string, vars: Record<string, string>) => s.replace(/\{(\w+)\}/g, (_, k) => vars[k] ?? '');
 
 const escapeHtml = (s: string) =>
   s.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]!);
+
+export function returnStatusText(status: string, lang: Lang): string {
+  return status ? tr(lang, `r_${status}`) : '';
+}
 
 export function statusText(status: string, lang: Lang): string {
   return STATUS_TEXT[lang][status] ?? STATUS_TEXT.en[status] ?? status;
@@ -173,7 +203,7 @@ export interface EmailMessage {
 
 export function renderEmail(row: OutboxRow, order: NotifyOrder, shop: NotifyShop): EmailMessage {
   const lang = row.payload.lang;
-  const t = T[lang];
+  const t = new Proxy({} as Record<string, string>, { get: (_, k: string) => tr(lang, k) });
   const vars = {
     n: order.orderNumber,
     shop: shop.name,
@@ -182,12 +212,23 @@ export function renderEmail(row: OutboxRow, order: NotifyOrder, shop: NotifyShop
     total: formatRupees(order.total),
     status: statusText(order.status, lang),
     pay: order.paymentMethod === 'cod' ? t['cod'] : t['online'],
+    rstatus: returnStatusText(row.payload.returnStatus ?? '', lang),
   };
   let subject: string;
   let lines: string[];
-  if (row.audience === 'owner') {
+  const ev = row.payload.event;
+  if (row.audience === 'owner' && ev === 'customer_cancelled') {
+    subject = fill(t['ownerCancelledSubject'], vars);
+    lines = [fill(t['ownerCancelledBody'], vars)];
+  } else if (row.audience === 'owner' && ev === 'return_requested') {
+    subject = fill(t['ownerReturnSubject'], vars);
+    lines = [fill(t['ownerReturnBody'], vars)];
+  } else if (row.audience === 'owner') {
     subject = fill(t['ownerSubject'], vars);
     lines = [fill(t['ownerBody'], vars)];
+  } else if (ev === 'return_updated') {
+    subject = fill(t['returnSubject'], vars);
+    lines = [fill(t['returnBody'], vars)];
   } else if (row.payload.event === 'order_placed') {
     subject = fill(t['placedSubject'], vars);
     lines = [fill(t['placedHello'], vars), fill(t['placedBody'], vars), vars.pay];
@@ -219,17 +260,56 @@ export function renderEmail(row: OutboxRow, order: NotifyOrder, shop: NotifyShop
 /** WhatsApp template body parameters, in order (see PROJECT_GUIDE.md for the template texts). */
 export function whatsappParams(row: OutboxRow, order: NotifyOrder, shop: NotifyShop): string[] {
   const lang = row.payload.lang;
-  if (row.audience === 'owner') {
-    return [order.orderNumber, formatRupees(order.total), order.contact.name, order.paymentMethod === 'cod' ? T[lang]['cod'] : T[lang]['online']];
+  const ev = row.payload.event;
+  if (row.audience === 'owner' && ev !== 'order_placed') {
+    return [order.orderNumber, tr(lang, ev === 'return_requested' ? 'ownerUpdateReturn' : 'ownerUpdateCancelled'), order.contact.name];
   }
-  if (row.payload.event === 'order_placed') return [order.contact.name, order.orderNumber, formatRupees(order.total), shop.name];
+  if (row.audience === 'owner') {
+    return [order.orderNumber, formatRupees(order.total), order.contact.name, order.paymentMethod === 'cod' ? tr(lang, 'cod') : tr(lang, 'online')];
+  }
+  if (ev === 'order_placed') return [order.contact.name, order.orderNumber, formatRupees(order.total), shop.name];
+  if (ev === 'return_updated') return [order.contact.name, order.orderNumber, returnStatusText(row.payload.returnStatus ?? '', lang), shop.name];
   return [order.contact.name, order.orderNumber, statusText(order.status, lang), shop.name];
 }
 
+export type TemplateKey = 'orderPlaced' | 'orderStatus' | 'ownerNewOrder' | 'ownerOrderUpdate' | 'returnUpdate' | 'backInStock';
+
 /** Which template key a row uses (shop_secrets.whatsapp.orderTemplates.<key>). */
-export function whatsappTemplateKey(row: OutboxRow): 'orderPlaced' | 'orderStatus' | 'ownerNewOrder' {
-  if (row.audience === 'owner') return 'ownerNewOrder';
-  return row.payload.event === 'order_placed' ? 'orderPlaced' : 'orderStatus';
+export function whatsappTemplateKey(row: OutboxRow): TemplateKey {
+  const ev = row.payload.event;
+  if (row.audience === 'owner') return ev === 'order_placed' ? 'ownerNewOrder' : 'ownerOrderUpdate';
+  if (ev === 'order_placed') return 'orderPlaced';
+  if (ev === 'return_updated') return 'returnUpdate';
+  return 'orderStatus';
+}
+
+// ── back in stock (no order) ──────────────────────────────────────────────────
+export interface BackInStock {
+  lang: Lang;
+  customerName: string;
+  product: string;
+  shopName: string;
+  /** Product page URL, or null when the shop's address is unknown. */
+  url: string | null;
+}
+
+export function renderBackInStock(m: BackInStock): EmailMessage {
+  const vars = { name: m.customerName, product: m.product, shop: m.shopName, url: m.url ?? '' };
+  const lines = [fill(tr(m.lang, 'backBody'), vars), ...(m.url ? [fill(tr(m.lang, 'backLink'), vars)] : [])];
+  const subject = fill(tr(m.lang, 'backSubject'), vars).slice(0, 200);
+  const text = [...lines, '', m.shopName].join('\n');
+  const html =
+    `<div style="font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;font-size:15px;line-height:1.5;color:#1f2937">` +
+    `<p style="margin:0 0 10px">${escapeHtml(lines[0])}</p>` +
+    (m.url && /^https:\/\/[^\s"'<>]+$/.test(m.url)
+      ? `<p style="margin:0 0 10px"><a href="${escapeHtml(m.url)}">${escapeHtml(m.url)}</a></p>`
+      : '') +
+    `<p style="margin:18px 0 0;color:#6b7280">${escapeHtml(m.shopName)}</p></div>`;
+  return { subject, text, html };
+}
+
+export function backInStockParams(m: BackInStock): string[] {
+  return [m.customerName || '-', m.product, m.shopName, m.url ?? '-'];
 }
 
 // ── dispatch ──────────────────────────────────────────────────────────────────
@@ -237,7 +317,7 @@ export type SendOutcome = { status: 'sent' } | { status: 'skipped'; reason: stri
 
 export interface DispatchDeps {
   sendEmail(to: string, msg: EmailMessage, replyTo: string | null): Promise<SendOutcome>;
-  sendWhatsapp(shopSlug: string, to: string, templateKey: ReturnType<typeof whatsappTemplateKey>, lang: Lang, params: string[]): Promise<SendOutcome>;
+  sendWhatsapp(shopSlug: string, to: string, templateKey: TemplateKey, lang: Lang, params: string[]): Promise<SendOutcome>;
 }
 
 export async function dispatchRow(row: OutboxRow, order: NotifyOrder, shop: NotifyShop, deps: DispatchDeps): Promise<SendOutcome> {

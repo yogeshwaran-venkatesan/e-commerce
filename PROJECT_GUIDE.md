@@ -598,6 +598,39 @@ protects customer data, orders, payments, secrets and all writes.
 
 ## 10. Flows
 
+### Storefront engagement features (2026-12-06, all six skins)
+- **Floating WhatsApp button** (shell; from `contact.whatsapp`; product name + link on product pages; hidden on
+  checkout / admin / when no number). **Share** on every product page (`navigator.share`, else WhatsApp + copy link).
+- **Wishlist**: `features.wishlist` is respected (hearts, badges, nav and `/wishlist` via `wishlistEnabledGuard`);
+  signed-in customers' wishlists live in the `wishlists` table — on sign-in the device list is merged in and cleared;
+  guests keep localStorage (`WishlistService`, `mergeWishlists`).
+- **Cart drawer**: free-delivery progress bar (`freeDeliveryProgress`), "Available offers" (public coupons, tap to
+  copy). **`/offers`** page (offer banners + public coupons); `strip` banners as a thin bar above the header on home
+  (skins with `LayoutSkin.heroHome`).
+- **Reviews**: verified buyers write / edit / delete their review on the product page (`ReviewService`,
+  `review-composer`); review lists now on C, E, F too; delivered orders link each item to `#write-review`.
+- **Recently viewed** (`RecentlyViewedStore`, localStorage per shop, 12) on home + product pages.
+- **Buy again** on the order page and order list (`planReorder`: active items only, capped at stock / 99 / 50 lines,
+  one cart write, reports what could not be added).
+- Shared components in `layouts/shared/`: whatsapp-float, share-button, coupon-card, review-composer,
+  product-reviews, recently-viewed, promo-strip, buy-again. Text namespace `engage`.
+
+### SEO + site files (2026-12-06)
+- **`core/seo/`**: `seo-builders.ts` (pure: JSON-LD — Product with INR price from paise, Offer/AggregateOffer,
+  availability, rating only when reviews exist; BreadcrumbList; site-wide `Store`; canonical URL rule) and
+  `SeoService`. **Page containers, never skins,** call `setProduct()` / `setList()` + `resetOnDestroy()`; every
+  navigation sets the canonical + `og:url` (none on private paths). Canonical = absolute URL on the request host;
+  on `/products` only `category` and `page>1` are kept (sort, search, tracking params dropped); demo `?shop=` kept.
+  Product pages get og:title/description/image (absolute) + twitter card (WhatsApp link previews).
+- **`src/site-files.ts`** (+ `site-files.test.ts`): `server.ts` answers `/robots.txt` (disallows admin, account,
+  checkout, wishlist), `/sitemap.xml` (home, list, active categories + products via the anon key / RLS; cached
+  10 min per shop; ≤ 50k URLs) and `/manifest.webmanifest` (name + theme colours + logo icons), with the same host
+  allow-list and shop resolution as pages (400 bad host, 404 no shop), `Vary: Host, Cookie`. `RuntimeConfig` gains
+  `publicOrigin` and `shopParam`.
+- JSON-LD is escaped (`<`, `>`, `&`, U+2028/9) and is data, so the CSP needs no nonce for it.
+- Not done: hreflang (language is a cookie, no per-language URLs), offline service worker (risky for multi-tenant
+  SSR), analytics (owner to decide), opening hours in JSON-LD (`contact.hours` is free text).
+
 ### Request lifecycle (implemented)
 ```
 Browser → Host (Vercel/Render/…) → server.ts
@@ -750,6 +783,47 @@ contact, social, payments, shipping, features, auth, i18n, seo, business — and
 the **same zod schema** as the storefront, now in `supabase/functions/_shared/shop-config.schema.ts`; slug,
 theme, branding and layout stay platform-managed). Storefront picks up settings within the 60 s config cache.
 Logic + tests: `_shared/admin-settings.ts`, `_shared/admin-input.ts`.
+
+### Post-purchase: cancel, returns, policy pages, back-in-stock (2026-12-06)
+Owner decisions (2026-12-06): customers may **cancel until the order is shipped**; **returns** — each shop sets its
+own window in days (Admin → Settings, config `returns.windowDays`, 0–90; 0 / missing = no returns); **policy pages**
+from starter templates the owner edits; **back-in-stock alerts** by WhatsApp + email.
+
+Migration `20261207000100_post_purchase.sql`:
+- `customer_cancel_order(order, reason)` (the customer, as caller): new / packing / unpaid only → cancelled, stock
+  back (`release_order_stock`), paid online orders get `refund_due` (owner refunds via the existing refund flow).
+- `return_requests` (+ `shop_return_days`): `customer_request_return(order, items[{order_item_id, quantity}], reason,
+  note)` — delivered orders only, within the window (from the "delivered" history time), one open request per order,
+  quantities ≤ bought − already returned; suggested refund = Σ unit price × qty (≤ order total).
+  `admin_update_return` (owner/staff): requested → approved | rejected; approved → received (+ optional restock:
+  pieces to the variant, loose items to the pool); refund amount editable. `record_return_refund` (service role).
+- `shop_pages` (`terms`, `privacy`, `refund`, `shipping`, `about`; title + body per language, light formatting):
+  owner writes, everyone reads **published** pages only.
+- `stock_alerts`: signed-in customers subscribe per variant (max 50 open); `due_stock_alerts` (service role) lists
+  alerts whose variant has stock again.
+- `notifications.event` also allows `customer_cancelled`, `return_requested`, `return_updated`, `back_in_stock`.
+
+Edge Functions: **`customer-order`** (customer: `cancel`, `requestReturn`; notifies customer + owner / owner),
+**`admin-return`** (owner + staff: approve / reject / received + restock; notifies the customer),
+**`admin-refund`** also takes `{ returnId }` (owner: Razorpay partial refund when the plan is `razorpay` and the order
+was paid online, otherwise recorded as refunded by hand), **`stock-alerts`** (`{ shopId }`, shop admin: sends due
+alerts — the admin panel calls it after saving a product; `stock-sync` calls it after applying counts). No scheduler
+yet: alerts go out when stock changes through those paths (a nightly cron is a later option).
+Notification text for the new events is English in all languages for now (`notify.ts` falls back per key).
+Logic + tests: `_shared/post-purchase.ts`, `_shared/post-purchase.test.ts`, `supabase/tests/post-purchase.test.ts`.
+
+**Screens:** `/account/orders/:id` — "Cancel order" (signed-in owner of the order; new / packing / unpaid; optional
+reason) and "Return items" (when `returns.windowDays` > 0 and within the window: items + quantities, reason, note;
+existing requests listed with status, refund and shop note) via `PostPurchaseService` → `customer-order`.
+Product pages (skins A–F) — "Notify me" on an out-of-stock variant (`StockAlertService`, `layouts/shared/stock-alert`;
+guests get a sign-in link). `/pages/:slug` — published policy pages (`policy-text.ts` parser, no innerHTML; 404 when
+unpublished), footer links via `ShopPagesStore`, checkout's terms line links to them; sitemap lists `/offers` and
+published pages. Admin: `/admin/returns` (owner + staff) + returns card on order detail (approve with refund amount /
+reject / received + restock; owner "Refund"), Settings → Returns (0–90 days), `/admin/pages` (owner: en/ta/ml editor,
+"Start from template" from `features/admin/data/policy-templates.ts` — generic English filled from the shop config,
+headed "Starter text — review and edit before publishing. This is not legal advice.", publish / unpublish).
+The product editor calls `stock-alerts` after a save; `stock-sync` dispatches alerts itself. Text namespaces
+`postPurchase` (storefront) and `adminPost` (admin, lazy).
 
 ### Stock sync + loose items (built and tested locally, 2026-12-06)
 Owner decisions (2026-12-04): shops keep their own billing software (unknown which — Tally, Vyapar, Marg,
@@ -948,7 +1022,14 @@ and is git-ignored.
    - `orderStatus` (customer) — {{1}} name, {{2}} order number, {{3}} new status, {{4}} shop.
    - `ownerNewOrder` (owner, sent to the shop config's contact WhatsApp number) — {{1}} order number, {{2}} total,
      {{3}} customer name, {{4}} payment method.
-   (`notify.ts` `whatsappParams` is the source of truth for this order.)
+   Optional (post-purchase, 2026-12-06; a missing template = that WhatsApp message is skipped, email still goes):
+   - `ownerOrderUpdate` (owner) — {{1}} order number, {{2}} what happened ("cancelled by the customer" /
+     "return requested"), {{3}} customer name.
+   - `returnUpdate` (customer) — {{1}} name, {{2}} order number, {{3}} return status, {{4}} shop.
+   - `backInStock` (customer) — {{1}} name, {{2}} product, {{3}} shop, {{4}} product link.
+   (`notify.ts` `whatsappParams` / `backInStockParams` are the source of truth for this order.)
+8. Edge Function secret `PUBLIC_SITE_URL` (e.g. `https://e-commerce-bice-five-46.vercel.app`): used for product links
+   in back-in-stock messages when a shop has no domain in `shop_domains`.
 
 ---
 
@@ -1064,12 +1145,16 @@ and is git-ignored.
 
 ## 17. Open questions for the owner
 
+- Structured opening hours + a 192/512 px PNG app icon in the shop config (for JSON-LD hours and Android installs)?
+- Should demo (`?shop=` override) deployments send `noindex`?
+- Analytics: privacy-friendly counts in the admin dashboard, or Google Analytics / Meta Pixel per shop (needs cookie consent)?
+
 - Supabase region: the project is in **Tokyo**. **Mumbai (ap-south-1)** is much closer to
   Tamil Nadu/Kerala customers. Since the project is empty, recreating it there now costs nothing.
 - Native-speaker review of the Tamil and Malayalam strings before the first real shop launches.
 - Platform contact for the admin panel's "upgrade your plan" buttons (`ANGADI_PLATFORM_WHATSAPP` / `ANGADI_PLATFORM_EMAIL`).
 - HttpOnly-cookie sessions (server-side sign-in + refresh): agreed to do **after** the admin panel (2026-12-04).
-- **Untranslated (English placeholders in ta/ml, per "product first"):** namespace `adminStock`; the stock / loose /
+- **Untranslated (English placeholders in ta/ml, per "product first"):** namespaces `adminStock`, `engage`, `postPurchase`, `adminPost` (+ policy templates are English only); the stock / loose /
   billing-code / barcode keys in `adminCatalog.editor` and `adminCatalog.errors` (2026-12-06).
 - Windows sync agent: approve a code-signing certificate (≈ ₹15–30k/yr) so Windows doesn't warn "unknown publisher".
 - Ask each new shop which billing software it uses (and offline/online) — decides which agent connectors to build.

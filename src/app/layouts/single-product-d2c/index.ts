@@ -19,4 +19,5 @@ export const dSkin: LayoutSkin = {
   list: DListComponent,
   detail: DDetailComponent,
   listPageSize: 24,
+  heroHome: true,
 };

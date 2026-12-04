@@ -6,7 +6,7 @@ import type { Language } from '../../core/config/shop-config.model';
 import { LanguageService } from '../../core/i18n/language.service';
 
 /**
- * Admin panel text (namespaces admin, adminCatalog, adminMarketing, adminSettings, adminStock) is loaded
+ * Admin panel text (namespaces admin, adminCatalog, adminMarketing, adminSettings, adminStock, adminPost) is loaded
  * only inside /admin, so shoppers never download it. The routes wait for it (adminI18nResolver,
  * on the server too); a language switch reloads it before the shell shows the page again.
  */

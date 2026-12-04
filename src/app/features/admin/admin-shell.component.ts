@@ -5,6 +5,7 @@ import { Meta } from '@angular/platform-browser';
 import { NavigationEnd, Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { TranslatePipe } from '@ngx-translate/core';
 import {
+  LucideFileText,
   LucideFolderTree,
   LucideImage,
   LucideLayoutDashboard,
@@ -13,6 +14,7 @@ import {
   LucideMenu,
   LucidePackage,
   LucideRefreshCw,
+  LucideRotateCcw,
   LucideSettings,
   LucideShoppingBag,
   LucideStar,
@@ -28,7 +30,7 @@ import { LanguageSwitcher } from '../../shared/components/language-switcher/lang
 import { AdminI18n } from './admin-i18n';
 import { AdminContext } from './data/admin-context';
 
-type NavIcon = 'dashboard' | 'orders' | 'products' | 'stock' | 'categories' | 'reviews' | 'coupons' | 'banners' | 'staff' | 'settings';
+type NavIcon = 'dashboard' | 'orders' | 'returns' | 'products' | 'stock' | 'categories' | 'reviews' | 'coupons' | 'banners' | 'pages' | 'staff' | 'settings';
 interface NavItem {
   path: string;
   key: NavIcon;
@@ -38,12 +40,14 @@ interface NavItem {
 const NAV: NavItem[] = [
   { path: '/admin', key: 'dashboard', ownerOnly: false },
   { path: '/admin/orders', key: 'orders', ownerOnly: false },
+  { path: '/admin/returns', key: 'returns', ownerOnly: false },
   { path: '/admin/products', key: 'products', ownerOnly: false },
   { path: '/admin/stock', key: 'stock', ownerOnly: false },
   { path: '/admin/categories', key: 'categories', ownerOnly: false },
   { path: '/admin/reviews', key: 'reviews', ownerOnly: false },
   { path: '/admin/coupons', key: 'coupons', ownerOnly: true },
   { path: '/admin/banners', key: 'banners', ownerOnly: true },
+  { path: '/admin/pages', key: 'pages', ownerOnly: true },
   { path: '/admin/staff', key: 'staff', ownerOnly: true },
   { path: '/admin/settings', key: 'settings', ownerOnly: true },
 ];
@@ -61,6 +65,7 @@ const NAV: NavItem[] = [
     RouterLinkActive,
     TranslatePipe,
     LanguageSwitcher,
+    LucideFileText,
     LucideFolderTree,
     LucideImage,
     LucideLayoutDashboard,
@@ -69,6 +74,7 @@ const NAV: NavItem[] = [
     LucideMenu,
     LucidePackage,
     LucideRefreshCw,
+    LucideRotateCcw,
     LucideSettings,
     LucideShoppingBag,
     LucideStar,
@@ -119,12 +125,14 @@ const NAV: NavItem[] = [
                   @switch (item.key) {
                     @case ('dashboard') { <svg lucideLayoutDashboard [size]="18"></svg> }
                     @case ('orders') { <svg lucideShoppingBag [size]="18"></svg> }
+                    @case ('returns') { <svg lucideRotateCcw [size]="18"></svg> }
                     @case ('products') { <svg lucidePackage [size]="18"></svg> }
                     @case ('stock') { <svg lucideRefreshCw [size]="18"></svg> }
                     @case ('categories') { <svg lucideFolderTree [size]="18"></svg> }
                     @case ('reviews') { <svg lucideStar [size]="18"></svg> }
                     @case ('coupons') { <svg lucideTicketPercent [size]="18"></svg> }
                     @case ('banners') { <svg lucideImage [size]="18"></svg> }
+                    @case ('pages') { <svg lucideFileText [size]="18"></svg> }
                     @case ('staff') { <svg lucideUsers [size]="18"></svg> }
                     @case ('settings') { <svg lucideSettings [size]="18"></svg> }
                   }

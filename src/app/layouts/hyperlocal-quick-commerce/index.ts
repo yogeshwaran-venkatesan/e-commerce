@@ -21,6 +21,7 @@ export const fSkin: LayoutSkin = {
   detail: FDetailComponent,
   // The whole menu on one page (scroll-spy needs every section; max allowed by CatalogService).
   listPageSize: 60,
+  heroHome: true,
   // The drawer sits over the dimmed menu, so the detail route loads the list too.
   detailLoadsList: true,
 };

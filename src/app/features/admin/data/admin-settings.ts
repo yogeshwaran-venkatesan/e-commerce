@@ -10,7 +10,7 @@ import { AdminContext } from './admin-context';
  */
 
 /** Sections the owner may replace (admin-settings OWNER_SECTIONS). */
-export type OwnerSection = 'name' | 'tagline' | 'contact' | 'social' | 'payments' | 'shipping' | 'features' | 'auth' | 'i18n' | 'seo' | 'business';
+export type OwnerSection = 'name' | 'tagline' | 'contact' | 'social' | 'payments' | 'shipping' | 'returns' | 'features' | 'auth' | 'i18n' | 'seo' | 'business';
 export type SettingsPatch = Partial<Record<OwnerSection, unknown>>;
 
 export interface TeamMember {

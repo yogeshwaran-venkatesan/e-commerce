@@ -18,7 +18,9 @@
     "banners": "பேனர்கள்",
     "staff": "பணியாளர்கள்",
     "settings": "அமைப்புகள்",
-    "stock": "Stock sync"
+    "stock": "Stock sync",
+    "returns": "Returns",
+    "pages": "Policy pages"
   },
   "roles": {
     "owner": "உரிமையாளர்",

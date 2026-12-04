@@ -19,5 +19,6 @@ export const aSkin: LayoutSkin = {
   list: AListComponent,
   detail: ADetailComponent,
   listPageSize: 24,
+  heroHome: true,
   card: AProductCardComponent,
 };

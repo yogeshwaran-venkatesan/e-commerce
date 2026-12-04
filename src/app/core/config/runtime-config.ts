@@ -23,6 +23,13 @@ export interface RuntimeConfig {
    * limits ("contact us to upgrade"). From ANGADI_PLATFORM_WHATSAPP / ANGADI_PLATFORM_EMAIL; empty = hidden.
    */
   platformContact: { whatsapp: string; email: string };
+  /**
+   * Public origin of this request's shop host (https://shop.example.com), for canonical URLs,
+   * og:url and JSON-LD. '' when unknown (the SEO tags that need it are then left out).
+   */
+  publicOrigin?: string;
+  /** Demo override only: the ?shop= slug that keeps links on this shop (null for real shops). */
+  shopParam?: string | null;
 }
 
 const RUNTIME_CONFIG_KEY = makeStateKey<RuntimeConfig>('angadi.runtime');

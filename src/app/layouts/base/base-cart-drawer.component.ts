@@ -1,7 +1,11 @@
-import { ChangeDetectionStrategy, Component, ElementRef, effect, inject, viewChild } from '@angular/core';
+import { ChangeDetectionStrategy, Component, ElementRef, computed, effect, inject, untracked, viewChild } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { TranslatePipe } from '@ngx-translate/core';
-import { LucideShoppingBag, LucideTrash, LucideTruck, LucideX } from '@lucide/angular';
+import { LucideBadgePercent, LucideChevronDown, LucideShoppingBag, LucideTrash, LucideTruck, LucideX } from '@lucide/angular';
+import { ShopConfigService } from '../../core/config/shop-config.service';
+import { freeDeliveryProgress } from '../../core/stores/free-delivery';
+import { OffersStore } from '../../core/stores/offers.store';
+import { CouponCardComponent } from '../shared/coupon-card.component';
 import { CartStore } from '../../core/stores/cart.store';
 import { ProductImageComponent } from '../../shared/components/product-image.component';
 import { QuantityStepperComponent } from '../../shared/components/quantity-stepper.component';
@@ -14,7 +18,7 @@ import { MoneyPipe } from '../../shared/pipes/money.pipe';
  */
 @Component({
   selector: 'app-base-cart-drawer',
-  imports: [RouterLink, TranslatePipe, LocalizePipe, MoneyPipe, ProductImageComponent, QuantityStepperComponent, LucideX, LucideTrash, LucideShoppingBag, LucideTruck],
+  imports: [RouterLink, TranslatePipe, LocalizePipe, MoneyPipe, ProductImageComponent, QuantityStepperComponent, CouponCardComponent, LucideX, LucideTrash, LucideShoppingBag, LucideTruck, LucideBadgePercent, LucideChevronDown],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { '(document:keydown.escape)': 'cart.closeDrawer()' },
   template: `
@@ -81,11 +85,41 @@ import { MoneyPipe } from '../../shared/pipes/money.pipe';
             </ul>
 
             <div class="space-y-3 border-t border-line px-5 py-4">
-              @if (cart.totals().amountToFreeShipping > 0) {
-                <p class="flex items-center gap-2 rounded-card bg-canvas px-3 py-2 text-xs text-muted">
-                  <svg lucideTruck [size]="16" class="shrink-0 text-primary"></svg>
-                  {{ 'storefront.cart.freeShippingHint' | translate: { amount: (cart.totals().amountToFreeShipping | money) } }}
-                </p>
+              @if (freeDelivery(); as fd) {
+                <div class="rounded-card bg-canvas px-3 py-2.5">
+                  <p class="flex items-center gap-2 text-xs" [class]="fd.unlocked ? 'font-semibold text-success' : 'text-muted'" aria-live="polite">
+                    <svg lucideTruck [size]="16" class="shrink-0" [class]="fd.unlocked ? 'text-success' : 'text-primary'"></svg>
+                    @if (fd.unlocked) {
+                      {{ 'engage.freeDelivery.unlocked' | translate }}
+                    } @else {
+                      {{ 'engage.freeDelivery.progress' | translate: { amount: (fd.remaining | money) } }}
+                    }
+                  </p>
+                  <div
+                    class="mt-2 h-1.5 overflow-hidden rounded-full bg-line"
+                    role="progressbar"
+                    aria-valuemin="0"
+                    aria-valuemax="100"
+                    [attr.aria-valuenow]="fd.percent"
+                    [attr.aria-label]="'engage.freeDelivery.label' | translate"
+                  >
+                    <div class="h-full rounded-full transition-[width] duration-500 motion-reduce:transition-none" [class]="fd.unlocked ? 'bg-success' : 'bg-primary'" [style.width.%]="fd.percent"></div>
+                  </div>
+                </div>
+              }
+              @if (offers.coupons().length) {
+                <details class="group rounded-card border border-line">
+                  <summary class="flex cursor-pointer list-none items-center justify-between gap-2 px-3 py-2 text-sm font-semibold text-ink [&::-webkit-details-marker]:hidden">
+                    <span class="inline-flex items-center gap-2"><svg lucideBadgePercent [size]="16" class="text-primary"></svg>{{ 'engage.offers.available' | translate }} ({{ offers.coupons().length }})</span>
+                    <svg lucideChevronDown [size]="16" class="text-muted transition-transform group-open:rotate-180"></svg>
+                  </summary>
+                  <ul class="max-h-48 space-y-2 overflow-y-auto px-3 pb-3">
+                    @for (c of offers.coupons(); track c.code) {
+                      <li><app-coupon-card [coupon]="c" [compact]="true" /></li>
+                    }
+                  </ul>
+                  <a routerLink="/offers" class="block border-t border-line px-3 py-2 text-center text-xs font-semibold text-primary hover:underline" (click)="cart.closeDrawer()">{{ 'engage.offers.viewAll' | translate }}</a>
+                </details>
               }
               <div class="flex items-center justify-between text-sm text-muted">
                 <span>{{ 'storefront.cart.subtotal' | translate }}</span>
@@ -113,11 +147,27 @@ import { MoneyPipe } from '../../shared/pipes/money.pipe';
 })
 export class BaseCartDrawerComponent {
   protected readonly cart = inject(CartStore);
+  protected readonly offers = inject(OffersStore);
+  private readonly shop = inject(ShopConfigService);
   private readonly panel = viewChild<ElementRef<HTMLElement>>('panel');
+
+  /** Progress bar towards free delivery (threshold from the shop's shipping config). */
+  protected readonly freeDelivery = computed(() => {
+    const t = this.cart.totals();
+    return freeDeliveryProgress({
+      threshold: this.shop.config()?.shipping.freeShippingThreshold,
+      goods: t.subtotal - t.discount,
+      optionQualifies: this.cart.shippingOption()?.freeAboveThreshold ?? false,
+    });
+  });
 
   constructor() {
     // Move focus into the dialog when it opens (keyboard + screen-reader users).
     effect(() => this.panel()?.nativeElement.focus());
+    // Public coupons are fetched the first time the drawer opens (browser only).
+    effect(() => {
+      if (this.cart.drawerOpen()) untracked(() => void this.offers.loadCoupons());
+    });
   }
 
   protected optionText(options: Record<string, string>): string {

@@ -21,4 +21,5 @@ export const cSkin: LayoutSkin = {
   detail: CDetailComponent,
   card: CProductCardComponent,
   listPageSize: 25,
+  heroHome: true,
 };

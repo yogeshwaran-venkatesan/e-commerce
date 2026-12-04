@@ -190,6 +190,15 @@ function toCategory(r: Row): AdminCategory {
 export class AdminCatalogService {
   private readonly ctx = inject(AdminContext);
 
+  /**
+   * Fire-and-forget: sends "back in stock" messages for alerts whose variant has stock again
+   * (stock-alerts Edge Function). Called after a product is saved; errors are ignored.
+   */
+  sendStockAlerts(): void {
+    const shopId = this.ctx.shopId();
+    if (shopId) void this.ctx.invoke('stock-alerts', { shopId }).catch(() => undefined);
+  }
+
   // ── categories ──────────────────────────────────────────────────────────────
   async categories(): Promise<ApiResult<AdminCategory[]>> {
     const { data, error } = await (await this.ctx.db())

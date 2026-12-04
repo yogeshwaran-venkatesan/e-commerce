@@ -22,6 +22,7 @@ import { LanguageService } from '../../core/i18n/language.service';
 import { CartStore } from '../../core/stores/cart.store';
 import { CatalogStore } from '../../core/stores/catalog.store';
 import { CheckoutStore } from '../../core/stores/checkout.store';
+import { ShopPagesStore } from '../../core/stores/shop-pages.store';
 import type { CheckoutAddress } from '../../core/stores/checkout-rules';
 import { ProductImageComponent } from '../../shared/components/product-image.component';
 import { LocalizePipe } from '../../shared/pipes/localize.pipe';
@@ -480,7 +481,16 @@ type Field = keyof CheckoutAddress;
                 <svg lucideCheck [size]="17"></svg>{{ 'storefront.checkout.placeOrder' | translate }}
               }
             </button>
-            <p class="mt-3 text-center text-[11px] leading-relaxed text-muted">{{ 'storefront.checkout.terms' | translate }}</p>
+            @if (policyLinks().length) {
+              <p class="mt-3 text-center text-[11px] leading-relaxed text-muted">
+                {{ 'postPurchase.pages.agree' | translate }}
+                @for (l of policyLinks(); track l.slug; let last = $last) {
+                  <a [routerLink]="['/pages', l.slug]" target="_blank" rel="noopener" class="font-semibold text-primary hover:underline">{{ l.title | localize }}</a>@if (!last) {<span aria-hidden="true"> · </span>}
+                }
+              </p>
+            } @else {
+              <p class="mt-3 text-center text-[11px] leading-relaxed text-muted">{{ 'storefront.checkout.terms' | translate }}</p>
+            }
           </aside>
         </form>
       }
@@ -512,7 +522,12 @@ export class CheckoutPage {
     { key: 'pincode', type: 'text', required: true, inputmode: 'numeric', autocomplete: 'postal-code', max: 6 },
   ];
 
+  private readonly shopPages = inject(ShopPagesStore);
+  /** Published policy pages linked from the "you agree to…" line (opens in a new tab). */
+  protected readonly policyLinks = this.shopPages.links;
+
   constructor() {
+    void this.shopPages.loadLinks();
     const title = inject(Title);
     const meta = inject(Meta);
     const shop = inject(ShopConfigService);

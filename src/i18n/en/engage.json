@@ -1,0 +1,79 @@
+{
+  "whatsapp": {
+    "chat": "Chat with us on WhatsApp",
+    "greeting": "Hello {{shop}}, I have a question.",
+    "aboutProduct": "Hello {{shop}}, I have a question about {{product}}: {{url}}"
+  },
+  "share": {
+    "button": "Share",
+    "label": "Share {{name}}",
+    "whatsapp": "Share on WhatsApp",
+    "copy": "Copy link",
+    "copied": "Link copied",
+    "copyFailed": "Couldn't copy the link",
+    "message": "Take a look at {{name}}: {{url}}"
+  },
+  "freeDelivery": {
+    "progress": "Add {{amount}} more for free delivery",
+    "unlocked": "You've unlocked free delivery",
+    "label": "Progress towards free delivery"
+  },
+  "offers": {
+    "title": "Offers",
+    "available": "Available offers",
+    "pageTitle": "Offers and coupons",
+    "intro": "Use these codes at checkout.",
+    "empty": "There are no offers right now. Check back soon.",
+    "loadError": "We couldn't load the offers.",
+    "retry": "Try again",
+    "percentOff": "{{value}}% off",
+    "flatOff": "{{amount}} off",
+    "minOrder": "On orders above {{amount}}",
+    "maxDiscount": "Up to {{amount}}",
+    "endsOn": "Ends {{date}}",
+    "copyCode": "Copy code {{code}}",
+    "codeCopied": "Code {{code}} copied",
+    "tapToCopy": "Tap to copy",
+    "viewAll": "View all offers",
+    "banners": "Current promotions"
+  },
+  "reviews": {
+    "write": "Write a review",
+    "edit": "Edit your review",
+    "yours": "Your review",
+    "ratingLegend": "Your rating",
+    "star": "{{count}} out of 5 stars",
+    "title": "Title (optional)",
+    "body": "Your review (optional)",
+    "submit": "Submit review",
+    "update": "Update review",
+    "cancel": "Cancel",
+    "delete": "Delete review",
+    "deleteConfirm": "Delete your review?",
+    "saved": "Thanks! Your review has been saved.",
+    "deleted": "Your review has been deleted.",
+    "error": "We couldn't save your review. Please try again.",
+    "needRating": "Please choose a rating.",
+    "onlyBuyers": "Only customers who bought this can review it.",
+    "signIn": "Sign in to review",
+    "signInHint": "Bought this? Sign in to write a review.",
+    "checking": "Checking…",
+    "review": "Review",
+    "reviewNamed": "Review {{name}}",
+    "hidden": "Your review is hidden by the shop."
+  },
+  "recent": {
+    "title": "Recently viewed",
+    "clear": "Clear"
+  },
+  "reorder": {
+    "buyAgain": "Buy again",
+    "buyAgainNamed": "Buy order #{{number}} again",
+    "adding": "Adding…",
+    "added": "{{count}} items added to your cart.",
+    "none": "None of these items can be added right now.",
+    "skipped": "Not added: {{names}}",
+    "reduced": "Fewer than ordered (limited stock): {{names}}",
+    "error": "We couldn't add these items. Please try again."
+  }
+}

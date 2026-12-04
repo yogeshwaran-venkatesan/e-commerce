@@ -23,7 +23,10 @@ import { LocalizePipe } from '../../shared/pipes/localize.pipe';
 import { MoneyPipe, formatMoney } from '../../shared/pipes/money.pipe';
 import { BaseErrorComponent } from '../base/base-states.component';
 import { ProductNotFoundComponent } from '../shared/product-not-found.component';
+import { ProductReviewsComponent } from '../shared/product-reviews.component';
+import { ShareButtonComponent } from '../shared/share-button.component';
 import { FREQUENCY_OPTION, cadenceOf, deliveryDates, isoDay, monthGrid } from './e-data';
+import { StockAlertComponent } from '../shared/stock-alert.component';
 
 interface Faq {
   id: string;
@@ -42,6 +45,7 @@ interface Faq {
 @Component({
   selector: 'app-e-detail',
   imports: [
+    StockAlertComponent,
     RouterLink,
     TranslatePipe,
     LocalizePipe,
@@ -51,6 +55,8 @@ interface Faq {
     RatingStarsComponent,
     BaseErrorComponent,
     ProductNotFoundComponent,
+    ProductReviewsComponent,
+    ShareButtonComponent,
     LucideChevronDown,
     LucideChevronLeft,
     LucideChevronRight,
@@ -143,7 +149,19 @@ interface Faq {
                         <svg lucidePackage [size]="18"></svg>{{ (isSubscription() ? 'skinE.detail.subscribe' : 'storefront.product.addToCart') | translate }}
                       }
                     </button>
+                    <app-share-button
+                      [name]="p.name | localize"
+                      [path]="'/products/' + p.slug"
+                      buttonClass="grid size-11 place-items-center rounded-full border border-line bg-surface text-ink transition-colors hover:border-primary hover:text-primary"
+                    />
                   </div>
+                  <app-stock-alert
+                    class="mt-3"
+                    [variant]="buy.variant()"
+                    [productSlug]="p.slug"
+                    [productName]="p.name | localize"
+                    buttonClass="inline-flex h-11 items-center justify-center gap-2 rounded-full border-2 border-accent px-6 text-sm font-semibold text-ink transition-colors hover:bg-accent hover:text-accent-contrast disabled:opacity-50"
+                  />
                   @if (isSubscription()) {
                     <p class="mt-3 text-xs text-muted">
                       <a routerLink="/products" [queryParams]="{ box: p.slug }" class="font-medium text-primary underline underline-offset-2">{{ 'skinE.detail.customise' | translate }}</a>
@@ -279,6 +297,12 @@ interface Faq {
                   </li>
                 }
               </ul>
+
+              <app-product-reviews
+                [product]="p"
+                sectionClass="mt-10 rounded-card bg-surface p-4 shadow-2xl shadow-ink/30 sm:p-6"
+                headingClass="font-heading text-2xl font-bold text-ink"
+              />
             </div>
           </div>
         } @else {

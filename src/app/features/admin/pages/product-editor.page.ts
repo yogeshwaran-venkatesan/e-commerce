@@ -972,6 +972,8 @@ export class AdminProductEditorPage {
     if (unused.length && shopId) await removeShopImages(await this.ctx.db(), shopId, unused);
     await this.ctx.refreshPlan();
     this.saving.set(false);
+    // Stock may have come back: tell customers who asked (fire-and-forget).
+    this.catalog.sendStockAlerts();
 
     if (!id) {
       createdFlash = r.data;

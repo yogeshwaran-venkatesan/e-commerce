@@ -3,9 +3,10 @@ import { DatePipe, isPlatformBrowser } from '@angular/common';
 import { Meta, Title } from '@angular/platform-browser';
 import { RouterLink } from '@angular/router';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
-import { LucideCircleCheck, LucideCircleX, LucideClock, LucideHouse, LucidePackage, LucideRefreshCw, LucideTruck, LucideFileText, LucideExternalLink } from '@lucide/angular';
+import { LucideCircleCheck, LucideCircleX, LucideClock, LucideHouse, LucidePackage, LucideRefreshCw, LucideTruck, LucideFileText, LucideExternalLink, LucideStar } from '@lucide/angular';
 import { AuthService } from '../../core/auth/auth.service';
 import { ShopConfigService } from '../../core/config/shop-config.service';
+import { CatalogService } from '../../core/data/catalog.service';
 import { CheckoutService } from '../../core/data/checkout.service';
 import { OrderService } from '../../core/data/order.service';
 import { LanguageService } from '../../core/i18n/language.service';
@@ -14,6 +15,10 @@ import { CatalogStore } from '../../core/stores/catalog.store';
 import { CheckoutStore } from '../../core/stores/checkout.store';
 import { LocalizePipe } from '../../shared/pipes/localize.pipe';
 import { MoneyPipe } from '../../shared/pipes/money.pipe';
+import { BuyAgainComponent } from '../../layouts/shared/buy-again.component';
+import { canCancel } from '../../core/data/post-purchase';
+import { OrderCancelComponent } from './order-cancel.component';
+import { OrderReturnsComponent } from './order-returns.component';
 
 const STEPS: readonly OrderStatus[] = ['new', 'packing', 'shipped', 'delivered'];
 
@@ -24,7 +29,7 @@ const STEPS: readonly OrderStatus[] = ['new', 'packing', 'shipped', 'delivered']
  */
 @Component({
   selector: 'app-order-page',
-  imports: [RouterLink, DatePipe, TranslatePipe, LocalizePipe, MoneyPipe, LucideCircleCheck, LucideCircleX, LucideClock, LucideHouse, LucidePackage, LucideRefreshCw, LucideTruck, LucideFileText, LucideExternalLink],
+  imports: [RouterLink, DatePipe, TranslatePipe, LocalizePipe, MoneyPipe, LucideCircleCheck, LucideCircleX, LucideClock, LucideHouse, LucidePackage, LucideRefreshCw, LucideTruck, LucideFileText, LucideExternalLink, LucideStar, BuyAgainComponent, OrderCancelComponent, OrderReturnsComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="mx-auto max-w-4xl px-4 py-8 sm:px-6">
@@ -71,6 +76,14 @@ const STEPS: readonly OrderStatus[] = ['new', 'packing', 'shipped', 'delivered']
               }
               <p class="mt-3 text-xs text-muted">{{ 'storefront.orders.date' | translate }}: {{ o.createdAt | date: 'medium' }}</p>
             </header>
+
+            <div aria-live="polite">
+              @if (notice(); as n) {
+                <p class="mt-4 flex items-start gap-2 rounded-btn bg-success/10 p-3 text-sm font-medium text-ink">
+                  <svg lucideCircleCheck [size]="18" class="shrink-0 text-success" aria-hidden="true"></svg>{{ n | translate }}
+                </p>
+              }
+            </div>
 
             <!-- Status -->
             <section class="mt-4 rounded-card border border-line bg-surface p-5 sm:p-6" aria-labelledby="ord-status">
@@ -166,7 +179,19 @@ const STEPS: readonly OrderStatus[] = ['new', 'packing', 'shipped', 'delivered']
                           }
                         </span>
                       </span>
-                      <span class="shrink-0 font-semibold tabular-nums text-ink">{{ item.lineTotal | money }}</span>
+                      <span class="flex shrink-0 flex-col items-end gap-1">
+                        <span class="font-semibold tabular-nums text-ink">{{ item.lineTotal | money }}</span>
+                        @if (item.productId && reviewSlugs()[item.productId]; as slug) {
+                          <a
+                            [routerLink]="['/products', slug]"
+                            fragment="write-review"
+                            class="inline-flex items-center gap-1 text-xs font-semibold text-primary hover:underline"
+                            [attr.aria-label]="'engage.reviews.reviewNamed' | translate: { name: (item.name | localize) }"
+                          >
+                            <svg lucideStar [size]="13" aria-hidden="true"></svg>{{ 'engage.reviews.review' | translate }}
+                          </a>
+                        }
+                      </span>
                     </li>
                   }
                 </ul>
@@ -214,10 +239,22 @@ const STEPS: readonly OrderStatus[] = ['new', 'packing', 'shipped', 'delivered']
               </section>
             </div>
 
+            @if (auth.customer(); as c) {
+              @if (mine()) {
+                @if (cancellable()) {
+                  <div class="mt-4"><app-order-cancel [orderId]="o.id" [orderNumber]="o.orderNumber" (cancelled)="onCancelled($event)" /></div>
+                }
+                <div class="mt-4"><app-order-returns [order]="o" [customerId]="c.id" /></div>
+              }
+            }
+
             <div class="mt-6 flex flex-wrap gap-3">
               <a routerLink="/products" class="inline-flex h-11 items-center rounded-btn bg-primary px-5 text-sm font-semibold text-primary-contrast hover:opacity-90">{{ 'storefront.wishlist.continue' | translate }}</a>
               @if (auth.customer()) {
                 <a routerLink="/account" class="inline-flex h-11 items-center rounded-btn border border-line px-5 text-sm font-semibold text-ink hover:bg-canvas">{{ 'storefront.orders.myOrders' | translate }}</a>
+              }
+              @if (o.status !== 'pending_payment') {
+                <app-buy-again [orderId]="o.id" [items]="o.items" />
               }
               @if (hasInvoice()) {
                 <a [routerLink]="['/account/orders', o.id, 'invoice']" class="inline-flex h-11 items-center gap-2 rounded-btn border border-line px-5 text-sm font-semibold text-ink hover:bg-canvas">
@@ -257,6 +294,15 @@ export class OrderPage {
     const info = { courier: text(t.courier), number: text(t.number), url: /^https:\/\/[^\s"'<>]+$/.test(url) ? url : '' };
     return info.courier || info.number || info.url ? info : null;
   });
+  /** product id → slug for "Review" links (delivered orders, signed-in customer, reviews on). */
+  protected readonly reviewSlugs = signal<Record<string, string>>({});
+  private readonly catalogApi = inject(CatalogService);
+  private readonly shopConfig = inject(ShopConfigService);
+  /** The order was read as the signed-in customer's own (not a guest token): cancel / returns allowed. */
+  protected readonly mine = signal(false);
+  protected readonly cancellable = computed(() => canCancel(this.order()?.status));
+  /** Result message after cancelling (translation key). */
+  protected readonly notice = signal<string | null>(null);
   protected readonly stepIndex = computed(() => STEPS.indexOf(this.order()?.status ?? 'new'));
 
   constructor() {
@@ -291,6 +337,7 @@ export class OrderPage {
       let found: Order | null = null;
       const customer = this.auth.customer();
       if (customer) found = await this.orders.getMyOrder(customer.id, id);
+      const byCustomer = !!found;
       if (!found) {
         const token = this.checkout.guestToken(id);
         if (token) {
@@ -299,12 +346,22 @@ export class OrderPage {
           else if (r.error === 'NETWORK') throw new Error('network');
         }
       }
+      this.mine.set(!!found && !!customer && byCustomer);
       this.order.set(found);
       this.state.set(found ? 'ready' : 'not_found');
       if (found && customer) this.hasInvoice.set(await this.orders.hasInvoice(found.id).catch(() => false));
+      if (found && customer && found.status === 'delivered' && this.shopConfig.config()?.features.reviews) {
+        const ids = found.items.map((i) => i.productId).filter((id): id is string => !!id);
+        this.reviewSlugs.set(await this.catalogApi.getProductSlugs(ids).catch(() => ({})));
+      }
     } catch {
       this.state.set('error');
     }
+  }
+
+  protected async onCancelled(result: { refundDue: boolean }): Promise<void> {
+    await this.load();
+    this.notice.set(result.refundDue ? 'postPurchase.cancel.doneRefund' : 'postPurchase.cancel.done');
   }
 
   protected optionText(options: Record<string, string>): string {

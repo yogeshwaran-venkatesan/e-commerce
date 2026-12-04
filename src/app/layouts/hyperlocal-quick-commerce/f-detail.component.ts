@@ -13,8 +13,12 @@ import { LocalizePipe } from '../../shared/pipes/localize.pipe';
 import { MoneyPipe } from '../../shared/pipes/money.pipe';
 import { BaseErrorComponent } from '../base/base-states.component';
 import { ProductNotFoundComponent } from '../shared/product-not-found.component';
+import { ProductReviewsComponent } from '../shared/product-reviews.component';
+import { RecentlyViewedComponent } from '../shared/recently-viewed.component';
+import { ShareButtonComponent } from '../shared/share-button.component';
 import { pickSides } from './f-data';
 import { FListComponent } from './f-list.component';
+import { StockAlertComponent } from '../shared/stock-alert.component';
 
 type FTab = 'item' | 'sides';
 
@@ -30,6 +34,7 @@ type FTab = 'item' | 'sides';
 @Component({
   selector: 'app-f-detail',
   imports: [
+    StockAlertComponent,
     TranslatePipe,
     LocalizePipe,
     MoneyPipe,
@@ -38,6 +43,9 @@ type FTab = 'item' | 'sides';
     RatingStarsComponent,
     BaseErrorComponent,
     ProductNotFoundComponent,
+    ProductReviewsComponent,
+    RecentlyViewedComponent,
+    ShareButtonComponent,
     FListComponent,
     LucideX,
     LucideCheck,
@@ -64,6 +72,14 @@ type FTab = 'item' | 'sides';
         >
           <div class="flex items-center justify-between px-5 pb-3 pt-5">
             <h2 id="f-drawer-title" class="font-heading text-xl font-bold">{{ 'skinF.drawer.title' | translate }}</h2>
+            @if (buy.product(); as sp) {
+              <app-share-button
+                class="ml-auto mr-2"
+                [name]="sp.name | localize"
+                [path]="'/products/' + sp.slug"
+                buttonClass="grid size-9 place-items-center rounded-full bg-surface/25 transition-colors hover:bg-surface/50"
+              />
+            }
             <button type="button" class="grid size-9 place-items-center rounded-full bg-surface/25 transition-colors hover:bg-surface/50" [attr.aria-label]="'skinF.drawer.close' | translate" (click)="close()">
               <svg lucideX [size]="20"></svg>
             </button>
@@ -173,6 +189,14 @@ type FTab = 'item' | 'sides';
                       ></textarea>
                       <p class="mt-1 text-right text-[11px] tabular-nums text-ink/70">{{ note().length }}/{{ maxNote }}</p>
                     </div>
+
+                    <app-product-reviews [product]="p" sectionClass="mt-5 rounded-card bg-surface p-4 shadow-sm" headingClass="font-heading text-base font-bold text-ink" starTone="text-accent" />
+                    <app-recently-viewed
+                      [exclude]="p.slug"
+                      sectionClass="mt-5 rounded-card bg-surface p-4 shadow-sm"
+                      headingClass="font-heading text-base font-bold text-ink"
+                      listClass="grid grid-cols-2 gap-3"
+                    />
                   } @else {
                     <!-- Sides -->
                     @if (sides().length) {
@@ -219,6 +243,12 @@ type FTab = 'item' | 'sides';
                   @if (!buy.canBuy()) {
                     <p class="text-sm font-semibold text-ink">{{ buy.stockText() }}</p>
                   }
+                  <app-stock-alert
+                    [variant]="buy.variant()"
+                    [productSlug]="p.slug"
+                    [productName]="p.name | localize"
+                    buttonClass="inline-flex h-11 w-full items-center justify-center gap-2 rounded-full border-2 border-ink text-sm font-bold text-ink transition-opacity hover:opacity-80 disabled:opacity-50"
+                  />
                   @if (error()) {
                     <p class="text-sm font-semibold text-ink" role="alert">{{ 'skinF.drawer.addFailed' | translate }}</p>
                   }

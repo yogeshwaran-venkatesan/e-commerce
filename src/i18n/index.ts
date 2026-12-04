@@ -25,6 +25,11 @@ export const I18N_NAMESPACES: Record<string, Record<Lang, Loader>> = {
     ta: () => import('./ta/storefront.json'),
     ml: () => import('./ml/storefront.json'),
   },
+  engage: {
+    en: () => import('./en/engage.json'),
+    ta: () => import('./ta/engage.json'),
+    ml: () => import('./ml/engage.json'),
+  },
   skinA: {
     en: () => import('./en/skin-a.json'),
     ta: () => import('./ta/skin-a.json'),
@@ -54,6 +59,11 @@ export const I18N_NAMESPACES: Record<string, Record<Lang, Loader>> = {
     en: () => import('./en/skin-f.json'),
     ta: () => import('./ta/skin-f.json'),
     ml: () => import('./ml/skin-f.json'),
+  },
+  postPurchase: {
+    en: () => import('./en/post-purchase.json'),
+    ta: () => import('./ta/post-purchase.json'),
+    ml: () => import('./ml/post-purchase.json'),
   },
   demo: {
     en: () => import('./en/demo.json'),
@@ -91,6 +101,11 @@ export const ADMIN_NAMESPACES: Record<string, Record<Lang, Loader>> = {
     en: () => import('./en/admin-stock.json'),
     ta: () => import('./ta/admin-stock.json'),
     ml: () => import('./ml/admin-stock.json'),
+  },
+  adminPost: {
+    en: () => import('./en/admin-post.json'),
+    ta: () => import('./ta/admin-post.json'),
+    ml: () => import('./ml/admin-post.json'),
   },
 };
 

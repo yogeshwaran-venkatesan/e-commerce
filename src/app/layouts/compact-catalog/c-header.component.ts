@@ -56,6 +56,7 @@ import { SearchSuggestComponent } from '../shared/search-suggest.component';
             <button type="button" class="grid size-9 place-items-center rounded-btn transition-colors hover:bg-primary-contrast/10" [attr.aria-label]="'storefront.account.open' | translate" (click)="account.open('account')">
               <svg lucideUserRound [size]="20"></svg>
             </button>
+            @if (wishlist.enabled()) {
             <a routerLink="/wishlist" class="relative grid size-9 place-items-center rounded-btn transition-colors hover:bg-primary-contrast/10" [attr.aria-label]="'storefront.wishlist.open' | translate: { count: wishlist.count() }">
               <svg lucideHeart [size]="20"></svg>
               @if (wishlist.count() > 0) {
@@ -64,6 +65,7 @@ import { SearchSuggestComponent } from '../shared/search-suggest.component';
                 </span>
               }
             </a>
+            }
             <button type="button" class="relative grid size-9 place-items-center rounded-btn transition-colors hover:bg-primary-contrast/10" [attr.aria-label]="'storefront.cart.open' | translate: { count: cart.count() }" (click)="cart.openDrawer()">
               <svg lucideShoppingCart [size]="20"></svg>
               @if (cart.count() > 0) {
