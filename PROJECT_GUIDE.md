@@ -1021,7 +1021,7 @@ and is git-ignored.
 5. Optional: plan per shop in `shop_plans` (see §10 "Admin panel"); `ANGADI_PLATFORM_WHATSAPP` / `ANGADI_PLATFORM_EMAIL`
    on Vercel for the "upgrade" buttons.
 
-**Checkout setup on the hosted project** (2026-12-04: migrations + all functions deployed, shop configs updated from `src/shops/*.json` (COD on), `ALLOWED_ORIGINS` set, password policy 8 + letters/digits pushed with a minimal `config push`; Site URL + redirect URLs already point at the Vercel demo. Still owner actions: Razorpay keys/webhook (3–4), Resend (6), WhatsApp templates (7)):
+**Checkout setup on the hosted project** (2026-12-04: migrations + all functions deployed, shop configs updated from `src/shops/*.json` (COD on), `ALLOWED_ORIGINS` set, password policy 8 + letters/digits pushed with a minimal `config push`; Site URL + redirect URLs already point at the Vercel demo. 2026-12-04 later: Razorpay test Key Id set on all 8 demo shops (DB + `src/shops/*.json`), returns 7 days, the 5 policy pages published from the starter templates (notice line removed) on every demo shop. Still owner actions: Key Secret + webhook secret in `shop_secrets` and the Razorpay webhooks (3–4), Resend (6), WhatsApp templates (7)):
 1. `npx supabase db push` (migration `20261204000100_checkout.sql`) and re-apply the seed (configs now carry
    `payments.cod` and slot options).
 2. `npx supabase functions deploy create-order verify-payment razorpay-webhook order-lookup admin-order-status`

@@ -63,7 +63,7 @@
   },
   "payments": {
     "razorpay": {
-      "keyId": "",
+      "keyId": "rzp_test_U7820VdrIiR8rt",
       "mode": "test"
     },
     "cod": {
@@ -116,5 +116,8 @@
     "description": {
       "en": "Brew café-quality pour-over at home with the Brewhaus One, plus fresh South Indian estate coffee."
     }
+  },
+  "returns": {
+    "windowDays": 7
   }
 }

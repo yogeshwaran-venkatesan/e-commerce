@@ -61,7 +61,7 @@
   },
   "payments": {
     "razorpay": {
-      "keyId": "",
+      "keyId": "rzp_test_U7820VdrIiR8rt",
       "mode": "test"
     },
     "cod": {
@@ -114,5 +114,8 @@
     "description": {
       "en": "Chocolates, teas, candles and self-care picks from small Indian makers, in a crate delivered weekly or monthly."
     }
+  },
+  "returns": {
+    "windowDays": 7
   }
 }

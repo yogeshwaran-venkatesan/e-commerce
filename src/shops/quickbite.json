@@ -62,7 +62,7 @@
   },
   "payments": {
     "razorpay": {
-      "keyId": "",
+      "keyId": "rzp_test_U7820VdrIiR8rt",
       "mode": "test"
     },
     "cod": {
@@ -135,5 +135,8 @@
     "description": {
       "en": "Burgers, pizzas, biryani and desserts cooked fresh and delivered hot across Kochi in about 30 minutes."
     }
+  },
+  "returns": {
+    "windowDays": 7
   }
 }

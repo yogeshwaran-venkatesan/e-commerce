@@ -61,7 +61,7 @@
   },
   "payments": {
     "razorpay": {
-      "keyId": "",
+      "keyId": "rzp_test_U7820VdrIiR8rt",
       "mode": "test"
     },
     "cod": {
@@ -126,5 +126,8 @@
     "description": {
       "en": "Dresses, outerwear, denim and accessories in a considered, editorial edit. Free delivery above ₹2,999."
     }
+  },
+  "returns": {
+    "windowDays": 7
   }
 }

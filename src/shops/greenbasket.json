@@ -61,7 +61,7 @@
   },
   "payments": {
     "razorpay": {
-      "keyId": "",
+      "keyId": "rzp_test_U7820VdrIiR8rt",
       "mode": "test"
     },
     "cod": {
@@ -133,5 +133,8 @@
     "description": {
       "en": "Order fruits, vegetables, dairy and staples online with scheduled delivery slots across Chennai."
     }
+  },
+  "returns": {
+    "windowDays": 7
   }
 }

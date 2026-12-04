@@ -62,7 +62,7 @@
   },
   "payments": {
     "razorpay": {
-      "keyId": "",
+      "keyId": "rzp_test_U7820VdrIiR8rt",
       "mode": "test"
     },
     "cod": {
@@ -127,5 +127,8 @@
     "description": {
       "en": "Shop smartphones, laptops, headphones and smartwatches with genuine warranty and fast delivery across India."
     }
+  },
+  "returns": {
+    "windowDays": 7
   }
 }
