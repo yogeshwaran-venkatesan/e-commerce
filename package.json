@@ -13,6 +13,7 @@
     "serve:ssr": "node dist/angadi/server/server.mjs",
     "serve:ssr:angadi": "node dist/angadi/server/server.mjs",
     "test:db": "vitest run --config vitest.node.config.mjs",
+    "test:agent": "powershell -NoProfile -ExecutionPolicy Bypass -File tools/sync-agent-tests/test-sync-agent.ps1",
     "db:seed:build": "node scripts/build-seed.mjs",
     "db:bundle": "node scripts/build-seed.mjs && node scripts/bundle-sql.mjs",
     "db:push": "supabase db push --remote --include-seed"

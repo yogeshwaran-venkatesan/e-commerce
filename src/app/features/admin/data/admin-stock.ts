@@ -1,4 +1,5 @@
 import { Injectable, inject } from '@angular/core';
+import { RUNTIME_CONFIG } from '../../../core/config/runtime-config';
 import type { LocalizedText } from '../../../core/config/shop-config.model';
 import { AdminContext, type ApiResult } from './admin-context';
 import type { SavedColumnMap, SyncItem } from './spreadsheet';
@@ -161,6 +162,13 @@ const num = (v: unknown) => Number(v ?? 0) || 0;
 @Injectable({ providedIn: 'root' })
 export class AdminStockService {
   private readonly ctx = inject(AdminContext);
+  private readonly runtime = inject(RUNTIME_CONFIG);
+
+  /** The address the sync agent (public/sync-agent) posts to; '' when Supabase is not configured. */
+  syncEndpoint(): string {
+    const base = this.runtime.supabaseUrl.trim().replace(/\/+$/, '');
+    return base ? `${base}/functions/v1/stock-sync` : '';
+  }
 
   async settings(): Promise<ApiResult<SyncSettings>> {
     const { data, error } = await (await this.ctx.db())

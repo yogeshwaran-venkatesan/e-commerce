@@ -1,4 +1,7 @@
+import { TestBed } from '@angular/core/testing';
+import { RUNTIME_CONFIG, type RuntimeConfig } from '../../../core/config/runtime-config';
 import {
+  AdminStockService,
   BARCODE_RE,
   BILLING_CODE_RE,
   MAX_RESERVE,
@@ -105,5 +108,27 @@ describe('stock sync helpers', () => {
     expect(stockErrorKey('TOO_MANY_KEYS')).toBe('adminStock.errors.TOO_MANY_KEYS');
     expect(stockErrorKey('TOO_LARGE')).toBe('adminStock.errors.TOO_LARGE');
     expect(stockErrorKey('OWNER_ONLY')).toBe('admin.errors.OWNER_ONLY');
+  });
+});
+
+describe('AdminStockService.syncEndpoint', () => {
+  const make = (supabaseUrl: string) => {
+    TestBed.resetTestingModule();
+    TestBed.configureTestingModule({
+      providers: [
+        { provide: RUNTIME_CONFIG, useValue: { supabaseUrl } as RuntimeConfig },
+        { provide: AdminContext, useValue: {} },
+      ],
+    });
+    return TestBed.inject(AdminStockService);
+  };
+
+  it('is the stock-sync function address of the configured Supabase project', () => {
+    expect(make('https://abc.supabase.co').syncEndpoint()).toBe('https://abc.supabase.co/functions/v1/stock-sync');
+    expect(make(' https://abc.supabase.co// ').syncEndpoint()).toBe('https://abc.supabase.co/functions/v1/stock-sync');
+  });
+
+  it('is empty when Supabase is not configured', () => {
+    expect(make('').syncEndpoint()).toBe('');
   });
 });

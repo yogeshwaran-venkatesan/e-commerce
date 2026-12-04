@@ -41,7 +41,7 @@ delivery-partner integrations.
 | 2 — Storefront browsing | Layout/header/footer, home, listing (search/filter/sort), product detail | ⏳ |
 | 3 — Cart/checkout/account | Cart, checkout + Razorpay Edge Functions, order confirmation, account pages; **+ Cash on Delivery, order notifications (WhatsApp/email)** (GST invoice PDF moved to Batch 4, with admin) | ✅ **Deployed 2026-12-04** (migrations, Edge Functions, `ALLOWED_ORIGINS`, password policy). COD works on all demo shops; online payment needs each shop's Razorpay keys (§13a "Checkout setup" step 3–4) |
 | 4 — Admin | Admin layout, dashboard, products (incl. photo upload), orders, categories, coupons, banners, settings; **+ refunds (manual or Razorpay, per plan), GST invoices, staff, per-shop plan limits** | ✅ **Deployed 2026-12-04** — needs an owner granted per shop (§13a "Admin setup" step 3) |
-| 4b — Stock sync + loose items | Loose items (one stock in g/ml, sold in packs), billing codes + barcodes, stock upload from any billing software's Excel/CSV export, stock-sync API + device keys for sync agents / vendors (§10 "Stock sync") | 🔶 **Built and tested locally** (2026-12-06) — not deployed yet. Next: Windows sync agent (needs the owner's OK on a code-signing certificate) |
+| 4b — Stock sync + loose items | Loose items (one stock in g/ml, sold in packs), billing codes + barcodes, stock upload from any billing software's Excel/CSV export, stock-sync API + device keys for sync agents / vendors (§10 "Stock sync") | ✅ **Deployed** (2026-12-04). Windows sync agent (PowerShell, no certificate — [docs/SYNC_AGENT.md](docs/SYNC_AGENT.md)) built and tested locally; Tally mode beta |
 | 5 — Reskin + security + deploy | Theme polish, full payment E2E + vulnerability + attack testing, deploy guides | ⏳ |
 
 **Verified at end of Batch 0:** `npm run check:i18n` ✅ · `npm test` (28 tests) ✅ ·
@@ -205,7 +205,10 @@ itself), per-shipping-option free-delivery threshold.
 │       ├── whatsapp-otp-request/ ← validates + rate-limits an OTP request, records it
 │       └── auth-send-sms-hook/   ← Supabase Auth "Send SMS" hook → WhatsApp delivery
 ├── public/
-│   └── shops/<slug>/         ← per-shop static assets (logo.svg, favicon.svg, …) for all 8 shops
+│   ├── shops/<slug>/         ← per-shop static assets (logo.svg, favicon.svg, …) for all 8 shops
+│   └── sync-agent/           ← Windows stock sync agent (angadi-sync / install / uninstall .ps1), downloaded from Admin → Stock sync
+├── tools/sync-agent-tests/   ← `npm run test:agent`: PowerShell tests + Python mock server / .xlsx fixture
+├── docs/                     ← STOCK_SYNC_API.md (integrators), SYNC_AGENT.md (shop setup), TECHNICAL_AND_SECURITY_OVERVIEW.md
 └── src/
     ├── server.ts             ← Express SSR server: env → shop resolution → runtime config
     ├── main.ts / main.server.ts / index.html / styles.css
@@ -828,8 +831,9 @@ The product editor calls `stock-alerts` after a save; `stock-sync` dispatches al
 ### Stock sync + loose items (built and tested locally, 2026-12-06)
 Owner decisions (2026-12-04): shops keep their own billing software (unknown which — Tally, Vyapar, Marg,
 GoFrugal, local vendors…); stock flows **billing → online** automatically; grocery shops sell **loose items**.
-Plan: ① stock-sync API + device keys, ② loose items, ③ upload page — **done**; ④ Windows sync agent
-(watch-folder mode, then a Tally connector; needs a code-signing certificate — owner to approve the cost);
+Plan: ① stock-sync API + device keys, ② loose items, ③ upload page, ④ Windows sync agent — **done**
+(④ is a PowerShell script + Task Scheduler instead of an .exe, because there is no code-signing certificate —
+owner decision 2026-12-04; see "Windows sync agent" below);
 ⑤ more connectors once we know what shops use; online orders → billing via an Excel download (later).
 
 **Loose items** (migration `20261206000100_stock_sync.sql`): `products.stock_unit` = `piece` (default) | `g` | `ml`.
@@ -865,7 +869,22 @@ code, per-variant barcode, loose stock in kg/L + reserve + low-stock alert, pack
 stock in kg/L. **Admin → Stock sync** (`/admin/stock`, owner + staff): upload the billing software's stock export
 (.xlsx or .csv, parsed in the browser by `data/spreadsheet.ts` — no library), map columns (remembered per shop in
 `stock_sync_settings.column_map`), "stock counted at", loose unit, the online-orders switch, preview → apply,
-recent updates; owner only: create / revoke sync keys (key shown once).
+recent updates; owner only: create / revoke sync keys (key shown once), and the **Windows sync agent** block
+(stock sync address with a copy button = `AdminStockService.syncEndpoint()` from the runtime Supabase URL,
+download links, setup steps).
+
+**Windows sync agent** (`public/sync-agent/`, served at `/sync-agent/*.ps1`; shop guide
+[docs/SYNC_AGENT.md](docs/SYNC_AGENT.md)): `angadi-sync.ps1` runs from Task Scheduler every 5–120 min while the
+Windows user is signed in (+ at sign-in), no admin rights, no certificate. **folder** mode: newest `.xlsx`/`.csv` in
+an export folder (same header/column/unit rules as the upload page; file time = `countedAt`; > 7 days old →
+skipped; unchanged data not re-sent within an hour). **tally** mode (beta, not tried on a real Tally yet): TDL
+collection request to Tally's local XML server (`localhost` only), code = item name or part no., compound units →
+base unit, `countedAt` = now. Posts to `stock-sync` with `X-Sync-Key` (chunks of 5000, retries; 401/400/413
+→ clear log message). The key is stored DPAPI-encrypted for that Windows user (`key.dat`); settings in
+`config.json`; log `%LOCALAPPDATA%\AngadiSync\sync.log` (1 MB cap). `install.ps1` asks the questions, runs a dry
+run, and registers the task "Angadi stock sync"; `uninstall.ps1` removes both. Scripts must stay Windows
+PowerShell 5.1-compatible and **ASCII only** (5.1 reads BOM-less files as ANSI); `.gitattributes` keeps them CRLF.
+Tests: `npm run test:agent` (Windows + Python; not part of `npm run check`).
 
 ---
 
@@ -947,7 +966,9 @@ The local `.env` is set to **shared mode with the override on**, `ANGADI_CONFIG_
 | `layouts/layout-registry.spec.ts` | Every schema preset has a registry entry and resolves to a complete skin; unknown → base |
 | `scripts/check-i18n.mjs` | en/ta/ml key parity, empty values, placeholders, registry |
 
-Angular total: **147 tests** (adds admin form helpers, media checks, catalog/marketing/settings helpers; stock sync: `spreadsheet.spec.ts` — CSV/XLSX reading, header + column guessing, quantity/unit parsing — and `admin-stock.spec.ts` — kg↔g, packs available, counted-at checks).
+Sync agent (`npm run test:agent`, Windows only): **32 checks** in `tools/sync-agent-tests/test-sync-agent.ps1`: quantity/unit parsing, CSV, XLSX, Tally XML, endpoint rule, and end to end against a Python mock of `stock-sync` + Tally (send, unchanged-file skip, dry run, revoked key, Tally closed).
+
+Angular total: **204 tests** (2026-12-04; adds `AdminStockService.syncEndpoint`, earlier admin form helpers, media checks, catalog/marketing/settings helpers; stock sync: `spreadsheet.spec.ts` — CSV/XLSX reading, header + column guessing, quantity/unit parsing — and `admin-stock.spec.ts` — kg↔g, packs available, counted-at checks).
 
 | `supabase/tests/rls.test.ts` (29; expected shop/product counts are derived from the seed, not hard-coded) | As anon / customer A / customer B / admin of this shop / admin of another shop: catalog visibility, secrets & OTP log unreadable, IDOR on addresses/carts/orders, price & total tampering, cross-shop variant planting (composite FK), order-status rules, admin cross-shop isolation, verified-purchase reviews, review-visibility abuse, private coupons hidden |
 
@@ -1156,5 +1177,5 @@ and is git-ignored.
 - HttpOnly-cookie sessions (server-side sign-in + refresh): agreed to do **after** the admin panel (2026-12-04).
 - **Untranslated (English placeholders in ta/ml, per "product first"):** namespaces `adminStock`, `engage`, `postPurchase`, `adminPost` (+ policy templates are English only); the stock / loose /
   billing-code / barcode keys in `adminCatalog.editor` and `adminCatalog.errors` (2026-12-06).
-- Windows sync agent: approve a code-signing certificate (≈ ₹15–30k/yr) so Windows doesn't warn "unknown publisher".
+- Windows sync agent: built as a PowerShell script (no certificate needed, decided 2026-12-04). A signed `.exe` with a tray icon can come later if a certificate is bought. Tally mode needs a first try on a real shop's Tally.
 - Ask each new shop which billing software it uses (and offline/online) — decides which agent connectors to build.

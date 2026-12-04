@@ -133,5 +133,18 @@
     "NO_HEADER": "No heading row was found in the first 20 rows of the file.",
     "TOO_MANY_ROWS": "This file has {{count}} rows with an item code; the limit is 5,000. Split it into smaller files.",
     "NO_ITEMS": "No rows with an item code and a quantity were found. Check the chosen columns."
+  },
+  "agent": {
+    "title": "Windows sync agent (any billing software)",
+    "intro": "A small script on the billing computer sends stock every few minutes: either the newest report your billing software saves into a folder, or stock straight from Tally on that computer. No installer or admin rights are needed.",
+    "address": "Stock sync address",
+    "downloadAgent": "angadi-sync.ps1 (the agent)",
+    "downloadInstall": "install.ps1 (setup)",
+    "downloadUninstall": "uninstall.ps1 (remove)",
+    "step1": "Create a key above and keep it ready (it is shown only once).",
+    "step2": "On the billing computer, put the three downloaded files in one folder.",
+    "step3": "Open PowerShell in that folder and run:",
+    "step4": "Answer the questions: paste the stock sync address and the key, choose folder or Tally, and the agent tests the connection and schedules itself.",
+    "notes": "The agent runs while that Windows user is signed in. Its log is in %LOCALAPPDATA%\\AngadiSync\\sync.log. If the computer is lost or replaced, revoke its key here. Tally mode is in beta."
   }
 }

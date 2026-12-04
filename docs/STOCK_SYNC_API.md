@@ -2,6 +2,8 @@
 
 For billing-software vendors and anyone building a sync agent for a shop that sells on Angadi.
 
+Shops that just need stock sent from their billing computer can use the ready-made Windows agent instead of writing code: see [SYNC_AGENT.md](SYNC_AGENT.md).
+
 Use this API to send a shop's stock levels from its billing software to its online shop. Each call **sets** the stock to the counts you send. If you send the same counts twice, nothing changes the second time.
 
 ## 1. Get a key

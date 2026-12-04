@@ -6,9 +6,11 @@ import {
   LucideCircleAlert,
   LucideCircleCheck,
   LucideCopy,
+  LucideDownload,
   LucideFileSpreadsheet,
   LucideKeyRound,
   LucideLoaderCircle,
+  LucideMonitorCog,
   LucideTrash2,
   LucideTriangleAlert,
 } from '@lucide/angular';
@@ -75,7 +77,8 @@ const SHOWN_PROBLEMS = 200;
  *     the changes (stock-sync Edge Function, dry run), then applies them.
  *  b) Recent updates (stock_sync_runs).
  *  c) Owner only: device keys for sync agents / billing integrations (created and revoked by the
- *     Edge Function; the full key is shown once).
+ *     Edge Function; the full key is shown once), and the Windows sync agent (public/sync-agent,
+ *     docs/SYNC_AGENT.md): the stock sync address to paste into install.ps1, and the script downloads.
  */
 @Component({
   selector: 'app-stock-sync-page',
@@ -89,9 +92,11 @@ const SHOWN_PROBLEMS = 200;
     LucideCircleAlert,
     LucideCircleCheck,
     LucideCopy,
+    LucideDownload,
     LucideFileSpreadsheet,
     LucideKeyRound,
     LucideLoaderCircle,
+    LucideMonitorCog,
     LucideTrash2,
     LucideTriangleAlert,
   ],
@@ -561,6 +566,50 @@ const SHOWN_PROBLEMS = 200;
               </table>
             </div>
           }
+          <!-- Windows sync agent (public/sync-agent) -->
+          <div class="grid gap-3 border-t border-line pt-4" aria-labelledby="stk-agent-title">
+            <div>
+              <h3 id="stk-agent-title" class="flex items-center gap-2 font-heading text-base font-semibold text-ink">
+                <svg lucideMonitorCog [size]="18" class="text-primary"></svg>{{ 'adminStock.agent.title' | translate }}
+              </h3>
+              <p class="mt-1 text-sm text-muted">{{ 'adminStock.agent.intro' | translate }}</p>
+            </div>
+
+            @if (syncEndpoint) {
+              <div class="grid gap-1">
+                <label class="adm-label mb-0" for="stk-endpoint">{{ 'adminStock.agent.address' | translate }}</label>
+                <div class="flex flex-wrap items-center gap-2">
+                  <input #endpointField id="stk-endpoint" class="adm-field min-w-0 flex-1 font-mono text-sm" readonly [value]="syncEndpoint" (focus)="endpointField.select()" />
+                  <button type="button" class="adm-btn" (click)="copyEndpoint(endpointField)">
+                    @if (endpointCopy() === 'copied') {
+                      <svg lucideCheck [size]="16"></svg>{{ 'adminStock.keys.copied' | translate }}
+                    } @else {
+                      <svg lucideCopy [size]="16"></svg>{{ 'adminStock.keys.copy' | translate }}
+                    }
+                  </button>
+                </div>
+                @if (endpointCopy() === 'failed') {
+                  <p class="text-sm text-danger">{{ 'adminStock.keys.copyFailed' | translate }}</p>
+                }
+              </div>
+            }
+
+            <div class="flex flex-wrap gap-2">
+              @for (f of agentFiles; track f.file) {
+                <a class="adm-btn adm-btn-sm" [href]="'/sync-agent/' + f.file" [attr.download]="f.file">
+                  <svg lucideDownload [size]="14"></svg>{{ f.label | translate }}
+                </a>
+              }
+            </div>
+
+            <ol class="grid list-decimal gap-1 pl-5 text-sm text-ink">
+              <li>{{ 'adminStock.agent.step1' | translate }}</li>
+              <li>{{ 'adminStock.agent.step2' | translate }}</li>
+              <li>{{ 'adminStock.agent.step3' | translate }} <code class="rounded bg-canvas px-1 font-mono text-xs">powershell -ExecutionPolicy Bypass -File .\\install.ps1</code></li>
+              <li>{{ 'adminStock.agent.step4' | translate }}</li>
+            </ol>
+            <p class="text-xs text-muted">{{ 'adminStock.agent.notes' | translate }}</p>
+          </div>
         </section>
       }
     </div>
@@ -681,6 +730,15 @@ export class AdminStockSyncPage {
   protected readonly confirmingRevoke = signal<string | null>(null);
   protected readonly revoking = signal(false);
   protected readonly keysMessage = signal<Msg | null>(null);
+
+  // Windows sync agent (owner)
+  protected readonly syncEndpoint = this.api.syncEndpoint();
+  protected readonly endpointCopy = signal<'idle' | 'copied' | 'failed'>('idle');
+  protected readonly agentFiles = [
+    { file: 'angadi-sync.ps1', label: 'adminStock.agent.downloadAgent' },
+    { file: 'install.ps1', label: 'adminStock.agent.downloadInstall' },
+    { file: 'uninstall.ps1', label: 'adminStock.agent.downloadUninstall' },
+  ] as const;
 
   constructor() {
     // The session exists only in the browser; the server renders the empty frame.
@@ -898,6 +956,17 @@ export class AdminStockSyncPage {
       field.focus();
       field.select();
       this.copyState.set('failed');
+    }
+  }
+
+  protected async copyEndpoint(field: HTMLInputElement): Promise<void> {
+    try {
+      await navigator.clipboard.writeText(this.syncEndpoint);
+      this.endpointCopy.set('copied');
+    } catch {
+      field.focus();
+      field.select();
+      this.endpointCopy.set('failed');
     }
   }
 
